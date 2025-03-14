@@ -35,7 +35,7 @@ def is_optional(__type: tp.Any, /) -> bool:
     return is_union(__type) and (NoneType in tp.get_args(__type))
 
 
-def as_required(__type: tp.Any) -> type:
+def as_required(__type: tp.Any):
     """Return the required type from optional type.
 
     >>> get_required(tp.Optional[int])
@@ -49,7 +49,7 @@ def as_required(__type: tp.Any) -> type:
     """
     if is_optional(__type):
         args = tuple(set(tp.get_args(__type)) - set((NoneType,)))
-        union = tp.Union[*args]  # type: ignore
+        union = tp.Union[args]  # type:ignore
         return union
     return __type
 

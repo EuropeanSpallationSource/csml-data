@@ -256,7 +256,7 @@ class Display(Struct, Generic[AnyBasic]):
     :param precision: Number of digits.
     :type units:Int
     :param form: specify formatting a value to be displayed. By default, a floating point number is formatted with the number of decimal points defined in the precision field. Formatting of an EPICS database record value can be configured by including eg. info(Q:form, “Hex”) in record definition. Choises are [Default,String,Binary,Decimal,Hex,Exponential,Engineering.
-    :type format: Enum
+    :type form: Enum
 
     TODO: Use constraint field (ge:Optional[AnyNum], lt:Optional[AnyNum], step:Optional[AnyNum]) instead of LimitLow and LimitHigh.
     TODO: unit instead of units.

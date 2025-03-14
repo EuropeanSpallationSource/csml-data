@@ -5,16 +5,13 @@ description = "bridge between cs data an numpy."
 authors = [
     {name = "karinrathsman", email = "karin.rathsman@ess.eu"},
 ]
+requires-python = ">=3.10.13"
 dependencies = [
-    "numpy>=2.1.2",
-    "pandas>=2.2.3",
-    "pyarrow>=18.0.0",
-    "p4p>=4.2.0",
-    "requests>=2.32.3",
-    "types-requests>=2.32.0.20241016",
-    "protobuf>=5.29.3",
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "p4p",
 ]
-requires-python = ">=3.11"
 readme = "README.md"
 license = {text = "MIT"}
 
