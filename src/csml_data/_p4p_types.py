@@ -1,9 +1,9 @@
 from typing import Literal, Optional
+
 import p4p  # type: ignore
 
 from csml_data import _datamodel as dm
 from csml_data import schema as nt
-
 
 wrapper2id = {
     nt.NTMultiChannel: "epics:nt/NTMultiChannel:1.0",

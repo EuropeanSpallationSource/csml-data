@@ -1,13 +1,11 @@
 from functools import cached_property
-
-from csml_data import _arrow_types
 from typing import Sequence
-import pyarrow as pa  # type: ignore
+
 import numpy as np
-
 import p4p  # type: ignore
+import pyarrow as pa  # type: ignore
 
-from csml_data import _p4p_types
+from csml_data import _arrow_types, _p4p_types
 from csml_data import _datamodel as dm
 from csml_data._utils import get_subclasses
 
@@ -81,7 +79,10 @@ class BasicConvertor(ConvertorBase):
     """Convertor for basic types.
 
     TODO: Create separat codecs for all basic types?
-    TODO: p4p.Values does not accept numpy generic types, (although it accepts numpy ndarray for array data). Among others, this imply that data will be copied. It also implies that for variant types the information of which c-type is used will be lost.
+    TODO: p4p.Values does not accept numpy generic types.
+    (although it accepts numpy ndarray for array data).
+    This imply that data will be copied and that information about the type
+    will be lost for variant types.
     """
 
     @classmethod

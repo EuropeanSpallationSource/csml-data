@@ -1,6 +1,6 @@
+import typing as tp
 from inspect import isclass
 from types import NoneType, UnionType
-import typing as tp
 
 
 def is_union(__type: type, /) -> bool:
@@ -100,7 +100,7 @@ def get_parameter_substitutions(__type: type, /):
     origin = tp.get_origin(__type) or __type
     params = origin.__parameters__  # type: ignore
     args = tp.get_args(__type) or params
-    result = dict(zip(params, args))
+    result = dict(zip(params, args, strict=True))
     return result
 
 
@@ -188,7 +188,9 @@ def get_type_hints(__class: type, /) -> dict[str, type]:
     ...     d:float
 
     >>> type_hints = get_type_hints(Example[str,T3])
-    >>> assert type_hints == {'A': tp.ClassVar[int], 'a': int, 'b': str, 'c': T3, 'd': float}
+    >>> assert type_hints == {
+    ...     'A': tp.ClassVar[int], 'a': int, 'b': str, 'c': T3, 'd': float
+    ... }
     """
     bases = _get_subscripted_mro(__class)[::-1]
     field_types: dict[str, type] = {}

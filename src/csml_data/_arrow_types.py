@@ -1,8 +1,9 @@
 from typing import Optional
+
 import pyarrow as pa  # type: ignore
+
 from csml_data import _datamodel as dm
 from csml_data import schema as nt
-
 
 basic2arrow_type = {
     nt.String: pa.string(),

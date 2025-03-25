@@ -1,13 +1,11 @@
+import numpy as _np
 import p4p  # type: ignore
 import pandas as _pd  # type: ignore
-
-from csml_data import _p4p_types, p4p2arrow
-from csml_data import _arrow_types
 import pyarrow as _pa  # type: ignore
 
+from csml_data import _arrow_types, _p4p_types, p4p2arrow
 from csml_data._datamodel import DataType
 from csml_data.schema import Enum, Time
-import numpy as _np
 
 INDEX = "timeStamp.value"
 
@@ -15,7 +13,8 @@ INDEX = "timeStamp.value"
 def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     """Convert a list of p4p values to dataframe..
 
-    :param __value: list of pv values of the same type. (If there are multiple types, the first type will be chosen.)
+    :param __value: list of pv values of the same type.
+    If there are multiple types, the first type will be chosen.
     :type __value: list[p4p.Value]
     :return: A flat dataframe, index by the timestamp.
     :rtype: _pd.DataFrame
@@ -123,7 +122,9 @@ def _from_timestamp(df: _pd.DataFrame):
         position = list(df.columns).index(column)
         timestamp = df.pop(column)
         values = timestamp.astype(int).divmod(1_000_000_000)
-        for value, (name, dtype) in reversed(tuple(zip(values, dtypes.items()))):
+        for value, (name, dtype) in reversed(
+            tuple(zip(values, dtypes.items(), strict=True))
+        ):
             c = _join_name(prefix, name)
             v = value.astype(dtype)
             df.insert(position, column=c, value=v)
@@ -152,7 +153,9 @@ def _from_categorical(df: _pd.DataFrame):
             _pd.Series(value.cat.codes),
             _pd.Series([_np.array(value.cat.categories)] * len(value)),
         )
-        for value, (name, dtype) in reversed(tuple(zip(values, dtypes.items()))):
+        for value, (name, dtype) in reversed(
+            tuple(zip(values, dtypes.items(), strict=True))
+        ):
             c = _join_name(column, name)
             v = value.astype(dtype)
             df.insert(position, column=c, value=v)

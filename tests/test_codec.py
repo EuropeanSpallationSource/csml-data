@@ -1,13 +1,13 @@
-from typing import ClassVar
 import unittest as ut
+from typing import ClassVar
+
 import p4p  # type:ignore
 import p4p.nt  # type:ignore
-from csml_data import schema as nt
-from csml_data import _p4p_types
-from csml_data import _arrow_types
-from csml_data import _datamodel as dm
-from csml_data import p4p2arrow
 import pyarrow as pa  # type:ignore
+
+from csml_data import _arrow_types, _p4p_types, p4p2arrow
+from csml_data import _datamodel as dm
+from csml_data import schema as nt
 
 
 def equals(v1: p4p.Value, v2: p4p.Value):

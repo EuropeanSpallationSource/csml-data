@@ -1,16 +1,15 @@
+import typing as tp
 import unittest as ut
+
+from csml_data import schema as nt
 from csml_data._utils import (
-    get_type_hints,
-    get_data_fields,
-    is_optional,
     as_required,
+    get_data_fields,
+    get_type_hints,
+    is_optional,
     is_subclass,
     is_union,
 )
-from csml_data import schema as nt
-
-
-import typing as tp
 
 T = tp.TypeVar("T")
 

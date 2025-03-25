@@ -10,6 +10,7 @@ from typing import (
     get_origin,
     overload,
 )
+
 from csml_data import _utils
 
 
@@ -328,7 +329,8 @@ class DataType:
     def is_any(self) -> bool:
         """Check if datatype represents any wrapper, structure, array, basic or variant.
 
-        :return True if self.wrapper in (Wrapper,Struct Array, Basic, Variant), False otherwise.
+        :return: True if self.wrapper in (Wrapper,Struct Array, Basic, Variant).
+        False otherwise.
         :rtype: bool
 
         >>> DataType(Array).is_any()
@@ -439,9 +441,13 @@ class DataType:
             return False
         if self.key == other.key:
             return True
-        if self.is_variant_field():
-            if other.is_variant_field() and (self.name != other.name):
-                return False
+        if (
+            self.is_variant_field()
+            and other.is_variant_field()
+            and (self.name != other.name)
+        ):
+            return False
+
         if self.is_struct_field():
             if not other.is_struct_field():
                 return False
@@ -449,12 +455,10 @@ class DataType:
                 return False
             if not (self.is_optional() or (not other.is_optional())):
                 return False
-        if self.is_array_field():
-            if not other.is_array_field():
-                return False
-        if self.is_variant():
-            if any(f >= other for f in self.fields):
-                return True
+        if self.is_array_field() and (not other.is_array_field()):
+            return False
+        if self.is_variant() and any(f >= other for f in self.fields):
+            return True
         if self.fields:
             return (
                 other.origin.wrapper is self.origin.wrapper
