@@ -11,6 +11,7 @@ dependencies = [
     "pandas",
     "pyarrow",
     "p4p",
+    "matplotlib",
 ]
 readme = "README.md"
 license = {text = "MIT"}
@@ -35,6 +36,8 @@ dev = [
     "sphinx-rtd-theme>=3.0.1",
     "pytest>=8.3.3",
     "ruff>=0.11.2",
+    "pandas-stubs>=2.2.3.250308",
+    "mypy>=1.15.0",
 ]
 
 [tool.ruff.lint]

@@ -622,6 +622,68 @@ class NTNameValue(Struct, Generic[AnyBasic]):
     alarm: Optional[Alarm]
     timeStamp: Optional[Time]
 
+class NTAggregate(Struct):
+    """Normative Type to compactly convey data.
+
+    NTAggregate is the EPICS V4 Normative Type to compactly convey data which combines 
+    several measurements or observation. NTAggregate gives simple summary statistic 
+    bib:agg about the central tendency and dispersion of a set of data points.
+    
+    Use cases: for instance, an NTAggregate could be used to summarize the value of one 
+    beam position offset reading over some number of pulses (N). It also includes the 
+    time range of the sampled points, so it could be used for time domain rebasing. 
+    For instance, an FPGA sending data at 10KHz, and you want to display its output, 
+    but you don't want to display at the native rate. 
+    Also, it could be used for transmitting or storing compressed archive data.
+    
+    NTAggregate doesn't cover the shape of a distribution so it only reasonably helps 
+    you do symmetrical distributions (no skewness or kurtosis), 
+    and it doesn't include any help for indicating the extent of dependency on another 
+    variable (correlation).
+
+    :param value: The center point of the observations, nominally the mean.
+    :type value: Double                 
+    :param N: Number of observations
+    :type N: Long
+    :param dispersion: Dispersion of observations, 
+        nominally the RMS or standard deviation
+    :type dispersion: Optional[Double] 
+    :param first: Initial observation value
+    :type first: Optional[Double]
+    :param firstTimeStamp: Time of initial observation
+    :type firstTimeStamp: Optional[Time]
+    :param last: Final observation value
+    :type last: Optional[Double]
+    :param lastTimeStamp: Time of final observation
+    :type lastTimeStamp: Optional[Time]
+    :param max: Highest value in the N observations
+    :type max: Optional[Double]
+    :param min: Lowest value in the N observations
+    :type min: Optional[Double]
+    :parameter descritpor: 
+    :type descriptor: String
+    :parameter alarm: 
+    :type alarm: Optional[Alarm]
+    :parameter timeStamp: 
+    :type timeStamp: Optional[Time]
+    """
+
+    value:Double
+    N:Long
+    dispersion:Optional[Double]
+    first:Optional[Double]
+    firstTimeStamp:Optional[Time]
+    last:Optional[Double]
+    lastTimeStamp:Optional[Time]
+    max: Optional[Double]
+    min: Optional[Double]
+    descriptor: String
+    alarm: Optional[Alarm]
+    timeStamp: Optional[Time]
+
+
+    
+
 
 if __name__ == "__main__":
     import doctest
