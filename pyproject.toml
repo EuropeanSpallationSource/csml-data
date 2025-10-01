@@ -10,6 +10,11 @@ dynamic = ["dependencies"]
 readme = "README.md"
 license = {text = "MIT"}
 
+classifiers = [
+    "Private :: Do Not Upload",
+    "Development Status :: 2 - Pre-Alpha",
+]
+
 [build-system]
 requires = ["setuptools >= 65.5.0"]
 build-backend = "setuptools.build_meta"
