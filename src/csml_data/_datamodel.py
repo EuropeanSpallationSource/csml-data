@@ -1,3 +1,4 @@
+import types
 from collections.abc import Sequence
 from functools import cached_property
 from typing import (
@@ -91,6 +92,7 @@ class Variant(Wrapper):
     >>> T = TypeVar('T',int,str)
     >>> class VariantT(Variant,type_var = T, tags = ('a','b')): pass
     >>> assert VariantT.fields == {'a': int, 'b': str}
+    >>> assert VariantT.type_var is T
     """
 
     def __init_subclass__(
@@ -98,7 +100,7 @@ class Variant(Wrapper):
     ):
         cls.type_var = type_var
         if tags is None:
-            tags = tuple(str(t) for t in type_var.__constraints__)
+            tags = tuple(t.__name__ for t in type_var.__constraints__)
         items = zip(tags, cls.type_var.__constraints__, strict=True)
         cls.fields = dict(list(items))
         # return super().__init_subclass__()
@@ -116,18 +118,30 @@ def type_var2wrapper(__type: TypeVar, /) -> type[Wrapper]:
     :return: a subclass of Variant type.
     :rtype: type[Variant]
 
-    >>> T = TypeVar('T',int,str)
-    >>> class VariantT(TaggedVariant):
-    ...     tags = ('int', 'str')
-    ...     type_var = T
-    >>> assert type_var2schema(T) is VariantT
+    >>> T1 = TypeVar('T1',int,str)
+    >>> class VariantT1(Variant,type_var=T1, tags = ('a','b')): pass
+    >>> assert type_var2wrapper(T1) is VariantT1
+
+    >>> T2 = TypeVar('T2',int,str)
+    >>> VariantT2 = type_var2wrapper(T2)
+    >>> assert issubclass(VariantT2,Variant)
+    >>> assert VariantT2 is not VariantT1
+    >>> assert VariantT2.type_var is T2
+    >>> assert VariantT2.fields == {'int':int, 'str':str}
+
+    >>> T3 = TypeVar('T3', bound = int)
+    >>> assert type_var2wrapper(T3) is int
     """
     if __type.__constraints__:
         for subclass in _utils.get_subclasses(Variant):
             assert issubclass(subclass, Variant)
             if subclass.type_var is __type:
                 return subclass
-        raise ValueError(f"{__type} not found in Variant Subclasses")
+        # raise ValueError(f"{__type} not found in Variant Subclasses")
+        subclass = types.new_class(
+            Variant.__name__ + __type.__name__, (Variant,), dict(type_var=__type)
+        )
+        return subclass
     if __type.__bound__:
         return __type.__bound__
     return Wrapper
@@ -142,9 +156,9 @@ def get_wrapper(__type: Schema, /) -> type[Wrapper]:
 
     Examples:
     >>> from typing import Optional
-    >>> assert get_wrapper(Array[Basic]) is Array[Basic]
-    >>> assert get_wrapper(Optional[Array[Basic]]) is Array[Basic]
-    >>> assert get_wrapper(TypeVar('T', bound = Array)) is Array
+    >>> assert get_wrapper(Array[Basic]) == Array[Basic]
+    >>> assert get_wrapper(Optional[Array[Basic]]) == Array[Basic]
+    >>> assert get_wrapper(TypeVar('T', bound = Array)) == Array
     """
     if isinstance(__type, TypeVar):
         return type_var2wrapper(__type)
@@ -333,11 +347,12 @@ class DataType:
         False otherwise.
         :rtype: bool
 
+        >>> class UInt(Basic): key = 'I'
         >>> DataType(Array).is_any()
         True
-        >>> DataType(Array[UInt32]).is_any()
+        >>> DataType(Array[UInt]).is_any()
         False
-        >>> DataType(UInt32).is_any()
+        >>> DataType(UInt).is_any()
         False
         """
         return self.wrapper in (Wrapper, Struct, Array, Basic, Variant)
@@ -386,13 +401,14 @@ class DataType:
     def as_required(self) -> "DataType":
         """Returns a data type that is not optional.
 
-        >>> optional_data_type = DataType(tp.Optional[Basic])
-        >>> required_data_type = DataType(Basic)
+        >>> parent = DataType(Struct)
+        >>> optional_data_type = DataType(Optional[Basic],parent,'field')
+        >>> required_data_type = DataType(Basic,parent,'field')
         >>> assert optional_data_type.as_required == required_data_type
         >>> assert required_data_type.as_required is required_data_type
         """
         if self.is_optional():
-            return DataType(_utils.as_required(self.schema))
+            return DataType(_utils.as_required(self.schema), self.parent, self.name)
         return self
 
     @property
@@ -582,8 +598,13 @@ def get_schema_from_fields(
     >>> class Example(Struct, Generic[T]):
     ...     value: Array[T]
     ...     index: Basic
-    >>> fields = get_data_type(Example).fields
-    >>> assert Example[Array] in get_structures(fields)
+
+    >>> fields = (
+    ...     DataType(Array[Basic], DataType(Struct), "value"),
+    ...     DataType(Basic, DataType(Struct), "index")
+    ... )
+    >>> schema = get_schema_from_fields(fields)
+    >>> assert schema == Example[Basic]
     """
 
     # check parent

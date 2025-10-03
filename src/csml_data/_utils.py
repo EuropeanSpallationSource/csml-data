@@ -38,13 +38,13 @@ def is_optional(__type: tp.Any, /) -> bool:
 def as_required(__type: tp.Any):
     """Return the required type from optional type.
 
-    >>> get_required(tp.Optional[int])
+    >>> as_required(tp.Optional[int])
     <class 'int'>
-    >>> get_required(int)
+    >>> as_required(int)
     <class 'int'>
-    >>> get_required(int|str|None)
+    >>> as_required(int|str|None)
     typing.Union[int, str]
-    >>> get_required(int|None)
+    >>> as_required(int|None)
     <class 'int'>
     """
     if is_optional(__type):
