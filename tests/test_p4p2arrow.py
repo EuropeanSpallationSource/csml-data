@@ -1,5 +1,4 @@
 import unittest as ut
-from typing import ClassVar
 
 import p4p  # type:ignore
 import p4p.nt  # type:ignore
@@ -13,7 +12,7 @@ from csml_data import schema as nt
 def equals(v1: p4p.Value, v2: p4p.Value):
     """Test if two instances of p4p value are equal.
 
-    (The __eq__ and __hash__ have not never implemented in p4p.)
+    The __eq__ and __hash__ methods have not been implemented in p4p.
     """
     if isinstance(v1, tuple) != isinstance(v2, tuple):
         return False
@@ -67,7 +66,17 @@ class TestHelper:
         return self.convertor.arrow_scalar2p4p(arrow_scalar)
 
 
-class TestCodec(ut.TestCase):
+class NTTableStruct(dm.Struct):
+    columnA: dm.Array[nt.Int]
+    columnB: dm.Array[nt.String]
+
+
+class NTURIStruct(dm.Struct):
+    argA: nt.UInt
+    arg2: nt.String
+
+
+class Testp4p2arrow(ut.TestCase):
 
     def testNTScalar(self):
         type_ = nt.NTScalar[nt.Double]
@@ -134,11 +143,7 @@ class TestCodec(ut.TestCase):
             ]
         )
 
-        class MyStruct(dm.Struct):
-            columnA: dm.Array[nt.Int]
-            columnB: dm.Array[nt.String]
-
-        type_ = nt.NTTable[MyStruct]
+        type_ = nt.NTTable[NTTableStruct]
         data_type = dm.DataType(type_)
 
         p4p_value = p4p_type(
@@ -164,22 +169,16 @@ class TestCodec(ut.TestCase):
         self.assertTrue(equals(p4p_value, p4p_value_2))
 
     def testNTURI(self):
-
-        class NStruct(dm.Struct):
-            key: ClassVar[str] = "structure"
-            argA: nt.UInt
-            arg2: nt.String
-
         p4p_type = p4p.nt.NTURI.buildType(
             [
                 ("argA", "I"),
                 ("arg2", "s"),
             ]
         )
-        type_ = nt.NTURI[NStruct]
+        type_ = nt.NTURI[NTURIStruct]
         data_type = dm.DataType(type_)
 
-        dt = dm.DataType(NStruct)
+        dt = dm.DataType(NTURIStruct)
         t = _p4p_types.from_data_type(dt)
         v = t()
         v.argA = 7
