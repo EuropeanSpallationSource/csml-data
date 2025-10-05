@@ -35,76 +35,52 @@ __all__ = [
 ]
 
 
-class Boolean(Basic):
+class Boolean(Basic, key="?"):
     """True or False."""
 
-    key: ClassVar[str] = "?"
 
-
-class Byte(Basic):
+class Byte(Basic, key="b"):
     """8 bit signed integer."""
 
-    key: ClassVar[str] = "b"
 
-
-class UByte(Basic):
+class UByte(Basic, key="B"):
     """8 bit unsigned integer."""
 
-    key: ClassVar[str] = "B"
 
-
-class Short(Basic):
+class Short(Basic, key="h"):
     """16 bit signed integer."""
 
-    key: ClassVar[str] = "h"
 
-
-class UShort(Basic):
+class UShort(Basic, key="H"):
     """16 bit unsigned integer."""
 
-    key: ClassVar[str] = "H"
 
-
-class Int(Basic):
+class Int(Basic, key="i"):
     """32 bit signed integer."""
 
-    key: ClassVar[str] = "i"
 
-
-class UInt(Basic):
+class UInt(Basic, key="I"):
     """32 bit unsigned integer."""
 
-    key: ClassVar[str] = "I"
 
-
-class Long(Basic):
+class Long(Basic, key="l"):
     """64 bit signed integer."""
 
-    key: ClassVar[str] = "l"
 
-
-class ULong(Basic):
+class ULong(Basic, key="L"):
     """64 bit unsigned integer."""
 
-    key: ClassVar[str] = "L"
 
-
-class Float(Basic):
+class Float(Basic, key="f"):
     """Single precision IEEE 754."""
 
-    key: ClassVar[str] = "f"
 
-
-class Double(Basic):
+class Double(Basic, key="d"):
     """Double precision IEEE 754."""
 
-    key: ClassVar[str] = "d"
 
-
-class String(Basic):
+class String(Basic, key="U"):
     """UTF-8."""
-
-    key: ClassVar[str] = "U"
 
 
 # TODO: add half type (float16)
@@ -622,32 +598,33 @@ class NTNameValue(Struct, Generic[AnyBasic]):
     alarm: Optional[Alarm]
     timeStamp: Optional[Time]
 
+
 class NTAggregate(Struct):
     """Normative Type to compactly convey data.
 
-    NTAggregate is the EPICS V4 Normative Type to compactly convey data which combines 
-    several measurements or observation. NTAggregate gives simple summary statistic 
+    NTAggregate is the EPICS V4 Normative Type to compactly convey data which combines
+    several measurements or observation. NTAggregate gives simple summary statistic
     bib:agg about the central tendency and dispersion of a set of data points.
-    
-    Use cases: for instance, an NTAggregate could be used to summarize the value of one 
-    beam position offset reading over some number of pulses (N). It also includes the 
-    time range of the sampled points, so it could be used for time domain rebasing. 
-    For instance, an FPGA sending data at 10KHz, and you want to display its output, 
-    but you don't want to display at the native rate. 
+
+    Use cases: for instance, an NTAggregate could be used to summarize the value of one
+    beam position offset reading over some number of pulses (N). It also includes the
+    time range of the sampled points, so it could be used for time domain rebasing.
+    For instance, an FPGA sending data at 10KHz, and you want to display its output,
+    but you don't want to display at the native rate.
     Also, it could be used for transmitting or storing compressed archive data.
-    
-    NTAggregate doesn't cover the shape of a distribution so it only reasonably helps 
-    you do symmetrical distributions (no skewness or kurtosis), 
-    and it doesn't include any help for indicating the extent of dependency on another 
+
+    NTAggregate doesn't cover the shape of a distribution so it only reasonably helps
+    you do symmetrical distributions (no skewness or kurtosis),
+    and it doesn't include any help for indicating the extent of dependency on another
     variable (correlation).
 
     :param value: The center point of the observations, nominally the mean.
-    :type value: Double                 
+    :type value: Double
     :param N: Number of observations
     :type N: Long
-    :param dispersion: Dispersion of observations, 
+    :param dispersion: Dispersion of observations,
         nominally the RMS or standard deviation
-    :type dispersion: Optional[Double] 
+    :type dispersion: Optional[Double]
     :param first: Initial observation value
     :type first: Optional[Double]
     :param firstTimeStamp: Time of initial observation
@@ -660,29 +637,26 @@ class NTAggregate(Struct):
     :type max: Optional[Double]
     :param min: Lowest value in the N observations
     :type min: Optional[Double]
-    :parameter descritpor: 
+    :parameter descritpor:
     :type descriptor: String
-    :parameter alarm: 
+    :parameter alarm:
     :type alarm: Optional[Alarm]
-    :parameter timeStamp: 
+    :parameter timeStamp:
     :type timeStamp: Optional[Time]
     """
 
-    value:Double
-    N:Long
-    dispersion:Optional[Double]
-    first:Optional[Double]
-    firstTimeStamp:Optional[Time]
-    last:Optional[Double]
-    lastTimeStamp:Optional[Time]
+    value: Double
+    N: Long
+    dispersion: Optional[Double]
+    first: Optional[Double]
+    firstTimeStamp: Optional[Time]
+    last: Optional[Double]
+    lastTimeStamp: Optional[Time]
     max: Optional[Double]
     min: Optional[Double]
     descriptor: String
     alarm: Optional[Alarm]
     timeStamp: Optional[Time]
-
-
-    
 
 
 if __name__ == "__main__":

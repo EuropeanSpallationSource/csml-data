@@ -42,6 +42,7 @@ class Wrapper:
     def __eq__(self, other):
         if isinstance(other, type(self)):
             return other.get_data() == self.get_data()
+        return False
 
     def __hash__(self):
         return hash(self.get_data())
@@ -56,12 +57,18 @@ class Basic(Wrapper):
     """Base class for basic scalar data.
 
     Example:
-    >>> class Int(Basic): key = 'i'
+    >>> class Int(Basic, key = 'i'): pass
     >>> import numpy as np
     >>> value = np.dtype(Int.key).type(2.01)
     >>> assert Int(value) == Int(2)
     >>> assert type(value) is np.int32
     """
+
+    __slots__ = ()
+
+    def __init_subclass__(cls, key: str):
+        cls.key = key
+        cls.__slots__ = ()
 
     key: ClassVar[str] = "v"
 
@@ -77,6 +84,8 @@ class Array(Wrapper, Sequence[AnyWrapper], Generic[AnyWrapper]):
     >>> assert len(arr) == 3
     >>> assert arr[1] == 'b'
     """
+
+    __slots__ = ()
 
     def __getitem__(self, __key):
         return self.get_data().__getitem__(__key)
@@ -95,6 +104,8 @@ class Variant(Wrapper):
     >>> assert VariantT.type_var is T
     """
 
+    __slots__ = ()
+
     def __init_subclass__(
         cls, type_var: TypeVar, tags: Optional[tuple[str, ...]] = None
     ):
@@ -103,9 +114,10 @@ class Variant(Wrapper):
             tags = tuple(t.__name__ for t in type_var.__constraints__)
         items = zip(tags, cls.type_var.__constraints__, strict=True)
         cls.fields = dict(list(items))
+        cls.__slots__ = ()
         # return super().__init_subclass__()
 
-    key: ClassVar[str] = "structure"
+    # key: ClassVar[str] = "structure"
     type_var: ClassVar[TypeVar]
     fields: ClassVar[dict[str, Schema]]
 
@@ -214,6 +226,7 @@ class _StructMetaclass(type):
             ((k, v) for base in bases for k, v in _utils.get_type_hints(base).items()),
             **namespace.get("__annotations__", {}),
         )
+        namespace["__slots__"] = ()
         for name, type_ in annotations.items():
             if get_origin(type_) is ClassVar:
                 continue
@@ -246,7 +259,7 @@ class Struct(Wrapper, metaclass=_StructMetaclass):
     Basic(0)
     """
 
-    key: ClassVar[str] = "structure"
+    # key: ClassVar[str] = "structure"
 
 
 class DataType:
@@ -347,7 +360,7 @@ class DataType:
         False otherwise.
         :rtype: bool
 
-        >>> class UInt(Basic): key = 'I'
+        >>> class UInt(Basic,key='I'): pass
         >>> DataType(Array).is_any()
         True
         >>> DataType(Array[UInt]).is_any()
@@ -633,6 +646,11 @@ def get_schema_from_fields(
     else:
         raise ValueError(f"Could not find a unique structure for {fields=}")
     return schema
+
+
+def _struct_type(name: str, fields: dict[str, Schema]):
+    namespace = dict(__annotations__=fields)
+    return _StructMetaclass(name, (Struct,), namespace)
 
 
 if __name__ == "__main__":
