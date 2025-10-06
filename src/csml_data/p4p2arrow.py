@@ -6,17 +6,17 @@ import p4p  # type: ignore
 import pyarrow as pa  # type: ignore
 
 from csml_data import _arrow_types, _p4p_types
-from csml_data import _datamodel as dm
 from csml_data._utils import get_subclasses
+from csml_data.data_type import DataType
 
 
 class ConvertorBase:
     """Convert between p4p and arrow."""
 
-    data_type: dm.DataType
+    data_type: DataType
 
     @classmethod
-    def validate(cls, __type: dm.DataType) -> bool:
+    def validate(cls, __type: DataType) -> bool:
         """Test wether type is accepted."""
         return False
 
@@ -28,7 +28,7 @@ class ConvertorBase:
     def p4p_data_type(self):
         return _p4p_types.from_data_type(self.data_type)
 
-    def __init__(self, obj: dm.DataType):
+    def __init__(self, obj: DataType):
         self.data_type = obj
 
     def arrow_scalar2p4p(
@@ -52,23 +52,23 @@ class ConvertorFactory:
 
     def __init__(self, root: type[ConvertorBase]):
         self.root: type[ConvertorBase] = root
-        self._mapping: dict[dm.DataType, ConvertorBase] = {}
+        self._mapping: dict[DataType, ConvertorBase] = {}
 
-    def default(self, data_type: dm.DataType) -> ConvertorBase:
+    def default(self, data_type: DataType) -> ConvertorBase:
         for subclass in get_subclasses(self.root):
             assert issubclass(subclass, self.root)
             if subclass.validate(data_type):
                 return subclass(data_type)
         raise NotImplementedError(f"{data_type} is not accepted by {self.root}")
 
-    def validate(self, obj: dm.DataType) -> bool:
+    def validate(self, obj: DataType) -> bool:
         try:
             self[obj]
             return True
         except NotImplementedError:
             return False
 
-    def __getitem__(self, obj: dm.DataType) -> ConvertorBase:
+    def __getitem__(self, obj: DataType) -> ConvertorBase:
         return self._mapping.setdefault(obj, self.default(obj))
 
 
@@ -86,7 +86,7 @@ class BasicConvertor(ConvertorBase):
     """
 
     @classmethod
-    def validate(cls, __type: dm.DataType) -> bool:
+    def validate(cls, __type: DataType) -> bool:
         return __type.is_basic()
 
     def arrow_scalar2p4p(self, __value: pa.Scalar):
@@ -114,7 +114,7 @@ class ArrayConvertor(ConvertorBase):
         return self.data_type.is_struct_array()
 
     @classmethod
-    def validate(cls, __type: dm.DataType) -> bool:
+    def validate(cls, __type: DataType) -> bool:
         if __type.is_array():
             args = __type.fields
             if len(args) == 1:
@@ -147,7 +147,7 @@ class ArrayConvertor(ConvertorBase):
 class StructConvertor(ConvertorBase):
 
     @classmethod
-    def validate(cls, __type: dm.DataType) -> bool:
+    def validate(cls, __type: DataType) -> bool:
         if __type.is_struct():
             return all([convertor.validate(f) for f in __type.fields])
         return False
@@ -211,7 +211,7 @@ class StructConvertor(ConvertorBase):
 class VariantConvertor(ConvertorBase):
 
     @classmethod
-    def validate(cls, __type: dm.DataType) -> bool:
+    def validate(cls, __type: DataType) -> bool:
         if __type.is_variant():
             return all([convertor.validate(f) for f in __type.fields])
         return False

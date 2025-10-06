@@ -2,11 +2,8 @@ import unittest as ut
 from typing import Optional, TypeVar
 
 import csml_data.schema as nt
-from csml_data._datamodel import (
-    DataType,
-    Variant,
-    get_wrapper,
-)
+from csml_data._datamodel import Variant, get_wrapper
+from csml_data.data_type import DataType
 
 T = TypeVar("T", nt.Int, nt.Float)
 

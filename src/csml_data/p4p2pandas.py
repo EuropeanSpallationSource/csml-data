@@ -4,7 +4,7 @@ import pandas as _pd  # type: ignore
 import pyarrow as _pa  # type: ignore
 
 from csml_data import _arrow_types, _p4p_types, p4p2arrow
-from csml_data._datamodel import DataType
+from csml_data.data_type import DataType
 from csml_data.schema import Enum, Time
 
 INDEX = "timeStamp.value"
