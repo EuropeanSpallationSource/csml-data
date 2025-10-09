@@ -1,38 +1,23 @@
 from typing import ClassVar, Generic, Optional, TypeVar
 
-from csml_data._datamodel import Array, Basic, Struct
+from csml_data._datamodel import Array, Basic, Struct, Variant, Wrapper
 
-__all__ = [
-    "Boolean",
-    "Byte",
-    "UByte",
-    "Short",
-    "UShort",
-    "Int",
-    "UInt",
-    "Long",
-    "ULong",
-    "Float",
-    "Double",
-    "String",
-    "Enum",
-    "Time",
-    "Alarm",
-    "AlarmLimit",
-    "Display",
-    "Control",
-    "NTAttribute",
-    "NTScalar",
-    "NTScalarArray",
-    "NTEnum",
-    "Codec",
-    "Dimension",
-    "NTNDArray",
-    "NTMatrix",
-    "NTURI",
-    "NTMultiChannel",
-    "NTNameValue",
-]
+### Union Normative Type Fields
+
+#: any scalar type (scalar_t)
+AnyBasic = TypeVar("AnyBasic", bound=Basic)
+
+#: Structured Normative Type fields (structure)
+AnyStruct = TypeVar("AnyStruct", bound=Struct)
+
+#: any union (anyunion_t)
+V = TypeVar("V", bound=Variant)
+
+#: any type (any)
+W = TypeVar("W", bound=Wrapper)
+
+#: Scalar Normative Types
+#: https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#scalar-t
 
 
 class Boolean(Basic, key="?"):
@@ -84,18 +69,8 @@ class String(Basic, key="U"):
 
 
 # TODO: add half type (float16)
-# TODO: drop ushort type (uint16)
-# TODO: drop uint type (uint32)
-# TODO: drop ulong type (uint64)
 
-# https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#scalar-t
-
-
-# https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#scalar-t-1
-
-
-AnyBasic = TypeVar("AnyBasic", bound=Basic)
-AnyStruct = TypeVar("AnyStruct", bound=Struct)
+### Common metadata fields
 
 
 class Enum(Struct):
@@ -104,21 +79,17 @@ class Enum(Struct):
     Describes a value drawn from a given set of valid values also given in each.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#enum-t
 
-    :param index: Index of the value of the enumeration in the array choices below
-    :type index: Int
-    :param choices: Labels for the valid values of the enumeration.
-    :type choices: Array[String]
-
     TODO: Distinguish between ordered and not-ordered categorical types.
     TODO: Replace Int with Byte or Short.
     """
 
     key: ClassVar[str] = "enum_t"
+
+    #:Index of the value of the enumeration in the array choices below
     index: Int
+
+    #:Labels for the valid values of the enumeration.
     choices: Array[String]
-
-
-# https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#enum-t-1.
 
 
 class Time(Struct):
@@ -128,20 +99,19 @@ class Time(Struct):
     Describing a time relative to midnight on January 1st, 1970 UTC.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#time-t
 
-    :param secondsPastEpoch: Seconds since Jan 1, 1970 00:00:00 UTC.
-    :type secondsPastEpoch: Long
-    :param nanoseconds: Nanoseconds relative to the secondsPastEpoch field.
-    :type nanoseconds: Int
-    :param userTag: Interpretation is deliberately undefined.
-    MAY be used by EPICS V4 agents in a user defined way.
-    :type userTag: Int
-
-    TODO: Make usertag optional (Optional\[Int\]).
+    TODO: Make nanoseconds and usertag optional (Optional\[Int\]).
     """
 
     key: ClassVar[str] = "time_t"
+
+    #: Seconds since Jan 1, 1970 00:00:00 UTC.
     secondsPastEpoch: Long
+
+    #: Nanoseconds relative to the secondsPastEpoch field.
     nanoseconds: Int
+
+    #: Interpretation is deliberately undefined.
+    #: MAY be used by EPICS V4 agents in a user defined way.
     userTag: Int
 
 
@@ -153,23 +123,22 @@ class Alarm(Struct):
     and whether agent systems should alert people to the status of the process.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#alarm-t
 
-    :param severity: Defined as integer, but MUST be functionally interpreted as the
-    enumeration {noAlarm, minorAlarm, majorAlarm, invalidAlarm, undefinedAlarm }
-    :type severity: Int
-    :param status: Functionally interpreted as the enumeration
-    {noStatus, deviceStatus, driverStatus, recordStatus, dbStatus, confStatus,
-    undefinedStatus, clientStatus } indexed from noStatus=0 bib:epicsrecref.
-    :type status: Int
-    :param message: A message string.
-    :type message: String
-
     TODO: Use enumeration for severity and status.
     TODO: Check intepretation of status enumerations.
     """
 
     key: ClassVar[str] = "alarm_t"
+
+    #: Defined as integer, but MUST be functionally interpreted as the
+    #: enumeration {noAlarm, minorAlarm, majorAlarm, invalidAlarm, undefinedAlarm }
     severity: Int
+
+    #: Functionally interpreted as the enumeration
+    #: {noStatus, deviceStatus, driverStatus, recordStatus, dbStatus, confStatus,
+    #: undefinedStatus, clientStatus } indexed from noStatus=0 bib:epicsrecref.
     status: Int
+
+    #: A message string.
     message: String
 
 
@@ -182,48 +151,45 @@ class AlarmLimit(Struct, Generic[AnyBasic]):
     It is usually a value field that appears in the same structure as the alarm limit.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#alarmlimit-t
 
-    :param active: Is alarming active? If no then alarms are not raised.
-    If yes then the associated value is checked for alarm conditions.
-    :type active: Boolean
-    :param lowAlarmLimit: If value <= lowAlarmLimit the severity is lowAlarmSeverity.
-    :type lowAlarmLimit: AnyBasic
-    :param lowWarningSeverity: If value > lowAlarmLimit and <= lowWarningLimit
-    then the severity is lowWarningSeverity.
-    :type lowWarningLimit: AnyBasic
-    :param highWarningLimit: If value is >= highWarningLimit and < highAlarmLimit
-    then the severity is highWarningLimit.
-    :type highWarningLimit: AnyBasic
-    :param highAlarmLimit: If value is >= highAlarmLimit
-    Then the severity is highAlarmSeverity.
-    :type highAlarmLimit: AnyBasic
-    :param lowAlarmSeverity: Severity for value that satisfies lowAlarmLimit.
-    :type lowAlarmSeverity: Int
-    :param lowWarningSeverity: Severity for value that satisfies lowWarningLimit.
-    :type lowWarningSeverity: Int
-    :param highWarningSeverity: Severity for value that satisfies highWarningLimit.
-    :type highWarningSeverity: Int
-    :param highAlarmSeverity: Severity for value that satisfies highAlarmLimit.
-    :type highAlarmSeverity: Int
-    :param hysteresis: When a value enters an alarm limit this is how much it must
-    change before is it put into a lower severity state. This prevents alarm chatter.
-    :type hysteresis: Byte
-
-
     TODO: Separate sub-fields for each of the four limits
-    TODO: Add description for each alarm limit.
+    TODO: Add description, operator instruction and potential risk for each alarm limit.
     TODO: Replace AnyBasic with any numeric.
     """
 
     key: ClassVar[str] = "structure"
+
+    #: Is alarming active? If no then alarms are not raised. If yes then the associated
+    #: value is checked for alarm conditions.
     active: Boolean
+
+    #: If value <= lowAlarmLimit the severity is lowAlarmSeverity.
     lowAlarmLimit: AnyBasic
+
+    #: If value > lowAlarmLimit and <= lowWarningLimit then the severity is
+    #: lowWarningSeverity.
     lowWarningLimit: AnyBasic
+
+    #: If value is >= highWarningLimit and < highAlarmLimit then the severity is
+    #: highWarningLimit.
     highWarningLimit: AnyBasic
+
+    #:  If value is >= highAlarmLimit then the severity is highAlarmSeverity.
     highAlarmLimit: AnyBasic
+
+    #: Severity for value that satisfies lowAlarmLimit.
     lowAlarmSeverity: Int
+
+    #: Severity for value that satisfies lowWarningLimit.
     lowWarningSeverity: Int
+
+    #: Severity for value that satisfies highWarningLimit.
     highWarningSeverity: Int
+
+    #: Severity for value that satisfies highAlarmLimit.
     highAlarmSeverity: Int
+
+    #: When a value enters an alarm limit this is how much it must change before is it
+    #:  put into a lower severity state. This prevents alarm chatter.
     hysteresis: Byte
 
 
@@ -245,36 +211,34 @@ class Display(Struct, Generic[AnyBasic]):
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#display-t
 
-    :param limitLow: The lower bound of range within which the value must be set, to
-    be presented to a user.
-    :type limitLow: AnyBasic
-    :param limitHigh: The upper bound of range within which the value must be set, to
-    be presented to a user.
-    :type limitHigh: AnyBasic
-    :param description: A textual summary of the variable that the value quantifies.
-    :type description: String
-
-    :param units: The units for the value field.
-    :type units: String
-    :param precision: Number of digits.
-    :type units:Int
-    :param form: specify formatting a value to be displayed. By default, a floating
-    point number is formatted with the number of decimal points defined in the
-    precision field. Formatting of an EPICS database record value can be configured by
-    including eg. info(Q:form, “Hex”) in record definition. Choises are [Default,
-    String,Binary,Decimal,Hex,Exponential,Engineering.
-    :type form: Enum
-
     TODO: Use constraint field (ge:Optional[AnyNum], lt:Optional[AnyNum])
     TODO: unit instead of units.
     """
 
     key: ClassVar[str] = "structure"
+
+    #: The lower bound of range within which the value must be set, to be presented to a
+    #: user.
     limitLow: AnyBasic
+
+    #: The upper bound of range within which the value must be set, to be presented to
+    #: a user.
     limitHigh: AnyBasic
+
+    #: A textual summary of the variable that the value quantifies.
     description: String
+
+    #: The units for the value field.
     units: String
+
+    #: Number of digits.
     precision: Int
+
+    #: specify formatting a value to be displayed. By default, a floating point number
+    #: is formatted with the number of decimal points defined in the precision field.
+    #: Formatting of an EPICS database record value can be configured by including eg.
+    #: info(Q:form, “Hex”) in record definition. Choises are [Default,String,Binary,
+    #: Decimal,Hex,Exponential,Engineering].
     form: Enum
 
 
@@ -288,15 +252,6 @@ class Control(Struct, Generic[AnyBasic]):
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#control-t
 
-    :param limitLow: The control low limit for the value field.
-    :type limitLow: AnyBasic
-
-    :param limitHigh: The control high limit for the value field.
-    :type limitHigh: AnyBasic
-
-    :param minStep: The minimum step change for the value field.
-    :type minStep: AnyBasic
-
     TODO: Combine value field with control field.
     It is only used for numeric value field.
     TODO: Use generic type instead of double.
@@ -304,31 +259,18 @@ class Control(Struct, Generic[AnyBasic]):
     """
 
     key: ClassVar[str] = "structure"
+
+    #: The control low limit for the value field.
     limitLow: AnyBasic
+
+    #: The control high limit for the value field.
     limitHigh: AnyBasic
+
+    #: The minimum step change for the value field.
     minStep: AnyBasic
 
 
-class NTAttribute(Struct, Generic[AnyBasic]):
-    """
-    EPICS V4 Normative Type for a named attribute of any type.
-
-    It is is essentially a key-value pair which optionally can be tagged with
-    additional strings. This allows, for example, a collection of attributes to be
-    queried on the basis of attribute name or tags.
-
-    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntattribute
-    """
-
-    key: ClassVar[str] = "epics:nt/NTAttribute:1.0"
-    name: String
-    value: AnyBasic
-    tags: Optional[Array[String]]
-    descriptor: Optional[String]
-    alarm: Optional[Alarm]
-    timeStamp: Optional[Time]
-    sourceType: Optional[Int]
-    source: Optional[String]
+###General Normative Types
 
 
 class NTScalar(Struct, Generic[AnyBasic]):
@@ -343,11 +285,23 @@ class NTScalar(Struct, Generic[AnyBasic]):
     """
 
     key: ClassVar[str] = "epics:nt/NTScalar:1.0"
+
+    #: The primary data
     value: AnyBasic
+
+    #: Control system event summary
     alarm: Optional[Alarm]
+
+    #: Event time
     timeStamp: Optional[Time]
+
+    #: Display information
     display: Optional[Display[AnyBasic]]
+
+    #: Value contraint
     control: Optional[Control[AnyBasic]]
+
+    #: Alarm configuraton metadata
     valueAlarm: Optional[AlarmLimit[AnyBasic]]
 
 
@@ -361,11 +315,23 @@ class NTScalarArray(Struct, Generic[AnyBasic]):
     """
 
     key: ClassVar[str] = "epics:nt/NTScalarArray:1.0"
+
+    #: The primary data.
     value: Array[AnyBasic]
+
+    #: Control system event summary
     alarm: Optional[Alarm]
+
+    #: Event time
     timeStamp: Optional[Time]
+
+    #: Display information
     display: Optional[Display[AnyBasic]]
+
+    #: Value contraint
     control: Optional[Control[AnyBasic]]
+
+    #: Alarm configuraton metadata
     valueAlarm: Optional[AlarmLimit[AnyBasic]]
 
 
@@ -377,132 +343,72 @@ class NTEnum(Struct):
     """
 
     key: ClassVar[str] = "epics:nt/NTEnum:1.0"
+
+    #: The primary data
     value: Enum
+
+    #: Control system event summary
     alarm: Optional[Alarm]
+
+    #: Event time
     timeStamp: Optional[Time]
+
+    #: Display information
     display: Optional[Display[Int]]
+
+    #: Value contraint
     control: Optional[Control[Int]]
+
+    #: Alarm configuraton metadata
     valueAlarm: Optional[AlarmLimit[Int]]
 
 
-class Codec(Struct):
-    """Information on the how the data in value encodes the N-dimensional array.
-
-    :param name: Identifies the scheme by which the data in value is encoded, such as
-    an algorithm used to compress the data. If it is not the empty string, the value
-    of the codec.name field SHOULD be namespace qualified.
-    :param type: String
-    :param parameters: Contains any additional information required to interpret the
-    data in value. The format and meaning of codec.parameters is codec.name-dependent.
-    :type parameters: Basic
-    """
-
-    key: ClassVar[str] = "codec_t"
-    name: String
-    parameters: Basic
-
-
-class Dimension(Struct):
-    """
-    The number of elements in this dimension of the array.
-
-
-    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#dimensions
-
-    :param size: The number of elements in this dimension of the array.
-    :param offset: The offset in this dimension relative to the origin of the original
-    data source.
-    :param fullSize:The number of elements in this dimension of the the original data
-    source.
-    :param binning: The binning (pixel summation, 1=no binning) in this dimension
-    relative to original data source source.
-    :param reverse: The orientation (false=normal, true=reversed) in this dimension
-    relative to the original data source source.
-    """
-
-    key: ClassVar[str] = "dimension_t"
-    size: Int
-    offset: Int
-    fullSize: Int
-    binning: Int
-    reverse: Boolean
-
-
-class NTNDArray(Struct, Generic[AnyBasic]):
-    """Normative Type designed to encode data from detectors and cameras.
-
-    Especially for areaDetector applications. The type is heavily modeled on
-    areaDetector's NDArray class. One NTNDArray gives one frame.
-
-    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntndarray
-
-    :param value: The value stored as an array.
-    :type value: Array[AnyBasic]
-    :param codec: Describes how the N-dimensional scalar array is represented.
-    :type codec: Codec
-    """
-
-    key: ClassVar[str] = "epics:nt/NTNDArray:1.0"
-    value: Array[AnyBasic]
-    codec: Codec
-    compressedSize: Long
-    uncompressedSize: Long
-    uniqueId: Int
-    dataTimeStamp: Time
-    alarm: Optional[Alarm]
-    timeStamp: Optional[Time]
-    dimension: Optional[Array[Dimension]]
-    attribute: Optional[Array[NTAttribute]]
-
-
-class NTTable(Struct, Generic[AnyStruct]):
-    key: ClassVar[str] = "epics:nt/NTTable:1.0"
-    labels: Array[String]
-    value: AnyStruct
-    descriptor: Optional[String]
-    alarm: Optional[Alarm]
-    timeStamp: Optional[Time]
-
-
-class NTMatrix(Struct, Generic[AnyBasic]):
+class NTMatrix(Struct):
     """EPICS V4 Normative Type used to define a matrix, specifically a 2-dimensional
     array of real numbers.
 
-    :param value: Numerical data comprising the matrix. The value is given as a single
-    array of doubles. When value holds the data of a matrix, rather than a vector,
-    then the data MUST be laid out in “row major order”; that is, all the elements of
-    the first row, then all the elements of the second row, and so on. For instance,
-    where NTMatrix represented a 6x6 matrix, element (1,2) of the matrix would be in
-    the 2nd element of value, and element (3,4) would be in the 16th element.
-    :type value: Array[AnyBasic]
-    :param dim: indicates the dimensions of the matrix. If dim is not present, value
-    MUST be interpreted as a vector, of length equal to the number of elements of
-    value. If dim is present, then it must have 1 or 2 elements; its one element value
-    or both elements values MUST be > 0, and the number of elements in value MUST be
-    equal to the product of the elements of dim. If dim is present and contains a
-    single element, then the NTMatrix MUST be interpreted as describing a vector. A
-    dim] of 2 elements describes a matrix, where the first element of dim gives the
-    number of rows, and the second element of dim gives the number columns. If dim is
-    present and contains 2 elements, of which the first is unity, and the second is
-    not (therefore is >1) then the NTMatrix MUST be interpreted as describing a row
-    vector. If dim is present as contains 2 elements, of which the second is unity,
-    and the first is not (therefore is >1) then the NTMatrix MUST be interpreted as
-    describing a column vector.
-    :param dim: Array[Int]
 
     TODO: Rename class to NTTensor and allow other dimensions than 2.
     TODO: Make dim Optional.
-    TODO: Rename dim to shape to be compatible with e.g. numpy.
+    TODO: Rename dim to shape to avoid confusion and to be compatible with e.g. numpy.
     TODO: Use generic type instead of double to allow for any scalar datatype.
     """
 
-    value: Array[AnyBasic]
+    #: Numerical data comprising the matrix. The value is given as a single
+    #: array of doubles. When value holds the data of a matrix, rather than a vector,
+    #: then the data MUST be laid out in “row major order”; that is, all the elements of
+    #: the first row, then all the elements of the second row, and so on. For instance,
+    #: where NTMatrix represented a 6x6 matrix, element (1,2) of the matrix would be in
+    #: the 2nd element of value, and element (3,4) would be in the 16th element.
+    value: Array[Double]
+
+    #: Indicates the dimensions of the matrix. If dim is not present, value
+    #: MUST be interpreted as a vector, of length equal to the number of elements of
+    #: value. If dim is present, then it must have 1 or 2 elements; its one element
+    #: value
+    #: or both elements values MUST be > 0, and the number of elements in value MUST be
+    #: equal to the product of the elements of dim. If dim is present and contains a
+    #: single element, then the NTMatrix MUST be interpreted as describing a vector. A
+    #: dim] of 2 elements describes a matrix, where the first element of dim gives the
+    #: number of rows, and the second element of dim gives the number columns. If dim is
+    #: present and contains 2 elements, of which the first is unity, and the second is
+    #: not (therefore is >1) then the NTMatrix MUST be interpreted as describing a row
+    #: vector. If dim is present as contains 2 elements, of which the second is unity,
+    #: and the first is not (therefore is >1) then the NTMatrix MUST be interpreted as
+    #: describing a column vector.
     dim: Array[Int]
+
+    #: Contextual information
     descriptor: Optional[String]
+
+    #: Control system event summary
     alarm: Optional[Alarm]
+
+    #: Event time
     timeStamp: Optional[Time]
-    display: Optional[Display]
-    control: Optional[Control]
+
+    #: Display information
+    display: Optional[Display[Double]]
 
 
 class NTURI(Struct, Generic[AnyStruct]):
@@ -526,77 +432,312 @@ class NTURI(Struct, Generic[AnyStruct]):
     to an NTURI by an agent creating an NTURI. This is the mechanism by which complex
     data may be sent to a channel. For instance a table of magnet setpoints.
 
-    TODO: Required field *path* comes after optional field authority, which is not
+    TODO: Required field path comes after optional field authority, which is not
     allowed.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#nturi
 
-    :param scheme: The scheme name must be given. For the pva scheme, the scheme name
-    is “pva”. The pva scheme implies but does not require use of the pvAccess protocol.
-    :type scheme: String
-    :param authority: If given, then the IP name or address of an EPICS network
-    pvAccess or channel access server.
-    :type authority: Optional[String]
-    :param path: The path gives the channel from which data is being requested.
-    :type path: String
-    :param query: A name value system for passing parameters. The types of the
-    argument value MUST be drawn from the following restricted set of scalar types:
-    double, int, or string.
-    :type query: Optional[AnyStruct]
     """
 
     key: ClassVar[str] = "epics:nt/NTURI:1.0"
+
+    #: The scheme name must be given. For the pva scheme, the scheme name
+    #: is “pva”. The pva scheme implies but does not require use of the pvAccess
+    #: protocol
     scheme: String
+
+    #: If given, then the IP name or address of an EPICS network
+    #: pvAccess or channel access server.
     authority: Optional[String]
+
+    #: The path gives the channel from which data is being requested.
     path: String
+
+    #: A name value system for passing parameters. The types of the
+    #: argument value MUST be drawn from the following restricted set of scalar types:
+    #: double, int, or string.
     query: Optional[AnyStruct]
-
-
-class NTMultiChannel(Struct, Generic[AnyBasic]):
-    """
-    TODO: Fix inconsistency of optional fields between p4p and nt for
-    severity, status, message, secondsPastEpoch, nanoseconds, userTag and isConnected.
-    TODO: Replace value with array of NTScalar and remove fields after timeStamp.
-    """
-
-    key: ClassVar[str] = "epics:nt/NTMultiChannel:1.0"
-    value: Array[AnyBasic]
-    channelName: Array[String]
-    descriptor: Optional[String]
-    alarm: Optional[Alarm]
-    timeStamp: Optional[Time]
-    severity: Optional[Array[Int]]
-    status: Optional[Array[Int]]
-    message: Optional[Array[String]]
-    secondsPastEpoch: Optional[Array[Long]]
-    nanoseconds: Optional[Array[Int]]
-    userTag: Optional[Array[Int]]
-    isConnected: Optional[Array[Boolean]]
 
 
 class NTNameValue(Struct, Generic[AnyBasic]):
     """Normative Type that describes a system of name and scalar values.
 
-    Each name (or “key”) in the array of names, MUST be interpreted as being
-    associated with its same indexed element of the value array.
+    Each name (or “key”) in the array of names, MUST be interpreted as being associated
+    with its same indexed element of the value array.
 
     Use cases: In a school, a single NTNamedValue might describe the grades from a
     number of classes for one student.
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntnamevalue
 
-    :param name: The keys associated with the valuefield. Each element
-    ofnameidentifies the same indexed element of thevalue` field, using a string label.
-    :type name: Array[String]
-    :param value: The data values, each element of which is associated with the
-    correspondingly indexed element of the name field.
-    :type value:
     """
 
+    #: The keys associated with the valuefield. Each element of name identifies the same
+    #: indexed element of thevalue` field, using a string label.
     name: Array[String]
+
+    #: The data values, each element of which is associated with the correspondingly
+    #: indexed element of the name field.
     value: Array[AnyBasic]
+
+    #: Contextual information
     descriptor: Optional[String]
+
+    #: Control system event summary
+    alarm: Optional[Alarm]
+
+    #: Event time
+    timeStamp: Optional[Time]
+
+
+class NTTable(Struct, Generic[AnyStruct]):
+    """EPICS V4 Normative Type for column-oriented tabular data.
+
+    An NTTable is made up of a number of arrays. Each array can be thought of as a
+    column. Each array MUST be of a scalar type (Array[Basic]) and all the arrays MUST
+    be of the same length. Each array may be of a different scalar type.
+    The set of the ith array members of all the columns make up one row, or n-tuple.
+    The number of elements of labels MUST be equal to the number of fields of value.
+
+    Agents SHOULD use the elements of labels as the column headings. There is no
+    normative requirement that the field names of ``value`` match the strings in
+    ``labels``. The number of scalar_t[] fields in the value structure, and the length
+    of labels MUST be the same. All scalar_t[] fields in the value structure MUST have
+    the same length, which is the number of “rows” in the table.
+
+    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntndarray
+    """
+
+    key: ClassVar[str] = "epics:nt/NTTable:1.0"
+
+    #: Very short text describing each field below, i.e. column labels.
+    #: The table column headings are given by the labels field. Each column heading
+    #: given as one element of the array of strings.
+    labels: Array[String]
+
+    #: 0 or more scalar array instances, the column values. ({scalar_t[]  colname}0+)
+    #: The data of the table are encoded in a structure named value. The columnar data
+    #: field is named “value” (rather than, for instance, “columndata”) so that the
+    #: primary field of the type is named the same for all Normative Types. That helps
+    #: general purpose clients identify the primary field of any Normative Type instance
+    value: AnyStruct
+
+    #: Contextual information
+    descriptor: Optional[String]
+
+    #: Control system event summary
+    alarm: Optional[Alarm]
+
+    #: Event time
+    timeStamp: Optional[Time]
+
+
+class NTAttribute(Struct, Generic[AnyBasic]):
+    """
+    EPICS V4 Normative Type for a named attribute of any type.
+
+    It is is essentially a key-value pair which optionally can be tagged with
+    additional strings. This allows, for example, a collection of attributes to be
+    queried on the basis of attribute name or tags.
+
+    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntattribute
+    """
+
+    key: ClassVar[str] = "epics:nt/NTAttribute:1.0"
+
+    #: The name of the attribute. The “key” of the key-value pair.
+    name: String
+
+    #: The value of the attribute. The “value” of a key-value pair.
+    value: AnyBasic
+
+    #: Additional tags that an attribute can carry.
+    tags: Optional[Array[String]]
+
+    #: Contextual information
+    descriptor: Optional[String]
+
+    #: Control system event summary
+    alarm: Optional[Alarm]
+
+    #: Event time
+    timeStamp: Optional[Time]
+
+    #: ?
+    sourceType: Int
+
+    #: ?
+    source: String
+
+
+### Specific Normative Types
+
+
+class NTMultiChannel(Struct, Generic[W]):
+    """EPICS V4 Normative Type that aggregates values from different PVs.
+
+    aggregates
+    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntmultichannel
+    TODO: Fix inconsistency of optional fields between p4p and nt for
+    severity, status, message, secondsPastEpoch, nanoseconds, userTag and isConnected.
+    TODO: Replace value with array of NTScalar and remove fields after timeStamp.
+    """
+
+    key: ClassVar[str] = "epics:nt/NTMultiChannel:1.0"
+
+    #: Array of values from each EPICS Process Variable (PV) channel,
+    #: Not necessarily of the same type, into a single variable.
+    value: Array[W]
+
+    #: The name of each channel.
+    channelName: Array[String]
+
+    #: Contextual information
+    descriptor: Optional[String]
+
+    #: Control system event summary
+    alarm: Optional[Alarm]
+
+    #: Event time
+    timeStamp: Optional[Time]
+
+    #: Alarm severity of each channel
+    severity: Optional[Array[Int]]
+
+    #: Alarm status of each channel
+    status: Optional[Array[Int]]
+
+    #: Alarm message of each channel
+    message: Optional[Array[String]]
+
+    #: Event time seconds  of each channel
+    secondsPastEpoch: Optional[Array[Long]]
+
+    #: Event time nanosecons of each channel
+    nanoseconds: Optional[Array[Int]]
+
+    #: Event time user tag of each channel
+    userTag: Optional[Array[Int]]
+
+    #: ?
+    isConnected: Optional[Array[Boolean]]
+
+
+class Codec(Struct):
+    """Information on the how the data in value encodes the N-dimensional array.
+
+    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#image-data-and-codec
+    """
+
+    key: ClassVar[str] = "codec_t"
+
+    #: Identifies the scheme by which the data in value is encoded, such as an algorithm
+    #: used to compress the data. If it is not the empty string, the value of the
+    #: codec.name field SHOULD be namespace qualified.
+    name: String
+
+    #: Contains any additional information required to interpret the data in value.
+    #: The format and meaning of codec.parameters is codec.name-dependent.
+    parameters: Basic
+
+
+class Dimension(Struct):
+    """The number of elements in this dimension of the array.
+
+    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#dimensions
+    """
+
+    key: ClassVar[str] = "dimension_t"
+
+    #: The number of elements in this dimension of the array.
+    size: Int
+
+    #: The offset in this dimension relative to the origin of the original
+    offset: Int
+
+    #: The number of elements in this dimension of the the original data source
+    fullSize: Int
+
+    #: The binning (pixel summation, 1=no binning) in this dimension
+    binning: Int
+
+    #: The orientation (false=normal, true=reversed) in this dimension relative to the
+    #: original data source
+    reverse: Boolean
+
+
+tags = (
+    "booleanValue",
+    "byteValue",
+    "shortValue",
+    "intValue",
+    "longValue",
+    "ubyteValue",
+    "ushortValue",
+    "uintValue",
+    "ulongValue",
+    "floatValue",
+    "doubleValue",
+)
+
+VA = TypeVar(
+    "VA",
+    Array[Boolean],
+    Array[Byte],
+    Array[Short],
+    Array[Int],
+    Array[Long],
+    Array[UByte],
+    Array[UShort],
+    Array[UInt],
+    Array[ULong],
+    Array[Float],
+    Array[Double],
+)
+
+
+class VariantA(Variant, type_var=VA, tags=tags):
+    pass
+
+
+class NTNDArray(Struct, Generic[VA]):
+    """Normative Type designed to encode data from detectors and cameras.
+
+    Especially for areaDetector applications. The type is heavily modeled on
+    areaDetector's NDArray class. One NTNDArray gives one frame.
+
+    https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntndarray
+
+    """
+
+    key: ClassVar[str] = "epics:nt/NTNDArray:1.0"
+
+    #: The value stored as an array.
+    value: VA
+
+    #: Describes how the N-dimensional scalar array is represented.
+    codec: Codec
+
+    #: The size of the data in bytes after any compression or other encoding. The value
+    #: MUST be equal to the product of the length of the scalar array field stored in
+    #: the value field and the size of the scalar
+    #: type in bytes (i.e. 1, 2, 4 or 8 for signed or unsigned byte, short, int or long
+    #: respectively, 1 for boolean, 4 for float and 8 for double).
+    compressedSize: Long
+
+    #: The size of the data in bytes before any compression or other encoding. The value
+    #: MUST be equal to the product of the value of the size field of each element in
+    #: the structure array dimension field (described below) and the size in bytes of
+    #: the scalar type of the scalar array represented by value. If the number of
+    #: elements of the dimension field is 0 the value of the uncompressedSize MUST be 0.
+    uncompressedSize: Long
+
+    #:
+    uniqueId: Int
+    dataTimeStamp: Time
     alarm: Optional[Alarm]
     timeStamp: Optional[Time]
+    dimension: Optional[Array[Dimension]]
+    attribute: Optional[Array[NTAttribute]]
 
 
 class NTAggregate(Struct):
@@ -617,43 +758,35 @@ class NTAggregate(Struct):
     you do symmetrical distributions (no skewness or kurtosis),
     and it doesn't include any help for indicating the extent of dependency on another
     variable (correlation).
-
-    :param value: The center point of the observations, nominally the mean.
-    :type value: Double
-    :param N: Number of observations
-    :type N: Long
-    :param dispersion: Dispersion of observations,
-        nominally the RMS or standard deviation
-    :type dispersion: Optional[Double]
-    :param first: Initial observation value
-    :type first: Optional[Double]
-    :param firstTimeStamp: Time of initial observation
-    :type firstTimeStamp: Optional[Time]
-    :param last: Final observation value
-    :type last: Optional[Double]
-    :param lastTimeStamp: Time of final observation
-    :type lastTimeStamp: Optional[Time]
-    :param max: Highest value in the N observations
-    :type max: Optional[Double]
-    :param min: Lowest value in the N observations
-    :type min: Optional[Double]
-    :parameter descritpor:
-    :type descriptor: String
-    :parameter alarm:
-    :type alarm: Optional[Alarm]
-    :parameter timeStamp:
-    :type timeStamp: Optional[Time]
     """
 
+    #: The center point of the observations, nominally the mean.
     value: Double
+
+    #: Number of observations
     N: Long
+
+    #: Dispersion of observations,nominally the RMS or standard deviation
     dispersion: Optional[Double]
+
+    #: Initial observation value
     first: Optional[Double]
+
+    #: Time of initial observation
     firstTimeStamp: Optional[Time]
+
+    #: Final observation value
     last: Optional[Double]
+
+    #: Time of final observation
     lastTimeStamp: Optional[Time]
+
+    #: Highest value in the N observations
     max: Optional[Double]
+
+    #: Lowest value in the N observations
     min: Optional[Double]
+
     descriptor: String
     alarm: Optional[Alarm]
     timeStamp: Optional[Time]

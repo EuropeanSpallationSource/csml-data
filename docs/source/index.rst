@@ -18,3 +18,10 @@ documentation for details.
    p4p2pandas
    schema
 
+Indices and tables
+==================
+
+* :ref:`genindex`
+* :ref:`modindex`
+* :ref:`search`
+
