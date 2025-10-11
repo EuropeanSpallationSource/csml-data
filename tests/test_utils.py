@@ -1,7 +1,6 @@
 import typing as tp
 import unittest as ut
 
-from csml_data._datamodel import type_var2variant
 from csml_data._utils import (
     as_required,
     get_data_fields,
@@ -10,7 +9,6 @@ from csml_data._utils import (
     is_subclass,
     is_union,
 )
-from csml_data.data_type import get_struct_type
 from csml_data.schema import (
     Alarm,
     AlarmLimit,
@@ -19,12 +17,10 @@ from csml_data.schema import (
     Display,
     Int,
     NTScalar,
-    String,
     Time,
 )
 
 T = tp.TypeVar("T", Int, Boolean)
-AnyOfIntBool = type_var2variant(T, name="AnyOfIntBool")
 
 
 class ExtendedStruct(NTScalar[Int], tp.Generic[T]):
@@ -36,7 +32,6 @@ class TestUtils(ut.TestCase):
     def test_get_type_hints_2(self):
         input = NTScalar[Int]
         output = {
-            "key": tp.ClassVar[str],
             "value": Int,
             "alarm": tp.Optional[Alarm],
             "timeStamp": tp.Optional[Time],
@@ -49,7 +44,6 @@ class TestUtils(ut.TestCase):
     def test_get_type_hints_3(self):
         input = ExtendedStruct
         output = {
-            "key": tp.ClassVar[str],
             "value": Int,
             "alarm": tp.Optional[Alarm],
             "timeStamp": tp.Optional[Time],
@@ -63,7 +57,6 @@ class TestUtils(ut.TestCase):
     def test_get_type_hint(self):
         input = ExtendedStruct[Boolean]
         output = {
-            "key": tp.ClassVar[str],
             "value": Int,
             "alarm": tp.Optional[Alarm],
             "timeStamp": tp.Optional[Time],

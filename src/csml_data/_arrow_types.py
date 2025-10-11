@@ -2,9 +2,15 @@ from typing import Optional
 
 import pyarrow as pa  # type: ignore
 
-# from csml_data import schema as nt
-from csml_data._datamodel import Array, Schema, Struct, Variant
-from csml_data.data_type import DataType, Fields
+from csml_data._datamodel import Array, Struct, Variant
+from csml_data.data_type import (
+    ArrayType,
+    DataType,
+    FieldSchema,
+    StructType,
+    VariantType,
+    find_schema,
+)
 from csml_data.schema import (
     Boolean,
     Byte,
@@ -20,7 +26,7 @@ from csml_data.schema import (
     UShort,
 )
 
-basic2arrow_type = {
+scalar2arrow_type = {
     String: pa.string(),
     Double: pa.float64(),
     Float: pa.float32(),
@@ -35,67 +41,60 @@ basic2arrow_type = {
     Boolean: pa.bool_(),
 }
 
-arrow_type2basic = {v: k for k, v in basic2arrow_type.items()}
-
-struct = DataType(Struct)
-variant = DataType(Variant.type_var)
+arrow_type2scalar = {v: k for k, v in scalar2arrow_type.items()}
 
 
 def from_data_type(data_type: DataType) -> pa.DataType:
-    required_schema = data_type.as_required.schema
-    if required_schema in basic2arrow_type:
-        return basic2arrow_type[required_schema]  # type: ignore
-    if data_type.is_struct():
-        fields = [
-            pa.field(f.name, from_data_type(f.as_required), f.is_optional())
+    fields = data_type.fields
+    if not fields:
+        if data_type.schema in scalar2arrow_type:
+            return scalar2arrow_type[data_type.schema]  # type: ignore
+    elif all(isinstance(f.name, str) for f in fields):
+        pa_fields = [
+            pa.field(f.name, from_data_type(f.data_type), f.optional)
             for f in data_type.fields
         ]
-        return pa.struct(fields)
-    if data_type.is_variant():
-        fields = [pa.field(f.name, from_data_type(f)) for f in data_type.fields]
-        return pa.dense_union(fields)
-    if data_type.is_array():
-        return pa.list_(from_data_type(data_type.fields[0]))
+        if isinstance(data_type, StructType):
+            return pa.struct(pa_fields)
+        elif isinstance(data_type, VariantType):
+            return pa.dense_union(pa_fields)
+    elif len(fields) == 1 and isinstance(data_type, ArrayType):
+        return pa.list_(from_data_type(data_type.fields[0].data_type))
     raise ValueError(f"{data_type=} could not be parsed")
 
 
 def to_data_type(
     arrow_type: pa.DataType,
-    parent: Optional[DataType] = None,
-    name: Optional[str] = None,
-    optional: bool = False,
 ) -> DataType:
-    if arrow_type in arrow_type2basic:
-        schema = arrow_type2basic[arrow_type]
+    if arrow_type in arrow_type2scalar:
+        schema = arrow_type2scalar[arrow_type]
     elif isinstance(arrow_type, pa.StructType):
-        fields = Fields()
-        for field in arrow_type.fields:
-            structure_field = to_data_type(
-                field.type, struct, field.name, field.nullable
-            )
-            fields.append(structure_field)
-        schema = fields.parent_schema() if fields else Struct  # type: ignore
+        fields = {}
+        for pa_field in arrow_type.fields:
+            field_schema = to_data_type(pa_field.type).schema
+            if pa_field.nullable:
+                field_schema = Optional[field_schema]
+            fields[pa_field.name] = field_schema
+        schema = find_schema(fields, Struct)  # type: ignore
 
     elif isinstance(arrow_type, pa.UnionType):
-        fields = Fields()
+        fields = {}
         for n in arrow_type.type_codes:
-            field = arrow_type.field(n)
-            variant_field = to_data_type(field.type, variant, field.name, False)
-            fields.append(variant_field)
-        schema = fields.parent_schema() if fields else Variant  # type: ignore
+            pa_field = arrow_type.field(n)
+            field_schema = to_data_type(pa_field.type).schema
+            fields[pa_field.name] = field_schema
+        schema = find_schema(fields, Variant)
 
     elif isinstance(arrow_type, pa.ListType):
         array_field = to_data_type(arrow_type.value_field.type).schema
         schema = Array[array_field]  # type:ignore
     else:
         raise ValueError(f"{arrow_type=} could not be parsed")
-    if optional:
-        schema = Optional[schema]  # type: ignore
-    return DataType(schema, parent, name)
+    return DataType(schema)
 
 
 def from_schema(
-    schema: Schema, parent: Optional[DataType] = None, name: Optional[str] = None
+    schema: FieldSchema,
 ):
-    data_type = DataType(schema, parent, name)
+    data_type = DataType(schema)
     return from_data_type(data_type)

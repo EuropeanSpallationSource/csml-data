@@ -7,7 +7,13 @@ import pyarrow as pa  # type: ignore
 
 from csml_data import _arrow_types, _p4p_types
 from csml_data._utils import get_subclasses
-from csml_data.data_type import DataType
+from csml_data.data_type import (
+    ArrayType,
+    DataType,
+    ScalarType,
+    StructType,
+    VariantType,
+)
 
 
 class ConvertorBase:
@@ -61,9 +67,9 @@ class ConvertorFactory:
                 return subclass(data_type)
         raise NotImplementedError(f"{data_type} is not accepted by {self.root}")
 
-    def validate(self, obj: DataType) -> bool:
+    def validate(self, data_type: DataType) -> bool:
         try:
-            self[obj]
+            self[data_type]
             return True
         except NotImplementedError:
             return False
@@ -75,10 +81,10 @@ class ConvertorFactory:
 convertor = ConvertorFactory(ConvertorBase)
 
 
-class BasicConvertor(ConvertorBase):
-    """Convertor for basic types.
+class ScalarConvertor(ConvertorBase):
+    """Convertor for scalar types.
 
-    TODO: Create separat codecs for all basic types?
+    TODO: Create separat codecs for all scalar types?
     TODO: p4p.Values does not accept numpy generic types.
     (although it accepts numpy ndarray for array data).
     This imply that data will be copied and that information about the type
@@ -87,7 +93,7 @@ class BasicConvertor(ConvertorBase):
 
     @classmethod
     def validate(cls, __type: DataType) -> bool:
-        return __type.is_basic()
+        return isinstance(__type, ScalarType)
 
     def arrow_scalar2p4p(self, __value: pa.Scalar):
         # TODO: When p4p.Value accepts numpy generic types, change line below to
@@ -115,10 +121,8 @@ class ArrayConvertor(ConvertorBase):
 
     @classmethod
     def validate(cls, __type: DataType) -> bool:
-        if __type.is_array():
-            args = __type.fields
-            if len(args) == 1:
-                return convertor.validate(args[0])
+        if isinstance(__type, ArrayType):
+            return all([convertor.validate(f.data_type) for f in __type.fields])
         return False
 
     def arrow_scalar2p4p(
@@ -148,8 +152,8 @@ class StructConvertor(ConvertorBase):
 
     @classmethod
     def validate(cls, __type: DataType) -> bool:
-        if __type.is_struct():
-            return all([convertor.validate(f) for f in __type.fields])
+        if isinstance(__type, StructType):
+            return all([convertor.validate(f.data_type) for f in __type.fields])
         return False
 
     @cached_property
@@ -157,7 +161,7 @@ class StructConvertor(ConvertorBase):
         return dict(self.items())
 
     def items(self):
-        return [(f.name, convertor[f]) for f in self.data_type.fields]
+        return [(f.name, convertor[f.data_type]) for f in self.data_type.fields]
 
     @cached_property
     def required(self):
@@ -179,8 +183,8 @@ class StructConvertor(ConvertorBase):
         fields = [
             pa.field(
                 f.name,
-                _arrow_types.from_data_type(f.as_required),
-                f.is_optional(),
+                _arrow_types.from_data_type(f.data_type),
+                f.optional,
             )
             for f in self.data_type.fields
             if f.name in names
@@ -212,8 +216,8 @@ class VariantConvertor(ConvertorBase):
 
     @classmethod
     def validate(cls, __type: DataType) -> bool:
-        if __type.is_variant():
-            return all([convertor.validate(f) for f in __type.fields])
+        if isinstance(__type, VariantType):
+            return all([convertor.validate(f.data_type) for f in __type.fields])
         return False
 
     def arrow_scalar2p4p(self, __value: dict) -> p4p.Value:

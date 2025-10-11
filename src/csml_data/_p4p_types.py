@@ -1,10 +1,18 @@
-from typing import Literal, Optional
+from typing import Literal
 
 import p4p  # type: ignore
 
-from csml_data import _datamodel as dm
 from csml_data import schema as nt
-from csml_data.data_type import DataType, Fields
+from csml_data._datamodel import Array, Struct, Variant, Wrapper
+from csml_data.data_type import (
+    ArrayType,
+    DataType,
+    FieldSchema,
+    ScalarType,
+    StructType,
+    VariantType,
+    find_schema,
+)
 
 wrapper2id = {
     nt.NTMultiChannel: "epics:nt/NTMultiChannel:1.0",
@@ -23,7 +31,7 @@ wrapper2id = {
     nt.Alarm: "alarm_t",
     nt.Time: "time_t",
     nt.Enum: "enum_t",
-    nt.B: "v",
+    nt.T: "v",
 }
 
 basic2code = {
@@ -39,11 +47,8 @@ basic2code = {
     nt.UByte: "B",
     nt.Byte: "b",
     nt.Boolean: "?",
-    nt.B: "v",
+    nt.T: "v",
 }
-
-any_variant = DataType(dm.Variant.type_var)
-any_struct = DataType(nt.Struct)
 
 
 code2basic = {v: k for k, v in basic2code.items()}
@@ -69,13 +74,13 @@ def drop_none(__value: p4p.Value):
 
 
 def from_data_type(data_type: DataType):
-    if data_type.is_struct():
+    if isinstance(data_type, StructType):
         return _structure2p4p(data_type)
-    if data_type.is_basic():
+    if isinstance(data_type, ScalarType):
         return _basic2str(data_type)
-    if data_type.is_variant():
+    if isinstance(data_type, VariantType):
         return _from_typevar(data_type)
-    if data_type.is_array():
+    if isinstance(data_type, ArrayType):
         return _from_array(data_type)
     raise ValueError(f"{data_type=} could not be parsed")
 
@@ -83,25 +88,25 @@ def from_data_type(data_type: DataType):
 def _from_typevar(
     data_type: DataType,
 ) -> tuple[Literal["U"], str | None, list] | Literal["v"]:
-    id_ = wrapper2id.get(data_type.origin.schema)
+    id_ = wrapper2id.get(data_type.wrapper)
     if id_ == "v":
         return "v"
     fields = []
     for f in data_type.fields:
         name = f.name
         assert name is not None
-        fields.append((name, from_data_type(f)))
+        fields.append((name, from_data_type(f.data_type)))
     return ("U", id_, fields)
 
 
 def _structure2p4p(data_type: DataType) -> p4p.Type:
-    id_ = wrapper2id.get(data_type.origin.schema)
-    fields = [(f.name, from_data_type(f.as_required)) for f in data_type.fields]
+    id_ = wrapper2id.get(data_type.wrapper)
+    fields = [(f.name, from_data_type(f.data_type)) for f in data_type.fields]
     return p4p.Type(fields, id=id_)
 
 
 def _basic2str(data_type: DataType) -> str | None:
-    id_ = basic2code.get(data_type.origin.schema)
+    id_ = basic2code.get(data_type.wrapper)
     return id_
 
 
@@ -109,7 +114,7 @@ def _from_array(data_type: DataType) -> tuple[str, str, list] | str:
     array_fields = data_type.fields
     assert len(array_fields) == 1
     [field] = array_fields
-    t = from_data_type(field)
+    t = from_data_type(field.data_type)
     if isinstance(t, str):
         return "a" + t
     if isinstance(t, p4p.Type):
@@ -119,13 +124,9 @@ def _from_array(data_type: DataType) -> tuple[str, str, list] | str:
     return ("a" + kind, _id, fields)
 
 
-def to_data_type(
-    arg: str | tuple[str, str, list] | p4p.Type,
-    parent: Optional[DataType] = None,
-    name: Optional[str] = None,
-) -> DataType:
+def to_data_type(arg: str | tuple[str, str, list] | p4p.Type) -> DataType:
     if isinstance(arg, p4p.Type):
-        return to_data_type(arg.aspy(), parent, name)
+        return to_data_type(arg.aspy())
     if isinstance(arg, str):
         is_array = arg[0] == "a"
         kind = arg[-1]
@@ -138,23 +139,23 @@ def to_data_type(
         is_array = kind[0] == "a"
         kind = kind[-1]
         if kind == "U":
-            other = any_variant
+            other: type[Wrapper] = Variant
         elif kind == "S":
-            other = any_struct
+            other = Struct
         else:
             raise ValueError(f"{arg=} is not valid")
-        struct_fields = Fields([to_data_type(v, other, k) for k, v in fields])
-        schema = struct_fields.parent_schema()
+        struct_fields = {k: to_data_type(v).schema for k, v in fields}
+        schema = find_schema(struct_fields, other)
     else:
         raise ValueError(f"{arg=} could not be parsed")
 
     if is_array:
-        schema = dm.Array[schema]  # type: ignore
-    return DataType(schema, parent, name)  # type:ignore
+        schema = Array[schema]  # type: ignore
+    return DataType(schema)  # type:ignore
 
 
 def from_schema(
-    schema: dm.Schema, parent: Optional[DataType] = None, name: Optional[str] = None
+    schema: FieldSchema,
 ):
-    data_type = DataType(schema, parent, name)
+    data_type = DataType(schema)
     return from_data_type(data_type)

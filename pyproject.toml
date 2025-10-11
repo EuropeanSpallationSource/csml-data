@@ -1,12 +1,12 @@
 [project]
 name = "csml_data"
 version = "0.1.0"
-description = "bridge between cs data and numpy."
+description = "bridge between p4p values and pyarrow."
 authors = [
     {name = "karinrathsman", email = "karin.rathsman@ess.eu"},
 ]
 requires-python = ">=3.10"
-dynamic = ["dependencies"]
+dynamic = ["dependencies","optional-dependencies"]
 readme = "README.md"
 license = {text = "MIT"}
 
@@ -16,7 +16,7 @@ classifiers = [
 ]
 
 [build-system]
-requires = ["setuptools >= 65.5.0"]
+requires = ["setuptools >= 66.1.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.package-data]
@@ -27,6 +27,7 @@ where = ["src"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
+optional-dependencies = {dev= {file = ["requirements.txt"]}}
 
 [tool.ruff.lint]
 select = [

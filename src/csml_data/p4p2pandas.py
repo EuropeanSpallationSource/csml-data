@@ -11,7 +11,7 @@ INDEX = "timeStamp.value"
 
 
 def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
-    """Convert a list of p4p values to dataframe..
+    """Convert a list of p4p values to dataframe.
 
     :param __value: list of pv values of the same type.
     If there are multiple types, the first type will be chosen.
@@ -21,9 +21,9 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     """
     p4p_type = __value[0].type()
     data_type = _p4p_types.to_data_type(p4p_type)
-    struct_codec = p4p2arrow.convertor[data_type]
-    assert isinstance(struct_codec, p4p2arrow.StructConvertor)
-    arrow_array = struct_codec.list2arrow_array(__value)
+    struct_convertor = p4p2arrow.convertor[data_type]
+    assert isinstance(struct_convertor, p4p2arrow.StructConvertor)
+    arrow_array = struct_convertor.list2arrow_array(__value)
     flat_value = [_flat_value(a) for a in arrow_array]
     flat_type = _flat_type(arrow_array.type)
     flat_arrow_array = _pa.array(flat_value, flat_type)
@@ -53,13 +53,13 @@ def dataframe2p4p(dataframe: _pd.DataFrame) -> list[p4p.Value]:
     table = _pa.Table.from_pandas(dataframe)
     struct_array = table.to_struct_array()
     arrow_type = _unflat_type(struct_array.type)
-    data_type = _arrow_types.to_data_type(arrow_type, optional=False)
-    c = p4p2arrow.convertor[data_type]
+    data_type = _arrow_types.to_data_type(arrow_type)
+    convertor = p4p2arrow.convertor[data_type]
     result = []
     for struct_scalar in struct_array:
         unflat_value = _unflat_value(struct_scalar)
         arrow_value = _pa.scalar(unflat_value, arrow_type)
-        p4p_value = c.arrow_scalar2p4p(arrow_value)
+        p4p_value = convertor.arrow_scalar2p4p(arrow_value)
         result.append(p4p_value)
     return result
 

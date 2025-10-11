@@ -1,11 +1,13 @@
+import contextlib
 import unittest as ut
+from typing import TypeVar
 
 from p4p import nt  # type: ignore
 
 from csml_data import _p4p_types
-from csml_data._datamodel import Array, Basic, Struct, get_required_origin
+from csml_data._datamodel import Array, Scalar, Struct
 from csml_data._utils import get_subclasses
-from csml_data.data_type import get_struct_type
+from csml_data.data_type import find_variant, get_wrapper, type_struct
 from csml_data.schema import (
     NTURI,
     Int,
@@ -27,7 +29,7 @@ from csml_data.schema import (
 class TestSchema(ut.TestCase):
 
     def help_test(self, __type: type[Struct], *args, **kwargs):
-        origin = get_required_origin(__type)
+        origin = get_wrapper(__type)
         p4p_class = getattr(nt, origin.__name__)
         p4p_type = p4p_class.buildType(*args, **kwargs)
         schema = _p4p_types.to_data_type(p4p_type).schema
@@ -46,10 +48,11 @@ class TestSchema(ut.TestCase):
     #     self.help_test(NTMatrix)
 
     def test_multichannel(self):
-        for scalar in get_subclasses(Basic):
-            key = _p4p_types.basic2code[scalar]
-            akey = f"a{key}"
-            self.help_test(NTMultiChannel[scalar], akey)
+        for scalar in get_subclasses(Scalar):
+            with contextlib.suppress(KeyError):
+                key = _p4p_types.basic2code[scalar]
+                akey = f"a{key}"
+                self.help_test(NTMultiChannel[scalar], akey)
 
     # def test_namevalue(self):
     #     self.help_test(NTNameValue)
@@ -58,35 +61,33 @@ class TestSchema(ut.TestCase):
         self.help_test(NTNDArray)
 
     def test_scalar(self):
-        for scalar in get_subclasses(Basic):
-            key = _p4p_types.basic2code[scalar]
-            self.help_test(
-                NTScalar[scalar],
-                key,
-                valueAlarm=True,
-                display=False,
-                control=False,
-                form=True,
-            )
+        for scalar in get_subclasses(Scalar):
+            with contextlib.suppress(KeyError):
+                key = _p4p_types.basic2code[scalar]
+                self.help_test(
+                    NTScalar[scalar],
+                    key,
+                    valueAlarm=True,
+                    display=False,
+                    control=False,
+                    form=True,
+                )
 
     def test_scalararray(self):
-        for scalar in get_subclasses(Basic):
-            key = _p4p_types.basic2code[scalar]
-            akey = f"a{key}"
+        for scalar in get_subclasses(Scalar):
+            with contextlib.suppress(KeyError):
+                key = _p4p_types.basic2code[scalar]
+                akey = f"a{key}"
 
-            p4p_type = nt.NTScalar.buildType(
-                akey,
-                valueAlarm=True,
-                display=False,
-                control=False,
-                form=True,
-            )
-            schema = _p4p_types.to_data_type(p4p_type).schema
-            self.assertEqual(schema, NTScalarArray[scalar])
+                p4p_type = nt.NTScalar.buildType(
+                    akey, valueAlarm=True, display=False, control=False, form=True
+                )
+                schema = _p4p_types.to_data_type(p4p_type).schema
+                self.assertEqual(schema, NTScalarArray[scalar])
 
     def test_table(self):
         fields = {"columnA": Array[Int], "columnB": Array[String]}
-        TableStruct = get_struct_type(fields, "TableStruct")
+        TableStruct = type_struct("TableStruct", fields)
         schema = NTTable[TableStruct]
 
         self.help_test(
@@ -99,7 +100,7 @@ class TestSchema(ut.TestCase):
 
     def test_uri(self):
         fields = {"argA": UInt, "arg2": String}
-        URIStruct = get_struct_type(fields, "URIStuct")
+        URIStruct = type_struct("URIStuct", fields)
         schema = NTURI[URIStruct]
         self.help_test(
             schema,

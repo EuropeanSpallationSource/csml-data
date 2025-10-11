@@ -2,6 +2,12 @@ import typing as tp
 from inspect import isclass
 from types import NoneType, UnionType
 
+T = tp.TypeVar("T")
+
+
+def get_origin(__type: T) -> T:
+    return tp.get_origin(__type) or __type
+
 
 def is_union(__type: type, /) -> bool:
     """Check if a type is a union.
@@ -22,7 +28,7 @@ def is_union(__type: type, /) -> bool:
     return tp.get_origin(__type) in (tp.Union, UnionType)
 
 
-def is_optional(__type: tp.Any, /) -> bool:
+def is_optional(__type, /) -> bool:
     """Test if a type is nullable.
 
     >>> is_optional(tp.Optional[str])
@@ -35,7 +41,11 @@ def is_optional(__type: tp.Any, /) -> bool:
     return is_union(__type) and (NoneType in tp.get_args(__type))
 
 
-def as_required(__type: tp.Any):
+@tp.overload
+def as_required(__type: type[tp.Optional[T]] | type[T]) -> type[T]: ...
+@tp.overload
+def as_required(__type: tp.TypeVar | None) -> tp.TypeVar: ...
+def as_required(__type, /):
     """Return the required type from optional type.
 
     >>> as_required(tp.Optional[int])
@@ -50,11 +60,11 @@ def as_required(__type: tp.Any):
     if is_optional(__type):
         args = tuple(set(tp.get_args(__type)) - set((NoneType,)))
         union = tp.Union[args]  # type:ignore
-        return union
-    return __type
+        return union  # type:ignore
+    return __type  # type:ignore
 
 
-def union(__type: type) -> type:
+def union(__type: type[T]) -> type[T]:
     """Recursively replace class parameters types.UnionType with type.Union.
 
     :param __type: argument potentially parameterized with UnionType
@@ -82,7 +92,7 @@ def union(__type: type) -> type:
     return origin[new_args]  # type: ignore
 
 
-def get_parameter_substitutions(__type: type, /):
+def get_parameter_substitutions(__type: type, /) -> dict[tp.TypeVar, type[tp.Any]]:
     """Get parameter substitutions for a type
 
     :param __type: type or parameterized type
@@ -97,7 +107,7 @@ def get_parameter_substitutions(__type: type, /):
     >>> assert get_parameter_substitutions(A) == {T:T, S:S}
     >>> assert get_parameter_substitutions(A[int,S]) == {T:int, S:S}
     """
-    origin = tp.get_origin(__type) or __type
+    origin = get_origin(__type)
     params = origin.__parameters__  # type: ignore
     args = tp.get_args(__type) or params
     result = dict(zip(params, args, strict=True))
@@ -156,7 +166,7 @@ def _get_subscripted_mro(__class: tp.Any, /) -> list[type]:
         try:
             subscripted_types = mro[n].__orig_bases__  # type:ignore
             subscripted_type = [
-                t for t in subscripted_types if (tp.get_origin(t) or t) == mro[n + 1]
+                t for t in subscripted_types if get_origin(t) == mro[n + 1]
             ][0]
             result.append(subscripted_type)
         except (AttributeError, IndexError):
@@ -196,7 +206,7 @@ def get_type_hints(__class: type, /) -> dict[str, type]:
     field_types: dict[str, type] = {}
     for b in bases:
         try:
-            origin: type = tp.get_origin(b) or b
+            origin: type = get_origin(b)
             field_types.update(origin.__annotations__.items())
             try:
                 subs = get_parameter_substitutions(b)
@@ -244,7 +254,7 @@ def get_data_fields(__class: type) -> dict[str, type]:
     }
 
 
-def get_subclasses(__class: type, /) -> tp.Iterator[type]:
+def get_subclasses(__class: type[T], /) -> tp.Generator[type[T], None, None]:
     """Yield subclasses of a class.
 
     :param obj: The root class.
@@ -264,7 +274,7 @@ def get_subclasses(__class: type, /) -> tp.Iterator[type]:
         yield from get_subclasses(subclass)
 
 
-def is_subclass(obj: tp.Any, *class_: type) -> bool:
+def is_subclass(obj, class_: type[T]) -> tp.TypeGuard[type[T]]:
     """Check if type is subclass of class.
 
     :param obj: The type to check
@@ -276,7 +286,7 @@ def is_subclass(obj: tp.Any, *class_: type) -> bool:
 
     >>> assert is_subclass(list[str], list)
     """
-    origin = tp.get_origin(obj) or obj
+    origin = get_origin(obj)
     return isclass(origin) and issubclass(origin, class_)
 
 
