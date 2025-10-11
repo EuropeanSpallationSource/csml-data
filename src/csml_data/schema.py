@@ -1,20 +1,27 @@
 from typing import ClassVar, Generic, Optional, TypeVar
 
-from csml_data._datamodel import Array, Basic, Struct, Variant, Wrapper
+from csml_data._datamodel import (
+    Array,
+    Basic,
+    Schema,
+    Struct,
+    Variant,
+    W,
+    type_var2variant,
+)
 
 ### Union Normative Type Fields
 
 #: any scalar type (scalar_t)
-AnyBasic = TypeVar("AnyBasic", bound=Basic)
+B = TypeVar("B", bound=Basic)
+AnyBasic = type_var2variant(B, name="AnyBasic")
 
-#: Structured Normative Type fields (structure)
-AnyStruct = TypeVar("AnyStruct", bound=Struct)
+#: Any struct Type (structure)
+S = TypeVar("S", bound=Struct)
+AnyStruct = type_var2variant(S, name="AnyStruct")
 
 #: any union (anyunion_t)
-V = TypeVar("V", bound=Variant)
-
-#: any type (any)
-W = TypeVar("W", bound=Wrapper)
+# V = TypeVar("V", bound=Variant)
 
 #: Scalar Normative Types
 #: https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#scalar-t
@@ -142,7 +149,7 @@ class Alarm(Struct):
     message: String
 
 
-class AlarmLimit(Struct, Generic[AnyBasic]):
+class AlarmLimit(Struct, Generic[B]):
     """Alarm boundaries.
 
     An alarmLimit gives the numeric intervals to be used for the high and low limit
@@ -163,18 +170,18 @@ class AlarmLimit(Struct, Generic[AnyBasic]):
     active: Boolean
 
     #: If value <= lowAlarmLimit the severity is lowAlarmSeverity.
-    lowAlarmLimit: AnyBasic
+    lowAlarmLimit: B
 
     #: If value > lowAlarmLimit and <= lowWarningLimit then the severity is
     #: lowWarningSeverity.
-    lowWarningLimit: AnyBasic
+    lowWarningLimit: B
 
     #: If value is >= highWarningLimit and < highAlarmLimit then the severity is
     #: highWarningLimit.
-    highWarningLimit: AnyBasic
+    highWarningLimit: B
 
     #:  If value is >= highAlarmLimit then the severity is highAlarmSeverity.
-    highAlarmLimit: AnyBasic
+    highAlarmLimit: B
 
     #: Severity for value that satisfies lowAlarmLimit.
     lowAlarmSeverity: Int
@@ -190,10 +197,10 @@ class AlarmLimit(Struct, Generic[AnyBasic]):
 
     #: When a value enters an alarm limit this is how much it must change before is it
     #:  put into a lower severity state. This prevents alarm chatter.
-    hysteresis: Byte
+    hysteresis: Double
 
 
-class Display(Struct, Generic[AnyBasic]):
+class Display(Struct, Generic[B]):
     """Parameters for display.
 
     Describes some typical attributes of a numerical value that are of interest when
@@ -219,11 +226,11 @@ class Display(Struct, Generic[AnyBasic]):
 
     #: The lower bound of range within which the value must be set, to be presented to a
     #: user.
-    limitLow: AnyBasic
+    limitLow: Optional[B]
 
     #: The upper bound of range within which the value must be set, to be presented to
     #: a user.
-    limitHigh: AnyBasic
+    limitHigh: Optional[B]
 
     #: A textual summary of the variable that the value quantifies.
     description: String
@@ -232,17 +239,17 @@ class Display(Struct, Generic[AnyBasic]):
     units: String
 
     #: Number of digits.
-    precision: Int
+    precision: Optional[Int]
 
     #: specify formatting a value to be displayed. By default, a floating point number
     #: is formatted with the number of decimal points defined in the precision field.
     #: Formatting of an EPICS database record value can be configured by including eg.
     #: info(Q:form, “Hex”) in record definition. Choises are [Default,String,Binary,
     #: Decimal,Hex,Exponential,Engineering].
-    form: Enum
+    form: Optional[Enum]
 
 
-class Control(Struct, Generic[AnyBasic]):
+class Control(Struct, Generic[B]):
     """Control contraints.
 
     Describes a range, given by the interval (limitLow,limitHigh), within which it is
@@ -261,19 +268,19 @@ class Control(Struct, Generic[AnyBasic]):
     key: ClassVar[str] = "structure"
 
     #: The control low limit for the value field.
-    limitLow: AnyBasic
+    limitLow: B
 
     #: The control high limit for the value field.
-    limitHigh: AnyBasic
+    limitHigh: B
 
     #: The minimum step change for the value field.
-    minStep: AnyBasic
+    minStep: B
 
 
 ###General Normative Types
 
 
-class NTScalar(Struct, Generic[AnyBasic]):
+class NTScalar(Struct, Generic[B]):
     """Normative Type that describes a single scalar value plus metadata.
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntscalar
@@ -287,7 +294,7 @@ class NTScalar(Struct, Generic[AnyBasic]):
     key: ClassVar[str] = "epics:nt/NTScalar:1.0"
 
     #: The primary data
-    value: AnyBasic
+    value: B
 
     #: Control system event summary
     alarm: Optional[Alarm]
@@ -296,16 +303,16 @@ class NTScalar(Struct, Generic[AnyBasic]):
     timeStamp: Optional[Time]
 
     #: Display information
-    display: Optional[Display[AnyBasic]]
+    display: Optional[Display[B]]
 
     #: Value contraint
-    control: Optional[Control[AnyBasic]]
+    control: Optional[Control[B]]
 
     #: Alarm configuraton metadata
-    valueAlarm: Optional[AlarmLimit[AnyBasic]]
+    valueAlarm: Optional[AlarmLimit[B]]
 
 
-class NTScalarArray(Struct, Generic[AnyBasic]):
+class NTScalarArray(Struct, Generic[B]):
     """Normative Type that describes a single scalar value plus metadata.
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntscalar
@@ -317,7 +324,7 @@ class NTScalarArray(Struct, Generic[AnyBasic]):
     key: ClassVar[str] = "epics:nt/NTScalarArray:1.0"
 
     #: The primary data.
-    value: Array[AnyBasic]
+    value: Array[B]
 
     #: Control system event summary
     alarm: Optional[Alarm]
@@ -326,13 +333,13 @@ class NTScalarArray(Struct, Generic[AnyBasic]):
     timeStamp: Optional[Time]
 
     #: Display information
-    display: Optional[Display[AnyBasic]]
+    display: Optional[Display[B]]
 
     #: Value contraint
-    control: Optional[Control[AnyBasic]]
+    control: Optional[Control[B]]
 
     #: Alarm configuraton metadata
-    valueAlarm: Optional[AlarmLimit[AnyBasic]]
+    valueAlarm: Optional[AlarmLimit[B]]
 
 
 class NTEnum(Struct):
@@ -411,7 +418,7 @@ class NTMatrix(Struct):
     display: Optional[Display[Double]]
 
 
-class NTURI(Struct, Generic[AnyStruct]):
+class NTURI(Struct, Generic[S]):
     """Uniform Resource Indentifier
 
     NTURI is the EPICS V4 Normative Type that describes a Uniform Resource Identifier
@@ -455,10 +462,10 @@ class NTURI(Struct, Generic[AnyStruct]):
     #: A name value system for passing parameters. The types of the
     #: argument value MUST be drawn from the following restricted set of scalar types:
     #: double, int, or string.
-    query: Optional[AnyStruct]
+    query: Optional[S]
 
 
-class NTNameValue(Struct, Generic[AnyBasic]):
+class NTNameValue(Struct, Generic[B]):
     """Normative Type that describes a system of name and scalar values.
 
     Each name (or “key”) in the array of names, MUST be interpreted as being associated
@@ -477,7 +484,7 @@ class NTNameValue(Struct, Generic[AnyBasic]):
 
     #: The data values, each element of which is associated with the correspondingly
     #: indexed element of the name field.
-    value: Array[AnyBasic]
+    value: Array[B]
 
     #: Contextual information
     descriptor: Optional[String]
@@ -489,7 +496,7 @@ class NTNameValue(Struct, Generic[AnyBasic]):
     timeStamp: Optional[Time]
 
 
-class NTTable(Struct, Generic[AnyStruct]):
+class NTTable(Struct, Generic[S]):
     """EPICS V4 Normative Type for column-oriented tabular data.
 
     An NTTable is made up of a number of arrays. Each array can be thought of as a
@@ -519,7 +526,7 @@ class NTTable(Struct, Generic[AnyStruct]):
     #: field is named “value” (rather than, for instance, “columndata”) so that the
     #: primary field of the type is named the same for all Normative Types. That helps
     #: general purpose clients identify the primary field of any Normative Type instance
-    value: AnyStruct
+    value: S
 
     #: Contextual information
     descriptor: Optional[String]
@@ -531,7 +538,7 @@ class NTTable(Struct, Generic[AnyStruct]):
     timeStamp: Optional[Time]
 
 
-class NTAttribute(Struct, Generic[AnyBasic]):
+class NTAttribute(Struct, Generic[B]):
     """
     EPICS V4 Normative Type for a named attribute of any type.
 
@@ -548,7 +555,7 @@ class NTAttribute(Struct, Generic[AnyBasic]):
     name: String
 
     #: The value of the attribute. The “value” of a key-value pair.
-    value: AnyBasic
+    value: B
 
     #: Additional tags that an attribute can carry.
     tags: Optional[Array[String]]
@@ -622,7 +629,7 @@ class NTMultiChannel(Struct, Generic[W]):
     isConnected: Optional[Array[Boolean]]
 
 
-class Codec(Struct):
+class Codec(Struct, Generic[B]):
     """Information on the how the data in value encodes the N-dimensional array.
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#image-data-and-codec
@@ -637,7 +644,7 @@ class Codec(Struct):
 
     #: Contains any additional information required to interpret the data in value.
     #: The format and meaning of codec.parameters is codec.name-dependent.
-    parameters: Basic
+    parameters: B
 
 
 class Dimension(Struct):
@@ -665,22 +672,22 @@ class Dimension(Struct):
     reverse: Boolean
 
 
-tags = (
-    "booleanValue",
-    "byteValue",
-    "shortValue",
-    "intValue",
-    "longValue",
-    "ubyteValue",
-    "ushortValue",
-    "uintValue",
-    "ulongValue",
-    "floatValue",
-    "doubleValue",
-)
+_fields: dict[str, Schema] = {
+    "booleanValue": Array[Boolean],
+    "byteValue": Array[Byte],
+    "shortValue": Array[Short],
+    "intValue": Array[Int],
+    "longValue": Array[Long],
+    "ubyteValue": Array[UByte],
+    "ushortValue": Array[UShort],
+    "uintValue": Array[UInt],
+    "ulongValue": Array[ULong],
+    "floatValue": Array[Float],
+    "doubleValue": Array[Double],
+}
 
-VA = TypeVar(
-    "VA",
+AB = TypeVar(
+    "AB",
     Array[Boolean],
     Array[Byte],
     Array[Short],
@@ -695,11 +702,11 @@ VA = TypeVar(
 )
 
 
-class VariantA(Variant, type_var=VA, tags=tags):
+class VariantA(Variant, type_var=AB, fields=_fields):
     pass
 
 
-class NTNDArray(Struct, Generic[VA]):
+class NTNDArray(Struct, Generic[AB]):
     """Normative Type designed to encode data from detectors and cameras.
 
     Especially for areaDetector applications. The type is heavily modeled on
@@ -712,7 +719,7 @@ class NTNDArray(Struct, Generic[VA]):
     key: ClassVar[str] = "epics:nt/NTNDArray:1.0"
 
     #: The value stored as an array.
-    value: VA
+    value: AB
 
     #: Describes how the N-dimensional scalar array is represented.
     codec: Codec

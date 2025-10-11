@@ -257,11 +257,11 @@ def get_subclasses(__class: type, /) -> tp.Iterator[type]:
     >>> class C(A): pass
     >>> class D(C): pass
     >>> subclasses = list(get_subclasses(A))
-    >>> assert subclasses == [D, C, B]
+    >>> assert subclasses == [B, C, D]
     """
-    for subclass in reversed(__class.__subclasses__()):
-        yield from get_subclasses(subclass)
+    for subclass in __class.__subclasses__():
         yield subclass
+        yield from get_subclasses(subclass)
 
 
 def is_subclass(obj: tp.Any, *class_: type) -> bool:

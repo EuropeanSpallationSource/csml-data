@@ -23,7 +23,7 @@ wrapper2id = {
     nt.Alarm: "alarm_t",
     nt.Time: "time_t",
     nt.Enum: "enum_t",
-    nt.AnyBasic: "v",
+    nt.B: "v",
 }
 
 basic2code = {
@@ -39,11 +39,11 @@ basic2code = {
     nt.UByte: "B",
     nt.Byte: "b",
     nt.Boolean: "?",
-    nt.AnyBasic: "v",
+    nt.B: "v",
 }
 
-any_variant = DataType(dm.Variant)
-any_struct = DataType(nt.AnyStruct)
+any_variant = DataType(dm.Variant.type_var)
+any_struct = DataType(nt.Struct)
 
 
 code2basic = {v: k for k, v in basic2code.items()}

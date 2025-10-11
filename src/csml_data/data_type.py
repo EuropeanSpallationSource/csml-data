@@ -11,6 +11,9 @@ from csml_data._datamodel import (
     Struct,
     Variant,
     Wrapper,
+    WrapperBase,
+    get_required_origin,
+    get_subclass_schemas,
     get_wrapper,
 )
 
@@ -56,7 +59,7 @@ class DataType:
             args = get_args(wrapper)
             if len(args) > 1:
                 raise ValueError(f"{schema=} is not valid.")
-        if not issubclass(origin, Wrapper):
+        if not issubclass(origin, WrapperBase):
             raise ValueError(f"{schema=} is not valid.")
 
     @classmethod
@@ -113,15 +116,22 @@ class DataType:
         False otherwise.
         :rtype: bool
 
-        >>> from csml_data.schema import UInt
+        >>> from csml_data.schema import UInt,AnyStruct
         >>> DataType(Array).is_any()
         True
         >>> DataType(Array[UInt]).is_any()
         False
         >>> DataType(UInt).is_any()
         False
+        >>> DataType(AnyStruct.type_var).is_any()
+        True
         """
-        return self.wrapper in (Wrapper, Struct, Array, Basic, Variant)
+        if self.wrapper in (Wrapper, Struct, Array, Basic, Variant):
+            return True
+        wrapper = self.origin.wrapper
+        if issubclass(wrapper, Variant):
+            return wrapper.is_any()
+        return False
 
     def is_array(self) -> bool:
         return issubclass(self.origin.wrapper, Array)
@@ -170,7 +180,7 @@ class DataType:
         return self._schema
 
     @property
-    def wrapper(self) -> type[Wrapper]:
+    def wrapper(self) -> type[WrapperBase]:
         wrapper = get_wrapper(self.schema)
         return wrapper
 
@@ -203,7 +213,11 @@ class DataType:
             args = f"[{args}]"
         else:
             args = ""
-        type_ = f"{self.wrapper.__name__}{args}"
+        if self.is_variant():
+            type_ = f"{self.wrapper.type_var}"
+        else:
+            type_ = f"{self.wrapper.__name__}{args}"
+
         if self.is_optional():
             type_ = f"Optional[{type_}]"
         return type_
@@ -272,15 +286,19 @@ class DataType:
 
     @cached_property
     def origin(self) -> "DataType":
-        origin = get_origin(self.wrapper)
-        if origin:
-            return self.__class__(
-                origin,
-                parent=self.parent,
-                name=self.name,
-            )
-        else:
-            return self
+        """The datatype of the non-parameterized schema.
+
+        >>> assert DataType(Int).origin is DataType(Int)
+        >>> assert DataType(Optional[Array[Struct]]).origin is DataType(Array)
+        >>> assert DataType(Oprional[W]).origin is DataType(W)
+        """
+        required_schema = _utils.as_required(self.schema)
+        origin = get_origin(required_schema) or required_schema
+        return self.__class__(
+            origin,
+            parent=self.parent,
+            name=self.name,
+        )
 
     @cached_property
     def fields(self) -> "Fields":
@@ -385,27 +403,28 @@ class Fields(list[DataType]):
         for data_type in self:
             for other_data_type in other_fields:
                 if data_type >= other_data_type:
-                    if data_type.schema == type_var:
-                        yield other_data_type.schema
+                    schema = get_required_origin(data_type.schema)
+                    if isinstance(schema, TypeVar) and (schema == type_var):
+                        yield other_data_type.as_required.schema
                     else:
                         yield from data_type.fields.substitution(
                             other_data_type.fields, type_var
                         )
 
-    def _find_schemas(self) -> list[type[Struct]] | list[type[Variant]]:
-        parent: type[Struct] | type[Variant]
+    def _find_schemas(self) -> list[type[Struct]] | list[TypeVar]:
+        parent: type[Struct] | TypeVar
         if not self:
             raise ValueError(f"Cannot find parant for {self=}")
 
         if self.all_orphan_struct_fields():
             parent = Struct
         elif self.all_orphan_variant_fields():
-            parent = Variant
+            parent = Variant.type_var
         else:
             raise ValueError(f"Inconsistent or incorrect parents for {self=}")
 
-        subclasses = _utils.get_subclasses(parent)
-        result: list[type[Struct]] | list[type[Variant]] = []
+        subclasses = get_subclass_schemas(parent)
+        result: list[type[Struct]] | list[TypeVar] = []
         for subclass in subclasses:
             data_type = DataType(subclass)
             if not data_type.accepts_fields(self):
@@ -416,7 +435,7 @@ class Fields(list[DataType]):
             result.append(subclass)
         return result
 
-    def parent_schema(self, name: Optional[str] = None) -> type[Struct] | type[Variant]:
+    def parent_schema(self, name: Optional[str] = None) -> type[Struct] | TypeVar:
         """Find matching struct or variant type or create new class.
 
         Generic structure classes are parameterized if substitutions are found.
@@ -436,7 +455,7 @@ class Fields(list[DataType]):
         ...     DataType(Array[Int], DataType(Struct), "value"),
         ...     DataType(Time, DataType(Struct), "timeStamp")
         ... ])
-        >>> assert fields.get_schema_from_fields() == NTScalarArray[Int]
+        >>> assert fields.parent_schema() == NTScalarArray[Int]
 
         Examle 2:
         >>> # Define fields and create a new class if no matching class is found:
@@ -444,14 +463,19 @@ class Fields(list[DataType]):
         ...    DataType(Array[Int], DataType(Struct), "a"),
         ...    DataType(Int, DataType(Struct), "b")
         ... ])
-        >>> schema = fields.get_schema_from_fields('NewStruct')
+        >>> schema = fields.parent_schema('NewStruct')
         >>> assert schema.__name__ == 'NewStruct'
         >>> assert DataType(schema).accepts_fields(fields)
         >>> #assert all(f1.schema == f2.schema for f1,f2 in zip(fields,output_fields))
         """
         subclasses = self._find_schemas()
         if subclasses:
-            return subclasses[0]
+            schema = subclasses[0]
+            schema_name = get_required_origin(schema).__name__
+            if name in (None, schema_name):
+                return schema
+            raise ValueError(f"Name conflict: {schema_name} =! {name} already exist")
+
         fields = self.to_dict()
         if name and self.all_orphan_struct_fields():
             namespace = dict(__annotations__=fields)
@@ -463,6 +487,15 @@ class Fields(list[DataType]):
             subclass = types.new_class(name, (Variant,), parameters)
             return subclass
         raise ValueError(f"Could not find a structure for {fields=}")
+
+
+def get_struct_type(
+    fields: dict[str, Schema], name: Optional[str] = None
+) -> type[Struct]:
+    fields_ = Fields(DataType(f, DataType(Struct), n) for n, f in fields.items())
+    result = Fields.parent_schema(fields_, name)
+    assert not isinstance(result, TypeVar)
+    return result
 
 
 if __name__ == "__main__":

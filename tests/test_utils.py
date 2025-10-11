@@ -1,7 +1,7 @@
 import typing as tp
 import unittest as ut
 
-from csml_data import schema as nt
+from csml_data._datamodel import type_var2variant
 from csml_data._utils import (
     as_required,
     get_data_fields,
@@ -10,26 +10,39 @@ from csml_data._utils import (
     is_subclass,
     is_union,
 )
+from csml_data.data_type import get_struct_type
+from csml_data.schema import (
+    Alarm,
+    AlarmLimit,
+    Boolean,
+    Control,
+    Display,
+    Int,
+    NTScalar,
+    String,
+    Time,
+)
 
-T = tp.TypeVar("T")
+T = tp.TypeVar("T", Int, Boolean)
+AnyOfIntBool = type_var2variant(T, name="AnyOfIntBool")
 
 
-class ExtendedStruct(nt.NTScalar[nt.Int], tp.Generic[T]):
-    extra: tp.Optional[T]
+class ExtendedStruct(NTScalar[Int], tp.Generic[T]):
+    extra: T
 
 
 class TestUtils(ut.TestCase):
 
     def test_get_type_hints_2(self):
-        input = nt.NTScalar[nt.Int]
+        input = NTScalar[Int]
         output = {
             "key": tp.ClassVar[str],
-            "value": nt.Int,
-            "alarm": tp.Optional[nt.Alarm],
-            "timeStamp": tp.Optional[nt.Time],
-            "display": tp.Optional[nt.Display[nt.Int]],
-            "control": tp.Optional[nt.Control[nt.Int]],
-            "valueAlarm": tp.Optional[nt.AlarmLimit[nt.Int]],
+            "value": Int,
+            "alarm": tp.Optional[Alarm],
+            "timeStamp": tp.Optional[Time],
+            "display": tp.Optional[Display[Int]],
+            "control": tp.Optional[Control[Int]],
+            "valueAlarm": tp.Optional[AlarmLimit[Int]],
         }
         self.assertEqual(get_type_hints(input), output)
 
@@ -37,40 +50,40 @@ class TestUtils(ut.TestCase):
         input = ExtendedStruct
         output = {
             "key": tp.ClassVar[str],
-            "value": nt.Int,
-            "alarm": tp.Optional[nt.Alarm],
-            "timeStamp": tp.Optional[nt.Time],
-            "display": tp.Optional[nt.Display[nt.Int]],
-            "control": tp.Optional[nt.Control[nt.Int]],
-            "valueAlarm": tp.Optional[nt.AlarmLimit[nt.Int]],
-            "extra": tp.Optional[T],
+            "value": Int,
+            "alarm": tp.Optional[Alarm],
+            "timeStamp": tp.Optional[Time],
+            "display": tp.Optional[Display[Int]],
+            "control": tp.Optional[Control[Int]],
+            "valueAlarm": tp.Optional[AlarmLimit[Int]],
+            "extra": T,
         }
         self.assertEqual(get_type_hints(input), output)
 
     def test_get_type_hint(self):
-        input = ExtendedStruct[nt.String]
+        input = ExtendedStruct[Boolean]
         output = {
             "key": tp.ClassVar[str],
-            "value": nt.Int,
-            "alarm": tp.Optional[nt.Alarm],
-            "timeStamp": tp.Optional[nt.Time],
-            "display": tp.Optional[nt.Display[nt.Int]],
-            "control": tp.Optional[nt.Control[nt.Int]],
-            "valueAlarm": tp.Optional[nt.AlarmLimit[nt.Int]],
-            "extra": tp.Optional[nt.String],
+            "value": Int,
+            "alarm": tp.Optional[Alarm],
+            "timeStamp": tp.Optional[Time],
+            "display": tp.Optional[Display[Int]],
+            "control": tp.Optional[Control[Int]],
+            "valueAlarm": tp.Optional[AlarmLimit[Int]],
+            "extra": Boolean,
         }
         self.assertEqual(get_type_hints(input), output)
 
     def test_data_fields(self):
-        input = ExtendedStruct[nt.String]
+        input = ExtendedStruct[Int]
         output = {
-            "value": nt.Int,
-            "alarm": tp.Optional[nt.Alarm],
-            "timeStamp": tp.Optional[nt.Time],
-            "display": tp.Optional[nt.Display[nt.Int]],
-            "control": tp.Optional[nt.Control[nt.Int]],
-            "valueAlarm": tp.Optional[nt.AlarmLimit[nt.Int]],
-            "extra": tp.Optional[nt.String],
+            "value": Int,
+            "alarm": tp.Optional[Alarm],
+            "timeStamp": tp.Optional[Time],
+            "display": tp.Optional[Display[Int]],
+            "control": tp.Optional[Control[Int]],
+            "valueAlarm": tp.Optional[AlarmLimit[Int]],
+            "extra": Int,
         }
         self.assertEqual(get_data_fields(input), output)
 

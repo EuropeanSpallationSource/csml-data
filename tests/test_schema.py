@@ -1,0 +1,110 @@
+import unittest as ut
+
+from p4p import nt  # type: ignore
+
+from csml_data import _p4p_types
+from csml_data._datamodel import Array, Basic, Struct, get_required_origin
+from csml_data._utils import get_subclasses
+from csml_data.data_type import get_struct_type
+from csml_data.schema import (
+    NTURI,
+    Int,
+    # NTAggregate,
+    # NTAttribute,
+    NTEnum,
+    # NTMatrix,
+    NTMultiChannel,
+    # NTNameValue,
+    NTNDArray,
+    NTScalar,
+    NTScalarArray,
+    NTTable,
+    String,
+    UInt,
+)
+
+
+class TestSchema(ut.TestCase):
+
+    def help_test(self, __type: type[Struct], *args, **kwargs):
+        origin = get_required_origin(__type)
+        p4p_class = getattr(nt, origin.__name__)
+        p4p_type = p4p_class.buildType(*args, **kwargs)
+        schema = _p4p_types.to_data_type(p4p_type).schema
+        self.assertEqual(schema, __type)
+
+    # def test_aggregate(self):
+    #     self.help_test(NTAggregate)
+
+    # def test_attribute(self):
+    #     self.help_test(NTAttribute)
+
+    def test_enum(self):
+        self.help_test(NTEnum)
+
+    # def test_matrix(self):
+    #     self.help_test(NTMatrix)
+
+    def test_multichannel(self):
+        for scalar in get_subclasses(Basic):
+            key = _p4p_types.basic2code[scalar]
+            akey = f"a{key}"
+            self.help_test(NTMultiChannel[scalar], akey)
+
+    # def test_namevalue(self):
+    #     self.help_test(NTNameValue)
+
+    def test_ndarray(self):
+        self.help_test(NTNDArray)
+
+    def test_scalar(self):
+        for scalar in get_subclasses(Basic):
+            key = _p4p_types.basic2code[scalar]
+            self.help_test(
+                NTScalar[scalar],
+                key,
+                valueAlarm=True,
+                display=False,
+                control=False,
+                form=True,
+            )
+
+    def test_scalararray(self):
+        for scalar in get_subclasses(Basic):
+            key = _p4p_types.basic2code[scalar]
+            akey = f"a{key}"
+
+            p4p_type = nt.NTScalar.buildType(
+                akey,
+                valueAlarm=True,
+                display=False,
+                control=False,
+                form=True,
+            )
+            schema = _p4p_types.to_data_type(p4p_type).schema
+            self.assertEqual(schema, NTScalarArray[scalar])
+
+    def test_table(self):
+        fields = {"columnA": Array[Int], "columnB": Array[String]}
+        TableStruct = get_struct_type(fields, "TableStruct")
+        schema = NTTable[TableStruct]
+
+        self.help_test(
+            schema,
+            columns=[
+                ("columnA", "ai"),
+                ("columnB", "as"),
+            ],
+        )
+
+    def test_uri(self):
+        fields = {"argA": UInt, "arg2": String}
+        URIStruct = get_struct_type(fields, "URIStuct")
+        schema = NTURI[URIStruct]
+        self.help_test(
+            schema,
+            [
+                ("argA", "I"),
+                ("arg2", "s"),
+            ],
+        )

@@ -2,29 +2,43 @@ from typing import Optional
 
 import pyarrow as pa  # type: ignore
 
-from csml_data import schema as nt
-from csml_data._datamodel import Array, Schema, Variant, Struct
+# from csml_data import schema as nt
+from csml_data._datamodel import Array, Schema, Struct, Variant
 from csml_data.data_type import DataType, Fields
+from csml_data.schema import (
+    Boolean,
+    Byte,
+    Double,
+    Float,
+    Int,
+    Long,
+    Short,
+    String,
+    UByte,
+    UInt,
+    ULong,
+    UShort,
+)
 
 basic2arrow_type = {
-    nt.String: pa.string(),
-    nt.Double: pa.float64(),
-    nt.Float: pa.float32(),
-    nt.ULong: pa.uint64(),
-    nt.Long: pa.int64(),
-    nt.UInt: pa.uint64(),
-    nt.Int: pa.int32(),
-    nt.UShort: pa.uint16(),
-    nt.Short: pa.int16(),
-    nt.UByte: pa.uint8(),
-    nt.Byte: pa.int8(),
-    nt.Boolean: pa.bool_(),
+    String: pa.string(),
+    Double: pa.float64(),
+    Float: pa.float32(),
+    ULong: pa.uint64(),
+    Long: pa.int64(),
+    UInt: pa.uint64(),
+    Int: pa.int32(),
+    UShort: pa.uint16(),
+    Short: pa.int16(),
+    UByte: pa.uint8(),
+    Byte: pa.int8(),
+    Boolean: pa.bool_(),
 }
 
 arrow_type2basic = {v: k for k, v in basic2arrow_type.items()}
 
-any_struct = DataType(nt.AnyStruct)
-any_variant = DataType(Variant)
+struct = DataType(Struct)
+variant = DataType(Variant.type_var)
 
 
 def from_data_type(data_type: DataType) -> pa.DataType:
@@ -57,7 +71,7 @@ def to_data_type(
         fields = Fields()
         for field in arrow_type.fields:
             structure_field = to_data_type(
-                field.type, any_struct, field.name, field.nullable
+                field.type, struct, field.name, field.nullable
             )
             fields.append(structure_field)
         schema = fields.parent_schema() if fields else Struct  # type: ignore
@@ -66,7 +80,7 @@ def to_data_type(
         fields = Fields()
         for n in arrow_type.type_codes:
             field = arrow_type.field(n)
-            variant_field = to_data_type(field.type, any_variant, field.name, False)
+            variant_field = to_data_type(field.type, variant, field.name, False)
             fields.append(variant_field)
         schema = fields.parent_schema() if fields else Variant  # type: ignore
 

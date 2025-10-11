@@ -6,8 +6,19 @@ import pyarrow as pa  # type:ignore
 
 from csml_data import _arrow_types, _p4p_types, p4p2arrow
 from csml_data import _datamodel as dm
-from csml_data import schema as nt
-from csml_data.data_type import DataType
+from csml_data.data_type import DataType, get_struct_type
+from csml_data.schema import (
+    NTURI,
+    Double,
+    Int,
+    NTEnum,
+    NTMultiChannel,
+    NTNDArray,
+    NTScalar,
+    NTTable,
+    String,
+    UInt,
+)
 
 
 def equals(v1: p4p.Value, v2: p4p.Value):
@@ -67,26 +78,17 @@ class TestHelper:
         return self.convertor.arrow_scalar2p4p(arrow_scalar)
 
 
-class NTTableStruct(dm.Struct):
-    columnA: dm.Array[nt.Int]
-    columnB: dm.Array[nt.String]
-
-
-class NTURIStruct(dm.Struct):
-    argA: nt.UInt
-    arg2: nt.String
-
-
 class Testp4p2arrow(ut.TestCase):
 
     def testNTScalar(self):
-        type_ = nt.NTScalar[nt.Double]
-        p4p_type = p4p.nt.NTScalar.buildType("d")
-        p4p_value = p4p_type()
+        type_ = NTScalar[Double]
         data_type = DataType(type_)
-
-        p4p_value = _p4p_types.drop_none(p4p_value)
         helper = TestHelper(data_type)
+
+        p4p_type = p4p.nt.NTScalar.buildType("d")
+
+        p4p_value = p4p_type()
+        p4p_value = _p4p_types.drop_none(p4p_value)
 
         arrow_value = helper.arrow_scalar(p4p_value)
         p4p_value_2 = helper.p4p_value(arrow_value)
@@ -101,7 +103,7 @@ class Testp4p2arrow(ut.TestCase):
         p4p_type = p4p.nt.NTScalar.buildType(
             "f", valueAlarm=True, display=True, control=True, form=True
         )
-        type_ = nt.NTScalar[nt.Double]
+        type_ = NTScalar[Double]
         data_type = DataType(type_)
 
         p4p_value = p4p_type()
@@ -121,7 +123,7 @@ class Testp4p2arrow(ut.TestCase):
 
     def testNTEnum(self):
         p4p_type = p4p.nt.NTEnum.buildType()
-        type_ = DataType(nt.NTEnum)
+        type_ = DataType(NTEnum)
         p4p_value = p4p_type(dict(value=dict(index=2, choices=["a", "b", "c"])))
 
         p4p_value = _p4p_types.drop_none(p4p_value)
@@ -143,8 +145,10 @@ class Testp4p2arrow(ut.TestCase):
                 ("columnB", "as"),
             ]
         )
+        fields = {"columnA": dm.Array[Int], "columnB": dm.Array[String]}
+        TableStruct = get_struct_type(fields, "TableStruct")
 
-        type_ = nt.NTTable[NTTableStruct]
+        type_ = NTTable[TableStruct]
         data_type = DataType(type_)
 
         p4p_value = p4p_type(
@@ -176,10 +180,12 @@ class Testp4p2arrow(ut.TestCase):
                 ("arg2", "s"),
             ]
         )
-        type_ = nt.NTURI[NTURIStruct]
+        fields = {"argA": UInt, "arg2": String}
+        URIStruct = get_struct_type(fields, "URIStuct")
+        type_ = NTURI[URIStruct]
         data_type = DataType(type_)
 
-        dt = DataType(NTURIStruct)
+        dt = DataType(URIStruct)
         t = _p4p_types.from_data_type(dt)
         v = t()
         v.argA = 7
@@ -193,15 +199,15 @@ class Testp4p2arrow(ut.TestCase):
         arrow_value = helper.arrow_scalar(p4p_value)
         p4p_value_2 = helper.p4p_value(arrow_value)
 
-        # self.assertTrue(helper.test_arrow_type(helper.arrow_type))
-        # self.assertTrue(helper.test_p4p_type(helper.p4p_type))
-        # self.assertTrue(helper.test_p4p_type(p4p_value.type()))
-        # self.assertTrue(helper.test_p4p_type(p4p_value_2.type()))
+        self.assertTrue(helper.test_arrow_type(helper.arrow_type))
+        self.assertTrue(helper.test_p4p_type(helper.p4p_type))
+        self.assertTrue(helper.test_p4p_type(p4p_value.type()))
+        self.assertTrue(helper.test_p4p_type(p4p_value_2.type()))
         self.assertTrue(equals(p4p_value, p4p_value_2))
 
     def testNTMultiChannel(self):
         p4p_type = p4p.nt.NTMultiChannel.buildType("ai")
-        type_ = nt.NTMultiChannel[nt.Int]
+        type_ = NTMultiChannel[Int]
         data_type = DataType(type_)
         p4p_value = p4p_type(dict(value=[1, 2, 3], channelName=["a", "b", "c"]))
         p4p_value = _p4p_types.drop_none(p4p_value)
