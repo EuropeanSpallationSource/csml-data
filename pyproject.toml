@@ -2,17 +2,21 @@
 name = "csml_data"
 version = "0.1.0"
 description = "bridge between p4p values and pyarrow."
-authors = [
-    {name = "karinrathsman", email = "karin.rathsman@ess.eu"},
-]
+authors = [{ name = "karinrathsman", email = "karin.rathsman@ess.eu" }]
 requires-python = ">=3.10"
-dynamic = ["dependencies","optional-dependencies"]
 readme = "README.md"
-license = {text = "MIT"}
+license = { text = "MIT" }
 
 classifiers = [
     "Private :: Do Not Upload",
     "Development Status :: 2 - Pre-Alpha",
+]
+
+dependencies = [
+    "p4p==4.2.1",
+    "pyarrow==21.0.0",
+    "pandas==2.3.3",
+    "matplotlib==3.10.6",
 ]
 
 [build-system]
@@ -26,8 +30,8 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.dynamic]
-dependencies = {file = ["requirements.txt"]}
-optional-dependencies = {dev= {file = ["requirements.txt"]}}
+dependencies = { file = ["requirements.txt"] }
+optional-dependencies = { dev = { file = ["requirements.txt"] } }
 
 [tool.ruff.lint]
 select = [

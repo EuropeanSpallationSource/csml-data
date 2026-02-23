@@ -1,0 +1,10 @@
+{
+    "recommendations": [
+        "ms-python.pylint",
+        "charliermarsh.ruff",
+        "ms-python.mypy-type-checker",
+        "njpwerner.autodocstring",
+        "ms-toolsai.jupyter",
+        "tamasfe.even-better-toml",
+    ]
+}

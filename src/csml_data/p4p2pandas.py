@@ -1,3 +1,5 @@
+"""converts between p4p and pandas."""
+
 import numpy as _np
 import p4p  # type: ignore
 import pandas as _pd  # type: ignore
@@ -13,11 +15,13 @@ INDEX = "timeStamp.value"
 def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     """Convert a list of p4p values to dataframe.
 
-    :param __value: list of pv values of the same type.
-    If there are multiple types, the first type will be chosen.
-    :type __value: list[p4p.Value]
-    :return: A flat dataframe, index by the timestamp.
-    :rtype: _pd.DataFrame
+    Args:
+        __value (list[p4p.Value]): list of pv values of the same type.
+        If there are multiple types, the first type will be chosen.
+
+    Returns:
+       _pd.DataFrame: A flat dataframe, index by the timestamp.
+
     """
     p4p_type = __value[0].type()
     data_type = _p4p_types.to_data_type(p4p_type)
@@ -37,7 +41,7 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     return df
 
 
-def dataframe2p4p(dataframe: _pd.DataFrame) -> list[p4p.Value]:
+def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
     """Convert flattened pandas dataframe to p4p values.
 
     :param dataframe: pandas dataframe to be converted
@@ -45,8 +49,7 @@ def dataframe2p4p(dataframe: _pd.DataFrame) -> list[p4p.Value]:
     :return: A process variable maching the dataframe dtypes.
     :rtype: list[p4p.Value]
     """
-    if dataframe.index.name == INDEX:
-        dataframe.reset_index(inplace=True)
+    dataframe = _reset_index(__df)
     _from_categorical(dataframe)
     _from_timestamp(dataframe)
     dataframe.fillna(0, inplace=True)
@@ -64,17 +67,30 @@ def dataframe2p4p(dataframe: _pd.DataFrame) -> list[p4p.Value]:
     return result
 
 
+def _reset_index(__df: _pd.DataFrame, /):
+    if __df.index.name != INDEX:
+        raise ValueError(f"{__df.index.name=} is not {INDEX}")
+    df = __df.reset_index()
+    index = df.pop(INDEX)
+    prefix, _name = _split_name(INDEX)
+    if not isinstance(prefix, str):
+        raise ValueError(f"{prefix=} is not a string.")
+    [user_tag_column] = (c for c in df.columns if c.startswith(prefix))
+    user_tag_position = list(df.columns).index(user_tag_column)
+    df.insert(user_tag_position, INDEX, index)
+    return df
+
+
 def _pandas_dtype(data_type: DataType):
     return {
         f.name: f.type.to_pandas_dtype() for f in _arrow_types.from_data_type(data_type)
     }
 
 
-def _join_name(name: str, key):
+def _join_name(name: str | None, key: str):
     if name is None:
         return key
-    else:
-        return ".".join([name, key])
+    return ".".join([name, key])
 
 
 def _split_name(name: str):
@@ -85,11 +101,11 @@ def _split_name(name: str):
     return left, right
 
 
-def _find_prefix(df, dtypes: dict[str, type]):
+def _find_prefix(df: _pd.DataFrame, dtypes: dict[str, type]):
     df_dtypes: dict[str | None, list] = {}
     df_names: dict[str | None, list] = {}
     for column, dtype in df.dtypes.items():
-        prefix, name = _split_name(column)
+        prefix, name = _split_name(str(column))
         df_dtypes.setdefault(prefix, []).append((name, dtype))
         df_names.setdefault(prefix, []).append(column)
     dtypes_items = tuple(dtypes.items())
@@ -116,31 +132,34 @@ def _to_timestamp(df):
 
 def _from_timestamp(df: _pd.DataFrame):
     dtypes = _pandas_dtype(DataType(Time))
+    values: tuple[_pd.Series, ...]
     columns = [c for c in df.columns if isinstance(df[c].dtype, _pd.DatetimeTZDtype)]
     for column in columns:
         prefix, name = _split_name(column)
         position = list(df.columns).index(column)
         timestamp = df.pop(column)
-        values = timestamp.astype(int).divmod(1_000_000_000)
+        values = timestamp.astype("int").divmod(1_000_000_000)  # type:ignore #BUG
+
         for value, (name, dtype) in reversed(
-            tuple(zip(values, dtypes.items(), strict=True))
+            tuple(zip(values, dtypes.items(), strict=False))
         ):
             c = _join_name(prefix, name)
             v = value.astype(dtype)
             df.insert(position, column=c, value=v)
 
 
-def _to_categorical(df):
+def _to_categorical(df: _pd.DataFrame):
     dtypes = _pandas_dtype(DataType(Enum))
+    choices: list[str]
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
         position = list(df.columns).index(columns[0])
         index = df.pop(columns[0])
-        choices = tuple(df.pop(columns[1])[0])
+        choices = df.pop(columns[1])[0]
         dtype = _pd.CategoricalDtype(choices, ordered=True)
-        value = _pd.Categorical.from_codes(index, dtype=dtype)
+        value = _pd.Categorical.from_codes(codes=index, dtype=dtype)  # type: ignore
         column = prefix
-        df.insert(position, column=column, value=value)
+        df.insert(position, column=column, value=value)  # type: ignore
 
 
 def _from_categorical(df: _pd.DataFrame):
@@ -183,8 +202,7 @@ def _flat_type(dtype: _pa.DataType):
         fields = list(_flat_fields_from_type(dtype))
         flat_type = _pa.struct(fields)
         return flat_type
-    else:
-        return dtype
+    return dtype
 
 
 def _flat_name_value_pair(name: str, value: _pa.Scalar):
@@ -204,8 +222,7 @@ def _flat_value(data: _pa.Scalar):
     if isinstance(data, _pa.StructScalar):
         value = dict(_flat_name_value_pair_from_value(data))
         return value
-    else:
-        return data
+    return data
 
 
 def _unflat_type(dtype: _pa.DataType):

@@ -1,3 +1,5 @@
+"""The data model."""
+
 from collections.abc import Sequence
 from typing import (
     Any,
@@ -32,6 +34,9 @@ class Wrapper:
         """Get the wrapped data"""
         return self.__data
 
+    def __bool__(self):
+        return bool(self.__data)
+
     def __repr__(self):
         return f"{self.__class__.__name__}({self.get_data()})"
 
@@ -44,17 +49,24 @@ class Wrapper:
         return hash(self.get_data())
 
 
-W = TypeVar("W", bound=Wrapper)
+WrapperT = TypeVar("WrapperT", bound=Wrapper)
 
 
-class Scalar(Wrapper):
+class Item(Wrapper):
+    """Base class for individual data."""  # pylint: disable=too-few-public-methods
+
+
+ItemT = TypeVar("ItemT", bound=Item)
+
+
+class Scalar(Item):  # pylint: disable=too-few-public-methods
     """Base class for basic scalar data."""
 
     __slots__ = ()
 
 
-class Array(Wrapper, Sequence[W], Generic[W]):
-    """Data wrapper for Sequence.
+class Array(Wrapper, Sequence[ItemT], Generic[ItemT]):
+    """Data wrapper for Sequences of items.
 
     Example:
     >>> type_ = Array[Scalar]
@@ -67,44 +79,62 @@ class Array(Wrapper, Sequence[W], Generic[W]):
 
     __slots__ = ()
 
-    def __getitem__(self, __key):
-        return self.get_data().__getitem__(__key)
+    def __getitem__(self, key):
+        return self.get_data().__getitem__(key)
 
     def __len__(self) -> int:
         return self.get_data().__len__()
 
 
 class Variant(Wrapper):
-    """Base class for unions types."""
+    """Wrapper class for unions types."""
 
     __slots__ = ()
-    _type_var: ClassVar[TypeVar] = W
+    _type_var: ClassVar[TypeVar] = WrapperT
     _type_var_tags: ClassVar[Optional[tuple[str, ...]]] = None
 
     @classmethod
     def get_type_var(cls):
+        """Return typevar for the class.
+
+        Returns:
+            TypeVar: The constrained typevar associated with this class.
+        """
         return cls._type_var
 
     @classmethod
     def get_tags(cls):
+        """Return the name tags.
+
+        Returns:
+            Optional[tuple[str, ...]]: Name tags for constraints.
+        """
         return cls._type_var_tags
 
 
-class _StructField(Generic[W]):
+class _StructField:
     """Descriptor for data fields of Struct"""
 
-    def __init__(self, schema: type[W], default: W):
+    name: str
+    owner: type["Struct"]
+
+    def __init__(self, schema, default):
         self.schema = schema
         self.default = default
 
-    def __set_name__(self, owner: type["Struct"], name: str):
+    def __set_name__(self, owner, name: str):
         self.name = name
         self.owner = owner
 
-    def is_optional(self):
+    def is_optional(self) -> bool:
+        """Check whether field is optional.
+
+        Returns:
+            bool: True if the field is optional, False otherwise.
+        """
         return _utils.is_optional(self.schema)
 
-    def __get__(self, obj, objtype=None) -> W:
+    def __get__(self, obj, objtype=None):
         try:
             result = obj.get_data()[self.name]
             return result
@@ -118,7 +148,7 @@ class _StructMetaclass(type):
     """Metaclass for Struct class."""
 
     def __new__(
-        cls, clsname: str, bases: tuple, namespace: dict[str, Any], *args, **kwargs
+        mcs, clsname: str, bases: tuple, namespace: dict[str, Any], *args, **kwargs
     ):
         annotations = dict(
             ((k, v) for base in bases for k, v in _utils.get_type_hints(base).items()),
@@ -133,11 +163,11 @@ class _StructMetaclass(type):
             except KeyError:
                 default = None
             namespace[name] = _StructField(type_, default)
-        obj = super().__new__(cls, clsname, bases, namespace, *args, **kwargs)
+        obj = super().__new__(mcs, clsname, bases, namespace, *args, **kwargs)
         return obj
 
 
-class Struct(Wrapper, metaclass=_StructMetaclass):
+class Struct(Item, metaclass=_StructMetaclass):  # pylint: disable=too-few-public-methods
     """Base wrapper for structured data.
 
     Example:
@@ -157,8 +187,6 @@ class Struct(Wrapper, metaclass=_StructMetaclass):
     >>> my_data.index
     Scalar(0)
     """
-
-    # key: ClassVar[str] = "structure"
 
 
 if __name__ == "__main__":

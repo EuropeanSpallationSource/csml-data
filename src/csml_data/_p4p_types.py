@@ -1,59 +1,161 @@
-from typing import Literal
+"""Convert between p4p and schema"""
+
+from typing import Any, Literal, TypeAlias, TypeGuard, TypeVar, get_args
 
 import p4p  # type: ignore
 
-from csml_data import schema as nt
-from csml_data._datamodel import Array, Struct, Variant, Wrapper
+from csml_data._datamodel import Array, Scalar, Struct, Variant
 from csml_data.data_type import (
+    ArrayField,
     ArrayType,
     DataType,
-    FieldSchema,
     ScalarType,
+    Schema,
+    StructFieldSchema,
     StructType,
     VariantType,
     find_schema,
 )
+from csml_data.schema import (
+    NTURI,
+    Alarm,
+    AlarmLimit,
+    AnyScalar,
+    Boolean,
+    Byte,
+    Codec,
+    Control,
+    Dimension,
+    Display,
+    Double,
+    Enum,
+    Float,
+    Int,
+    Long,
+    NTAttribute,
+    NTEnum,
+    NTMultiChannel,
+    NTNDArray,
+    NTScalar,
+    NTScalarArray,
+    NTTable,
+    Short,
+    String,
+    Time,
+    UByte,
+    UInt,
+    ULong,
+    UShort,
+)
 
-wrapper2id = {
-    nt.NTMultiChannel: "epics:nt/NTMultiChannel:1.0",
-    nt.NTURI: "epics:nt/NTURI:1.0",
-    nt.NTTable: "epics:nt/NTTable:1.0",
-    nt.NTNDArray: "epics:nt/NTNDArray:1.0",
-    nt.Dimension: "dimension_t",
-    nt.Codec: "codec_t",
-    nt.NTEnum: "epics:nt/NTEnum:1.0",
-    nt.NTScalarArray: "epics:nt/NTScalarArray:1.0",
-    nt.NTScalar: "epics:nt/NTScalar:1.0",
-    nt.NTAttribute: "epics:nt/NTAttribute:1.0",
-    nt.Control: "structure",
-    nt.Display: "structure",
-    nt.AlarmLimit: "structure",
-    nt.Alarm: "alarm_t",
-    nt.Time: "time_t",
-    nt.Enum: "enum_t",
-    nt.T: "v",
+P4pScalar: TypeAlias = Literal[
+    "s", "d", "f", "L", "l", "I", "i", "H", "h", "B", "b", "?", "v"
+]
+
+P4pScalarArray = Literal[
+    "as", "ad", "af", "aL", "al", "aI", "ai", "aH", "ah", "aB", "ab", "a?", "av"
+]
+
+wrapper2id: dict[type[Struct], str] = {
+    NTMultiChannel: "epics:nt/NTMultiChannel:1.0",
+    NTURI: "epics:nt/NTURI:1.0",
+    NTTable: "epics:nt/NTTable:1.0",
+    NTNDArray: "epics:nt/NTNDArray:1.0",
+    Dimension: "dimension_t",
+    Codec: "codec_t",
+    NTEnum: "epics:nt/NTEnum:1.0",
+    NTScalarArray: "epics:nt/NTScalarArray:1.0",
+    NTScalar: "epics:nt/NTScalar:1.0",
+    NTAttribute: "epics:nt/NTAttribute:1.0",
+    Control: "structure",
+    Display: "structure",
+    AlarmLimit: "structure",
+    Alarm: "alarm_t",
+    Time: "time_t",
+    Enum: "enum_t",
 }
 
-basic2code = {
-    nt.String: "s",
-    nt.Double: "d",
-    nt.Float: "f",
-    nt.ULong: "L",
-    nt.Long: "l",
-    nt.UInt: "I",
-    nt.Int: "i",
-    nt.UShort: "H",
-    nt.Short: "h",
-    nt.UByte: "B",
-    nt.Byte: "b",
-    nt.Boolean: "?",
-    nt.T: "v",
+scalar2code: dict[type[Scalar], P4pScalar] = {
+    String: "s",
+    Double: "d",
+    Float: "f",
+    ULong: "L",
+    Long: "l",
+    UInt: "I",
+    Int: "i",
+    UShort: "H",
+    Short: "h",
+    UByte: "B",
+    Byte: "b",
+    Boolean: "?",
+    AnyScalar: "v",
 }
 
 
-code2basic = {v: k for k, v in basic2code.items()}
+code2scalar = {v: k for k, v in scalar2code.items()}
+id2wrapper = {v: k for k, v in wrapper2id.items() if v != "structure"}
 
-TypeArg = str | tuple[str, str, list["TypeArg"]]
+P4pFields = list[tuple[str, "P4pTypeSpec"]]
+P4pStructure = tuple[Literal["S"], str, P4pFields]
+P4pVariant = tuple[Literal["U"], str, P4pFields]
+P4pTupleArray = tuple[Literal["aU", "aS"], str, P4pFields]
+P4pTupleCode = Literal["S", "aS", "U", "aU"]
+P4pTuple = tuple[P4pTupleCode, str, P4pFields]
+P4pArray: TypeAlias = P4pTupleArray | P4pScalarArray
+P4pTypeSpec: TypeAlias = P4pScalar | P4pVariant | P4pArray | p4p.Type
+
+
+def _is_p4p_tuple(__type: Any, /) -> TypeGuard[tuple[P4pTupleCode, str, P4pFields]]:
+    if isinstance(__type, tuple):
+        try:
+            s, _id, fields = __type
+        except ValueError:
+            return False
+        return (
+            s in get_args(P4pTupleCode)
+            and isinstance(_id, str)
+            and (all(_is_p4p_field(f) for f in fields))
+        )
+    return False
+
+
+def _is_p4p_scalar(__type: Any, /) -> TypeGuard[P4pScalar]:
+    return __type in get_args(P4pScalar)
+
+
+def _is_p4p_structure(__type: Any, /) -> TypeGuard[P4pStructure]:
+    return _is_p4p_tuple(__type) and __type[0] == "S"
+
+
+def _is_p4p_variant(__type: Any, /) -> TypeGuard[P4pVariant]:
+    return __type == "v" or _is_p4p_tuple(__type) and __type[0] == "U"
+
+
+def _is_p4p_array(__type: Any, /) -> TypeGuard[P4pArray]:
+    return (
+        __type in get_args(P4pScalarArray)
+        or _is_p4p_tuple(__type)
+        and __type[0].startswith("a")
+    )
+
+
+def _is_p4p_field(__type: Any, /) -> bool:
+    if isinstance(__type, tuple):
+        try:
+            name, t = __type
+            return isinstance(name, str) and _is_p4p_type_spec(t)
+        except ValueError:
+            pass
+    return False
+
+
+def _is_p4p_type_spec(__type: Any) -> TypeGuard[P4pTypeSpec]:
+    return (
+        _is_p4p_scalar(__type)
+        or _is_p4p_structure(__type)
+        or _is_p4p_array(__type)
+        or _is_p4p_variant(__type)
+    )
 
 
 def drop_none(__value: p4p.Value):
@@ -66,96 +168,122 @@ def drop_none(__value: p4p.Value):
         __type = __value.type()
         __value = {k: drop_none(v) for k, v in __value.items() if not mask(v)}
         __type = p4p.Type(
-            [(k, v) for k, v in __type.items() if (k in __value)], __type.getID()
+            [(k, v) for k, v in __type.items() if k in __value], __type.getID()
         )
         return p4p.Value(__type, __value)
     except AttributeError:
         return __value
 
 
-def from_data_type(data_type: DataType):
-    if isinstance(data_type, StructType):
-        return _structure2p4p(data_type)
-    if isinstance(data_type, ScalarType):
-        return _basic2str(data_type)
-    if isinstance(data_type, VariantType):
-        return _from_typevar(data_type)
-    if isinstance(data_type, ArrayType):
-        return _from_array(data_type)
-    raise ValueError(f"{data_type=} could not be parsed")
-
-
-def _from_typevar(
-    data_type: DataType,
-) -> tuple[Literal["U"], str | None, list] | Literal["v"]:
-    id_ = wrapper2id.get(data_type.wrapper)
-    if id_ == "v":
-        return "v"
+def _from_variant_type(
+    data_type: VariantType,
+) -> tuple[Literal["U"], str, list]:
     fields = []
     for f in data_type.fields:
         name = f.name
         assert name is not None
         fields.append((name, from_data_type(f.data_type)))
-    return ("U", id_, fields)
+    return ("U", "structure", fields)
 
 
-def _structure2p4p(data_type: DataType) -> p4p.Type:
+def _from_struct_type(data_type: StructType) -> p4p.Type:
     id_ = wrapper2id.get(data_type.wrapper)
     fields = [(f.name, from_data_type(f.data_type)) for f in data_type.fields]
     return p4p.Type(fields, id=id_)
 
 
-def _basic2str(data_type: DataType) -> str | None:
-    id_ = basic2code.get(data_type.wrapper)
-    return id_
+def _from_scalar_type(data_type: ScalarType | VariantType) -> P4pScalar:
+    wrapper = data_type.wrapper
+    assert issubclass(wrapper, Scalar)
+    code = scalar2code[wrapper]
+    return code
 
 
-def _from_array(data_type: DataType) -> tuple[str, str, list] | str:
-    array_fields = data_type.fields
-    assert len(array_fields) == 1
-    [field] = array_fields
-    t = from_data_type(field.data_type)
-    if isinstance(t, str):
-        return "a" + t
-    if isinstance(t, p4p.Type):
-        t = t.aspy()
-    if isinstance(t, tuple):
-        (kind, _id, fields) = t
-    return ("a" + kind, _id, fields)
-
-
-def to_data_type(arg: str | tuple[str, str, list] | p4p.Type) -> DataType:
-    if isinstance(arg, p4p.Type):
-        return to_data_type(arg.aspy())
-    if isinstance(arg, str):
-        is_array = arg[0] == "a"
-        kind = arg[-1]
-        if kind in code2basic:
-            schema = code2basic[kind]
-        else:
-            raise ValueError(f"{arg=} is not valid")
-    elif isinstance(arg, tuple):
-        kind, id_, fields = arg
-        is_array = kind[0] == "a"
-        kind = kind[-1]
-        if kind == "U":
-            other: type[Wrapper] = Variant
-        elif kind == "S":
-            other = Struct
-        else:
-            raise ValueError(f"{arg=} is not valid")
-        struct_fields = {k: to_data_type(v).schema for k, v in fields}
-        schema = find_schema(struct_fields, other)
+def _from_array_type(data_type: ArrayType) -> P4pArray:
+    dt = data_type.fields[0].data_type
+    assert isinstance(dt, (ScalarType, StructType, VariantType))
+    t = from_data_type(dt)
+    result: str | tuple
+    if _is_p4p_scalar(t):
+        result = "a" + t
     else:
-        raise ValueError(f"{arg=} could not be parsed")
+        p4p_tuple = t.aspy() if isinstance(t, p4p.Type) else t
+        assert _is_p4p_structure(p4p_tuple) or _is_p4p_variant(p4p_tuple)
+        (kind, _id, fields) = p4p_tuple
+        result = ("a" + kind, _id, fields)
+    assert _is_p4p_array(result)
+    return result
 
-    if is_array:
-        schema = Array[schema]  # type: ignore
-    return DataType(schema)  # type:ignore
+
+def from_data_type(data_type: DataType) -> P4pScalar | P4pVariant | P4pArray | p4p.Type:
+    """Return p4p type.
+
+    Args:
+        data_type (DataType): the data type.
+
+    Raises:
+        ValueError: If data_type cannot be resolved from the `data_type`
+
+    Returns:
+        p4p.Type | P4pTypeSpec: type definition for p4p.
+    """
+    if isinstance(data_type, StructType):
+        return _from_struct_type(data_type)
+    if isinstance(data_type, ScalarType):
+        return _from_scalar_type(data_type)
+    if isinstance(data_type, VariantType):
+        return _from_variant_type(data_type)
+    if isinstance(data_type, ArrayType):
+        return _from_array_type(data_type)
+    raise ValueError(f"{data_type=} could not be parsed")
 
 
-def from_schema(
-    schema: FieldSchema,
-):
+def from_schema(schema: Schema, /):
+    """Return P4P Type from schema
+
+    Args:
+        schema (Schema): The schema
+
+    Returns:
+        _type_: _description_
+    """
     data_type = DataType(schema)
     return from_data_type(data_type)
+
+
+def to_data_type(arg: p4p.Type | P4pTuple | P4pScalar | P4pScalarArray, /) -> DataType:
+    """Translate P4P type to data type
+
+    Args:
+        arg (p4p.Type | P4pTuple | P4pBasic | P4pBasicArray): _description_
+
+    Returns:
+        DataType: _description_
+    """
+    schema: TypeVar | type[Struct] | type[Scalar]
+    if isinstance(arg, p4p.Type):
+        return to_data_type(arg.aspy())
+    if _is_p4p_tuple(arg):
+        (kind, id_, p4p_fields) = arg
+        code = str(kind)
+        if code.endswith("S"):
+            struct_fields: dict[str, StructFieldSchema] = {
+                k: to_data_type(v).schema for k, v in p4p_fields
+            }
+            schema = find_schema(struct_fields, id2wrapper.get(id_, Struct))
+        else:
+            variant_fields: dict[str, Schema] = {
+                k: to_data_type(v).schema for k, v in p4p_fields
+            }
+            schema = find_schema(variant_fields, Variant)
+    else:
+        code = str(arg)
+        index = code[-1]
+        assert _is_p4p_scalar(index)
+        schema = code2scalar[index]
+        if issubclass(schema, Variant):
+            schema = schema.get_type_var()
+    if code.startswith("a"):
+        assert ArrayField.is_valid(schema)
+        return DataType(Array[schema])  # type: ignore
+    return DataType(schema)

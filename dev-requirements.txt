@@ -1,7 +1,10 @@
-ipykernel==7.0.1
-ipython_pygments_lexers==1.1.1
-ruff==0.13.2
-mypy==1.18.2
-Sphinx==8.1.3
-sphinx-rtd-theme==3.0.2
-sphinx_autodoc_typehints==3.0.1
+ipykernel
+ipython_pygments_lexers
+pylint
+ruff
+mypy
+Sphinx
+pydata-sphinx-theme
+sphinx_autodoc_typehints
+myst_nb
+toml

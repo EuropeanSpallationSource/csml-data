@@ -1,13 +1,13 @@
+# pylint: disable=missing-class-docstring, too-few-public-methods, missing-function-docstring, missing-module-docstring
 import contextlib
 import unittest as ut
-from typing import TypeVar
 
 from p4p import nt  # type: ignore
 
 from csml_data import _p4p_types
-from csml_data._datamodel import Array, Scalar, Struct
+from csml_data._datamodel import Array, Scalar, Struct, Variant
 from csml_data._utils import get_subclasses
-from csml_data.data_type import find_variant, get_wrapper, type_struct
+from csml_data.data_type import get_wrapper, type_struct
 from csml_data.schema import (
     NTURI,
     Int,
@@ -27,7 +27,6 @@ from csml_data.schema import (
 
 
 class TestSchema(ut.TestCase):
-
     def help_test(self, __type: type[Struct], *args, **kwargs):
         origin = get_wrapper(__type)
         p4p_class = getattr(nt, origin.__name__)
@@ -49,8 +48,10 @@ class TestSchema(ut.TestCase):
 
     def test_multichannel(self):
         for scalar in get_subclasses(Scalar):
+            if issubclass(scalar, Variant):
+                continue
             with contextlib.suppress(KeyError):
-                key = _p4p_types.basic2code[scalar]
+                key = _p4p_types.scalar2code[scalar]
                 akey = f"a{key}"
                 self.help_test(NTMultiChannel[scalar], akey)
 
@@ -62,8 +63,10 @@ class TestSchema(ut.TestCase):
 
     def test_scalar(self):
         for scalar in get_subclasses(Scalar):
+            if issubclass(scalar, Variant):
+                continue
             with contextlib.suppress(KeyError):
-                key = _p4p_types.basic2code[scalar]
+                key = _p4p_types.scalar2code[scalar]
                 self.help_test(
                     NTScalar[scalar],
                     key,
@@ -75,8 +78,10 @@ class TestSchema(ut.TestCase):
 
     def test_scalararray(self):
         for scalar in get_subclasses(Scalar):
+            if issubclass(scalar, Variant):
+                continue
             with contextlib.suppress(KeyError):
-                key = _p4p_types.basic2code[scalar]
+                key = _p4p_types.scalar2code[scalar]
                 akey = f"a{key}"
 
                 p4p_type = nt.NTScalar.buildType(
