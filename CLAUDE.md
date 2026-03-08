@@ -47,7 +47,7 @@ sphinx-apidoc -f -o docs/source src/csml_data
 (cd docs/ && make clean html)
 ```
 
-There is no CI/CD pipeline — all tests and checks run locally.
+CI/CD is configured in `.gitlab-ci.yml` with lint, test, and docs stages.
 
 ## Architecture
 

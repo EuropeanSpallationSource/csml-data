@@ -1,0 +1,72 @@
+stages:
+  - lint
+  - test
+  - docs
+
+default:
+  image: python:3.10
+  cache:
+    paths:
+      - .cache/pip
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+# ── Lint stage ──
+
+ruff:
+  stage: lint
+  before_script:
+    - pip install ruff
+  script:
+    - ruff check
+
+mypy:
+  stage: lint
+  before_script:
+    - pip install -e .
+    - pip install mypy
+  script:
+    - mypy src
+
+pylint:
+  stage: lint
+  before_script:
+    - pip install -e .
+    - pip install pylint
+  script:
+    - pylint src
+
+# ── Test stage ──
+
+unittest:
+  stage: test
+  needs: []
+  before_script:
+    - pip install -e .
+  script:
+    - python -m unittest discover -v
+
+doctests:
+  stage: test
+  needs: []
+  before_script:
+    - pip install -e .
+  script:
+    - find src/csml_data -name '*.py' -exec grep -l 'doctest.testmod' {} + | xargs -I{} python {}
+
+# ── Docs stage ──
+
+pages:
+  stage: docs
+  before_script:
+    - pip install -e .
+    - pip install -r dev-requirements.txt
+  script:
+    - sphinx-apidoc -f -o docs/source src/csml_data
+    - cd docs && make clean html
+    - mv build/html ../public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
