@@ -163,6 +163,12 @@ class DataType:
 
         Returns:
             bool: True if __type is valid for any of the sublasses, False otherwise
+
+        Example:
+
+        >>> from csml_data.schema import Array,Int
+        >>> assert DataType.is_schema(Array[Int])
+
         """
         try:
             cls._get_class(__type)
@@ -468,7 +474,7 @@ class ArrayField(Field):
     parent: type[Array]
 
     @classmethod
-    def is_valid(cls, schema) -> TypeGuard[type[Array]]:
+    def is_valid(cls, schema) -> bool:
         """Test if a field is a valid array field.
 
         Args:
@@ -484,7 +490,7 @@ class ArrayField(Field):
 
 
 class VariantField(Field):
-    """Field for struct classes."""
+    """Field for variant classes."""
 
     name: str
     schema: Schema
@@ -500,16 +506,20 @@ class VariantField(Field):
         )
 
     @classmethod
-    def is_valid(
-        cls, name, schema, parent
-    ) -> TypeGuard[tuple[str, Schema, type[Variant]]]:
+    def is_valid(cls, name, schema, parent) -> bool:
         """Test if a field is a valid variant field.
 
         Args:
-            __field (Any): The field
+            name (str): The tag or fild name.
+            schema (Schema): The schema
+            parent (type[Variant]): the parent
 
         Returns:
-            TypeGuard[tuple[str, Schema]]: True if the field is valid, False otherwise
+            bool: True if the field is valid, False otherwise
+
+
+        >>> from csml_data.schema import Int, Variant
+        >>> assert VariantField.is_valid('i', Int ,Variant)
 
         """
         return (
@@ -548,17 +558,14 @@ class StructField(Field):
         )
 
     @classmethod
-    def is_valid(
-        cls, name, schema, parent
-    ) -> TypeGuard[tuple[str, StructFieldSchema, type[Struct]]]:
+    def is_valid(cls, name, schema, parent) -> bool:
         """Test if a field is a valid array field.
 
         Args:
             __field (Any): The field
 
         Returns:
-            TypeGuard[tuple[str, StructFieldSchema, type[Struct]]]: True if the field is
-            valid, False otherwise
+            bool: True if the field is valid, False otherwise
 
         """
         required = _utils.as_required(schema)
@@ -747,16 +754,21 @@ def type_variant(
     Returns:
         type[Variant]: An existing or new subclass of Variant.
 
-    >>> T = TypeVar('T',Array,Scalar)
-    >>> AnyOfArrayScalar = type_variant('AnyOfArrayScalar',T)
+    Example:
+
+    >>> from csml_data.schema import Int,String
+    >>> T = TypeVar('T',Int,String)
+    >>> AnyOfIntString = type_variant('AnyOfIntString',T)
+    >>> assert issubclass(AnyOfIntString,Variant)
 
     """
     try:
         variant = find_variant(type_)
     except ValueError as err:
-        fields = get_typevar_fields(type_, tags).items()
+        fields = get_typevar_fields(type_, tags)
         if not all(
-            VariantField.is_valid(name, schema, Variant) for name, schema in fields
+            VariantField.is_valid(name, schema, Variant)
+            for name, schema in fields.items()
         ):
             raise ValueError(f"{fields=} are not valid") from err
         wrapper = _common_wrapper(type_)
@@ -790,8 +802,9 @@ def type_struct(
         type[Struct]: An existing or new subclass of Struct.
     Raises:
         ValueError: If class could neither be found nor created.
-
-    >>> MyStruct = type_struct('MyStruct',fields={a:Array,s:Scalar})
+    >>> from csml_data.schema import Int,String,Array
+    >>> MyStruct = type_struct('MyStruct',fields={'a':Array[Int],'s':String})
+    >>> assert issubclass(MyStruct,Struct)
 
     """
     try:
