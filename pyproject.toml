@@ -12,12 +12,7 @@ classifiers = [
     "Development Status :: 2 - Pre-Alpha",
 ]
 
-dependencies = [
-    "p4p==4.2.1",
-    "pyarrow==21.0.0",
-    "pandas==2.3.3",
-    "matplotlib==3.10.6",
-]
+dynamic = ["dependencies", "optional-dependencies"]
 
 [build-system]
 requires = ["setuptools >= 66.1.0"]

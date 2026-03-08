@@ -38,7 +38,7 @@ scalar2arrow_type: dict[type[Scalar], pa.Scalar] = {
     Float: pa.float32(),
     ULong: pa.uint64(),
     Long: pa.int64(),
-    UInt: pa.uint64(),
+    UInt: pa.uint32(),
     Int: pa.int32(),
     UShort: pa.uint16(),
     Short: pa.int16(),

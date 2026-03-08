@@ -41,9 +41,7 @@ class Wrapper:
         return f"{self.__class__.__name__}({self.get_data()})"
 
     def __eq__(self, other):
-        if isinstance(other, type(self)):
-            return other.get_data() == self.get_data()
-        return False
+        return type(other) is type(self) and other.get_data() == self.get_data()
 
     def __hash__(self):
         return hash(self.get_data())

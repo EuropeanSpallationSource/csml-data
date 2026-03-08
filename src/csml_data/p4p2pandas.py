@@ -1,3 +1,4 @@
+# pylint: disable=fixme
 """converts between p4p and pandas."""
 
 import numpy as _np
@@ -9,7 +10,10 @@ from csml_data import _arrow_types, _p4p_types, p4p2arrow
 from csml_data.data_type import DataType
 from csml_data.schema import Enum, Time
 
-INDEX = "timeStamp.value"
+SEPARATOR = "."
+TIMESTAMP = "timeStamp"
+INDEX = TIMESTAMP + SEPARATOR + "value"
+TIMEZONE = "UTC"  # TODO: Implement any timezone
 
 
 def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
@@ -27,7 +31,7 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     data_type = _p4p_types.to_data_type(p4p_type)
     struct_convertor = p4p2arrow.convertor[data_type]
     assert isinstance(struct_convertor, p4p2arrow.StructConvertor)
-    arrow_array = struct_convertor.list2arrow_array(__value)
+    arrow_array = struct_convertor.list2arrow_list(__value)
     flat_value = [_flat_value(a) for a in arrow_array]
     flat_type = _flat_type(arrow_array.type)
     flat_arrow_array = _pa.array(flat_value, flat_type)
@@ -52,7 +56,7 @@ def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
     dataframe = _reset_index(__df)
     _from_categorical(dataframe)
     _from_timestamp(dataframe)
-    dataframe.fillna(0, inplace=True)
+    # dataframe.fillna(0, inplace=True)
     table = _pa.Table.from_pandas(dataframe)
     struct_array = table.to_struct_array()
     arrow_type = _unflat_type(struct_array.type)
@@ -72,10 +76,10 @@ def _reset_index(__df: _pd.DataFrame, /):
         raise ValueError(f"{__df.index.name=} is not {INDEX}")
     df = __df.reset_index()
     index = df.pop(INDEX)
-    prefix, _name = _split_name(INDEX)
-    if not isinstance(prefix, str):
-        raise ValueError(f"{prefix=} is not a string.")
-    [user_tag_column] = (c for c in df.columns if c.startswith(prefix))
+    user_tag_columns = tuple(c for c in df.columns if c.startswith(TIMESTAMP))
+    if len(user_tag_columns) != 1:
+        raise ValueError("could not find unique usre tag column.")
+    user_tag_column = user_tag_columns[0]
     user_tag_position = list(df.columns).index(user_tag_column)
     df.insert(user_tag_position, INDEX, index)
     return df
@@ -125,7 +129,7 @@ def _to_timestamp(df):
         time = df.pop(columns[0]).astype("datetime64[s]") + df.pop(columns[1]).astype(
             "timedelta64[ns]"
         )
-        time = time.dt.tz_localize("Europe/Stockholm")
+        time = time.dt.tz_localize(TIMEZONE)
         column = _join_name(prefix, "value")
         df.insert(position, column=column, value=time)
 

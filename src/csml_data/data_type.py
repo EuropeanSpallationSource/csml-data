@@ -62,9 +62,8 @@ def get_wrapper(__type: StructFieldSchema, /) -> type[Wrapper]:
 
     Examples:
 
-    >>> assert get_wrapper_origin(Array[Scalar]) == Array
-    >>> assert get_wrapper_origin(Optional[Array[Scalar]]) == Array
-    >>> assert get_wrapper_origin(W) is VariantAny
+    >>> assert get_wrapper(Array[Scalar]) == Array
+    >>> assert get_wrapper(Optional[Array[Scalar]]) == Array
 
     """
     required = _utils.as_required(__type)
@@ -91,7 +90,7 @@ def get_typevar_fields(
         ValueError: If length mismatch between constraints and tags.
 
     Returns:
-        tuple[tuple[str, Any], ...] | tuple[tuple[None, Any]]: _description_
+        dict[str, Any]: Mapping of tag and type.
 
     """
     constraints = (__type.__bound__,) if __type.__bound__ else __type.__constraints__
@@ -122,7 +121,6 @@ class DataType:
         if __type in cls._members:
             return cls._members[__type]
         self = super().__new__(cls)
-        cls.__init__(self, __type)
         cls._members[__type] = self
         return self
 
@@ -179,7 +177,7 @@ class DataType:
         return hash(self.schema)
 
     def __eq__(self, other):
-        return isinstance(other, type(self)) and (self.schema == other.schema)
+        return isinstance(other, DataType) and (self.schema == other.schema)
 
     def __ge__(self, other) -> bool:  # pylint: disable=too-many-return-statements
         """Check if values of other data type is accepted.
@@ -248,10 +246,10 @@ class DataType:
 
     @cached_property
     def fields(self) -> "Fields":
-        """_summary_
+        """Returns datatype fields, if any.
 
         Returns:
-            Fields: _description_
+            Fields: A list of datatype fields, or an empty list for scalars.
         """
         _fields: list[ArrayField | StructField | VariantField] = []
         return Fields(_fields)
@@ -272,7 +270,7 @@ class ScalarType(DataType):  # pylint: disable= too-few-public-methods
 
     @classmethod
     @override
-    def is_valid(cls, __type, /) -> bool:
+    def is_valid(cls, __type, /) -> TypeGuard[type[Scalar]]:
         """Check if schema is valid
 
         Args:
@@ -283,29 +281,6 @@ class ScalarType(DataType):  # pylint: disable= too-few-public-methods
         """
         origin = _utils.get_origin(__type)
         return super().is_valid(__type) and _utils.is_subclass(origin, Scalar)
-
-    @override
-    def __ge__(self, other) -> bool:  # pylint: disable=too-many-return-statements
-        """Check if values of other data type is accepted.
-
-        Args:
-            other (DataType): Other data type.
-
-        Returns:
-            bool: True is other is accepted by this type, false otherwise
-
-        """
-        if not isinstance(other, DataType):
-            return False
-        if self == other:
-            return True
-        if isinstance(other, VariantType):
-            return all(self.__ge__(f.data_type) for f in other.fields)
-        if not issubclass(other.wrapper, self.wrapper):
-            return False
-        if not self.fields:
-            return issubclass(other.wrapper, self.wrapper)
-        return self.fields.__ge__(other.fields)
 
 
 class ArrayType(DataType):
@@ -349,10 +324,10 @@ class ArrayType(DataType):
 
     @cached_property
     def fields(self) -> "Fields":
-        """_summary_
+        """Return the datatype field
 
         Returns:
-            StructFields: _description_
+            Fields: a list with only one element, namely the array field
         """
         return Fields([self.field])
 
@@ -372,7 +347,11 @@ class StructType(DataType):
 
     @cached_property
     def fields(self) -> "Fields":
-        """The fields of this data type"""
+        """Returns the datatype fields
+
+        Returns:
+            Fields: a list of the struct fields
+        """
         origin = _utils.get_origin(self.schema)
         fields = (
             StructField(name, schema, origin)
@@ -423,7 +402,10 @@ class VariantType(DataType):
     def is_valid(cls, __type, /) -> TypeGuard[TypeVar]:
         if not isinstance(__type, TypeVar):
             return False
-        variant = find_variant(__type)
+        try:
+            variant = find_variant(__type)
+        except ValueError:
+            return False
         tags = variant.get_tags()
         return all(
             VariantField.is_valid(name, schema, variant)
@@ -432,10 +414,10 @@ class VariantType(DataType):
 
     @cached_property
     def fields(self) -> "Fields":
-        """_summary_
+        """Returns the datatype fields
 
         Returns:
-            StructFields: _description_
+            Fields: a list of the variant fields
         """
         tags = self.wrapper.get_tags()
         fields = (
@@ -448,8 +430,6 @@ class VariantType(DataType):
 #################################################################################
 class Field:
     """Base class for field for variant, struct and array classes."""
-
-    _members: dict[tuple, "ArrayField | StructField| VariantField"] = {}
 
     def __init__(self, name, schema, parent):
         self.name = name
@@ -681,8 +661,8 @@ class Fields(list[ArrayField | StructField | VariantField]):
         >>> from csml_data.schema import *
         >>> # Define fields and find the matching class:
         >>> fields = Fields([
-        ...     Field("value", Array[Int], DataType(Struct)),
-        ...     Field("timeStamp", Time, DataType(Struct))
+        ...     Field("value", Array[Int], Struct),
+        ...     Field("timeStamp", Time, Struct)
         ... ])
         >>> assert tuple(fields.find_and_yield_schema()) == (NTScalarArray[Int],)
 
@@ -745,7 +725,7 @@ def _common_wrapper(__type: Schema) -> type[Wrapper]:
         return _common_wrapper(__type.__bound__)
     mros = tuple(set(_common_wrapper(t).mro()) for t in __type.__constraints__)
     mro = set.intersection(*mros)
-    super_cls = set(t1 for t1 in mro for t2 in mro if not issubclass(t1, t2))
+    super_cls = {t1 for t1 in mro if any(t2 != t1 and issubclass(t2, t1) for t2 in mro)}
     base = tuple(mro - super_cls)
     wrappers = tuple(t for t in base if issubclass(t, Wrapper))
     if not len(wrappers) == 1:
@@ -818,8 +798,8 @@ def type_struct(
         struct = find_schema(fields, Struct)
     except ValueError as err:
         if not all(
-            StructField.is_valid(name, schema, Struct)
-            for name, schema in fields.items()
+            StructField.is_valid(field_name, schema, Struct)
+            for field_name, schema in fields.items()
         ):
             raise ValueError(f"{fields=} are not valid") from err
         calling_module = sys._getframe().f_back.f_globals["__name__"]  # type: ignore # pylint: disable= protected-access
@@ -837,3 +817,9 @@ def type_struct(
     if name != struct.__name__:
         raise ValueError(f"{struct=} exist but has conflicting name")
     return struct  # type: ignore
+
+
+if __name__ == "__main__":
+    import doctest
+
+    doctest.testmod()

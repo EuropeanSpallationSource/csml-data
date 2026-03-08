@@ -47,13 +47,12 @@ class TestSchema(ut.TestCase):
     #     self.help_test(NTMatrix)
 
     def test_multichannel(self):
-        for scalar in get_subclasses(Scalar):
+        for scalar in _p4p_types.scalar2code:
             if issubclass(scalar, Variant):
                 continue
-            with contextlib.suppress(KeyError):
-                key = _p4p_types.scalar2code[scalar]
-                akey = f"a{key}"
-                self.help_test(NTMultiChannel[scalar], akey)
+            array = Array[scalar]
+            akey = _p4p_types.from_schema(array)
+            self.help_test(NTMultiChannel[scalar], akey)
 
     # def test_namevalue(self):
     #     self.help_test(NTNameValue)
@@ -92,7 +91,7 @@ class TestSchema(ut.TestCase):
 
     def test_table(self):
         fields = {"columnA": Array[Int], "columnB": Array[String]}
-        TableStruct = type_struct("TableStruct", fields)
+        TableStruct = type_struct("TableStruct", fields)  # pylint: disable=invalid-name
         schema = NTTable[TableStruct]
 
         self.help_test(
@@ -105,7 +104,7 @@ class TestSchema(ut.TestCase):
 
     def test_uri(self):
         fields = {"argA": UInt, "arg2": String}
-        URIStruct = type_struct("URIStuct", fields)
+        URIStruct = type_struct("URIStuct", fields)  # pylint: disable=invalid-name
         schema = NTURI[URIStruct]
         self.help_test(
             schema,

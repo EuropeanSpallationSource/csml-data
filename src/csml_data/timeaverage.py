@@ -23,7 +23,7 @@ def _inner_aggregate(df: _pd.DataFrame, period: _pd.Timedelta) -> _pd.Series:
 
     data = {
         "value": mean,
-        "N": len(df) - 1,
+        "N": len(value) - 1,
         "dispersion": std,
         "first": value.iloc[0],
         "firstTimeStamp": first_timestamp,

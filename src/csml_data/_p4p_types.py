@@ -97,7 +97,7 @@ id2wrapper = {v: k for k, v in wrapper2id.items() if v != "structure"}
 
 P4pFields = list[tuple[str, "P4pTypeSpec"]]
 P4pStructure = tuple[Literal["S"], str, P4pFields]
-P4pVariant = tuple[Literal["U"], str, P4pFields]
+P4pVariant = Literal["v"] | tuple[Literal["U"], str, P4pFields]
 P4pTupleArray = tuple[Literal["aU", "aS"], str, P4pFields]
 P4pTupleCode = Literal["S", "aS", "U", "aU"]
 P4pTuple = tuple[P4pTupleCode, str, P4pFields]
@@ -105,7 +105,7 @@ P4pArray: TypeAlias = P4pTupleArray | P4pScalarArray
 P4pTypeSpec: TypeAlias = P4pScalar | P4pVariant | P4pArray | p4p.Type
 
 
-def _is_p4p_tuple(__type: Any, /) -> TypeGuard[tuple[P4pTupleCode, str, P4pFields]]:
+def _is_p4p_tuple(__type: Any, /) -> TypeGuard[P4pTuple]:
     if isinstance(__type, tuple):
         try:
             s, _id, fields = __type
@@ -208,7 +208,11 @@ def _from_array_type(data_type: ArrayType) -> P4pArray:
         result = "a" + t
     else:
         p4p_tuple = t.aspy() if isinstance(t, p4p.Type) else t
-        assert _is_p4p_structure(p4p_tuple) or _is_p4p_variant(p4p_tuple)
+        assert (
+            _is_p4p_structure(p4p_tuple)
+            or _is_p4p_variant(p4p_tuple)
+            and p4p_tuple != "v"
+        )
         (kind, _id, fields) = p4p_tuple
         result = ("a" + kind, _id, fields)
     assert _is_p4p_array(result)

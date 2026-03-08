@@ -49,7 +49,7 @@ V = TypeVar("V", Int, Float)
 
 class AnyOfIntFloat(Variant, Scalar):
     _type_var = V
-    _tags = ("i", "f")
+    _type_var_tags = ("i", "f")
 
 
 S = TypeVar("S", bound=Struct)

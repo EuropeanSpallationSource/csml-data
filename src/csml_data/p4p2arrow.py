@@ -54,8 +54,8 @@ class ConvertorBase(Generic[T]):
         result = pa.scalar(__value, self.arrow_data_type)
         return result
 
-    def list2arrow_array(self, __value, /) -> pa.Array:
-        """Convert list of p4p.Value or python types to arrow arrays."""
+    def list2arrow_list(self, __value, /) -> pa.ListScalar:
+        """Convert list of p4p.Value or python types to arrow list."""
         result = pa.scalar(__value, self.arrow_data_type)
         return result
 
@@ -139,10 +139,11 @@ class ScalarConvertor(ConvertorBase[ScalarType]):
         result = super().p4p2arrow_scalar(__value)
         return result
 
-    def list2arrow_array(
+    @override
+    def list2arrow_list(
         self, __value: list[int] | list[bool] | list[str] | list[float], /
     ) -> pa.ListScalar:
-        result = super().list2arrow_array(__value)
+        result = super().list2arrow_list(__value)
         return result
 
 
@@ -183,12 +184,13 @@ class ArrayConvertor(ConvertorBase[ArrayType]):
         result = pa.scalar(__value, self.arrow_data_type)
         return result
 
-    def list2arrow_array(self, __value: list[np.ndarray], /) -> pa.Array:
+    @override
+    def list2arrow_list(self, __value: list[np.ndarray], /) -> pa.ListScalar:
         # TODO: After inconsistency in optional list in p4p is fixed,
         # ([] instead of None for Optional[Array[String]] in p4p),remove method.
         # if __value is None or len(__value) == 0:
         #    return None
-        result = super().list2arrow_array(__value)
+        result = super().list2arrow_list(__value)
         return result
 
 
@@ -207,7 +209,7 @@ class StructConvertor(ConvertorBase[StructType]):
         return super().p4p_data_type
 
     @cached_property
-    def _converter(self):
+    def _convertor(self):
         return dict(self._items())
 
     def _items(self):
@@ -221,7 +223,7 @@ class StructConvertor(ConvertorBase[StructType]):
     def arrow_scalar2p4p(self, __value: pa.StructScalar, /) -> p4p.Value:
 
         assert isinstance(__value, pa.StructScalar)
-        cods = self._converter
+        cods = self._convertor
         __value = {k: cods[k].arrow_scalar2p4p(v) for k, v in __value.items()}
         __type = p4p.Type(
             [(k, t) for k, t in self.p4p_data_type.items() if k in __value],
@@ -248,9 +250,12 @@ class StructConvertor(ConvertorBase[StructType]):
         arrow_data_type = pa.struct(fields)
         return arrow_data_type
 
-    def list2arrow_array(self, __value: list[p4p.Value], /) -> pa.StructArray:
+    @override
+    def list2arrow_list(self, __value: list[p4p.Value], /) -> pa.StructArray:
         # TODO: implement for p4p.Values for different data types.
         value = [v.todict() for v in __value]
+        if not value:
+            return pa.array(value, self.arrow_data_type)
         names = value[0].keys()
         fields = self._arrow_fields(names)
         dtype = pa.struct(fields)
@@ -284,7 +289,7 @@ class VariantConvertor(ConvertorBase[VariantType]):
         raise NotImplementedError
 
     @override
-    def list2arrow_array(
+    def list2arrow_list(
         self, __value: Sequence[p4p.Value | int | float | str | bool | np.ndarray], /
     ) -> pa.Array:
         raise NotImplementedError
