@@ -9,11 +9,11 @@ import pyarrow as _pa  # type: ignore
 from csml_data import _arrow_types, _p4p_types, p4p2arrow
 from csml_data.data_type import DataType
 from csml_data.schema import Enum, Time
+from csml_data.utils import environment as env
 
 SEPARATOR = "."
 TIMESTAMP = "timeStamp"
 INDEX = TIMESTAMP + SEPARATOR + "value"
-TIMEZONE = "UTC"  # TODO: Implement any timezone
 
 
 def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
@@ -126,10 +126,10 @@ def _to_timestamp(df):
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
         position = list(df.columns).index(columns[0])
-        time = df.pop(columns[0]).astype("datetime64[s]") + df.pop(columns[1]).astype(
-            "timedelta64[ns]"
-        )
-        time = time.dt.tz_localize(TIMEZONE)
+        time = (
+            df.pop(columns[0]).astype(_pd.DatetimeTZDtype("s", "utc"))
+            + _pd.to_timedelta(df.pop(columns[1]), "ns")
+        ).astype(env.TIMEZONE_DATATYPE)
         column = _join_name(prefix, "value")
         df.insert(position, column=column, value=time)
 
