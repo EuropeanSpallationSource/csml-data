@@ -181,6 +181,7 @@ class ArchiveReader:
         """Get information for all active appliances in the cluster.
 
         Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetAppliancesInCluster.html
+
         Returns:
             list[dict]: Information for all active appliances in the cluster.
 
@@ -238,20 +239,21 @@ class ArchiveReader:
             begin (str): Start time in ISO format ``yyyy-mm-ddTHH:MM:SS±HH:MM``
                 for non-UTC and ``yyyy-mm-ddTHH:MM:SSZ`` for UTC.
             end (str): End time in the same format as begin.
-            **kwargs: Optional query parameters passed to the retrieval endpoint.
-                fetchLatestMetadata (str, optional): If ``"true"``, an extra call
-                    is made to the engine to get the latest values of the various
-                    fields (DESC, HIHI etc).
-                retiredPVTemplate (str, optional): If specified, the PVTypeInfo for
-                    the PV specified in this parameter is used as a template for PVs
-                    that do not exist in the system. Intended for legacy PVs.
-                timeranges (str, optional): Get data for a sequence of time ranges,
-                    specified as a comma-separated list of ISO 8601 strings.
-                donotchunk (str, optional): Skip HTTP chunking of the response.
-                ca_count (str, optional): Passed to an external ChannelArchiver as
-                    the count parameter. Defaults to 100000.
-                ca_how (str, optional): Passed to an external ChannelArchiver as
-                    the how parameter. Defaults to 0 (raw data).
+
+        Keyword Args:
+            fetchLatestMetadata (str): If ``"true"``, an extra call is made to
+                the engine to get the latest values of the various fields
+                (DESC, HIHI etc).
+            retiredPVTemplate (str): If specified, the PVTypeInfo for the PV
+                specified in this parameter is used as a template for PVs that
+                do not exist in the system. Intended for legacy PVs.
+            timeranges (str): Get data for a sequence of time ranges, specified
+                as a comma-separated list of ISO 8601 strings.
+            donotchunk (str): Skip HTTP chunking of the response.
+            ca_count (str): Passed to an external ChannelArchiver as the count
+                parameter. Defaults to ``"100000"``.
+            ca_how (str): Passed to an external ChannelArchiver as the how
+                parameter. Defaults to ``"0"`` (raw data).
 
         Returns:
             list[dict[str, dict]]: List of dicts with ``"data"`` and ``"meta"`` keys.
@@ -291,20 +293,21 @@ class ArchiveReader:
             begin (str): Start time in ISO format ``yyyy-mm-ddTHH:MM:SS±HH:MM``
                 for non-UTC and ``yyyy-mm-ddTHH:MM:SSZ`` for UTC.
             end (str): End time in the same format as begin.
-            **kwargs: Optional query parameters passed to the retrieval endpoint.
-                fetchLatestMetadata (str, optional): If ``"true"``, an extra call
-                    is made to the engine to get the latest values of the various
-                    fields (DESC, HIHI etc).
-                retiredPVTemplate (str, optional): If specified, the PVTypeInfo for
-                    the PV specified in this parameter is used as a template for PVs
-                    that do not exist in the system. Intended for legacy PVs.
-                timeranges (str, optional): Get data for a sequence of time ranges,
-                    specified as a comma-separated list of ISO 8601 strings.
-                donotchunk (str, optional): Skip HTTP chunking of the response.
-                ca_count (str, optional): Passed to an external ChannelArchiver as
-                    the count parameter. Defaults to 100000.
-                ca_how (str, optional): Passed to an external ChannelArchiver as
-                    the how parameter. Defaults to 0 (raw data).
+
+        Keyword Args:
+            fetchLatestMetadata (str): If ``"true"``, an extra call is made to
+                the engine to get the latest values of the various fields
+                (DESC, HIHI etc).
+            retiredPVTemplate (str): If specified, the PVTypeInfo for the PV
+                specified in this parameter is used as a template for PVs that
+                do not exist in the system. Intended for legacy PVs.
+            timeranges (str): Get data for a sequence of time ranges, specified
+                as a comma-separated list of ISO 8601 strings.
+            donotchunk (str): Skip HTTP chunking of the response.
+            ca_count (str): Passed to an external ChannelArchiver as the count
+                parameter. Defaults to ``"100000"``.
+            ca_how (str): Passed to an external ChannelArchiver as the how
+                parameter. Defaults to ``"0"`` (raw data).
 
         Returns:
             bytes: The raw data from the data retrieval endpoint.
@@ -327,6 +330,7 @@ class ArchiveReader:
         """Get PVs that are currently disconnected.
 
         Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/CurrentlyDisconnectedPVs.html
+
         Returns:
             list[dict]: PVs that are currently disconnected.
 
@@ -444,6 +448,7 @@ class ArchiveReader:
         """Get PVs that are currently in METAINFO_REQUESTED state.
 
         Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/MetaGetsAction.html
+
         Returns:
             list: PVs currently in METAINFO_REQUESTED state in the archive
                 workflow.
@@ -637,6 +642,7 @@ class ArchiveReader:
         """Get number of times events were lost for PVs because of buffer overflow.
 
         Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsBufferOverflowReport.html
+
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
@@ -688,6 +694,7 @@ class ArchiveReader:
         """Get number of lost events for PVs due to type changes.
 
         Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTypeChangeReport.html
+
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.

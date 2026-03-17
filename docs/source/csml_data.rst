@@ -39,6 +39,14 @@ Data Type Introspection
    :undoc-members:
    :show-inheritance:
 
+Type Utilities
+~~~~~~~~~~~~~~
+
+.. automodule:: csml_data.schema._utils
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 csml\_data.convert — Format Conversion
 ---------------------------------------
 
@@ -83,11 +91,24 @@ Time-Weighted Aggregation
 csml\_data.archive — Archived Data Retrieval
 ---------------------------------------------
 
+Protobuf Decoding
+~~~~~~~~~~~~~~~~~
+
 .. automodule:: csml_data.archive._decoder
    :members:
    :show-inheritance:
 
+HTTP Client
+~~~~~~~~~~~
+
 .. automodule:: csml_data.archive._client
+   :members:
+   :show-inheritance:
+
+Archive Host Discovery
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: csml_data.archive._environment
    :members:
    :show-inheritance:
 
@@ -95,9 +116,5 @@ Environment Configuration
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. automodule:: csml_data._environment
-   :members:
-   :show-inheritance:
-
-.. automodule:: csml_data.archive._environment
    :members:
    :show-inheritance:

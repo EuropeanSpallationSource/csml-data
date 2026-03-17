@@ -36,6 +36,11 @@ extensions: list[str] = [
 exclude_patterns: list[str] = []
 autodoc_member_order = "bysource"
 
+# -- Options for myst-nb (notebook execution) --------------------------------
+nb_execution_mode = "auto"
+nb_execution_raise_on_error = False
+nb_execution_allow_errors = True
+
 
 # -- Options for HTML output -------------------------------------------------
 html_theme = "pydata_sphinx_theme"

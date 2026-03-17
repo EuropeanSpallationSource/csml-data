@@ -1,4 +1,9 @@
-# pylint: disable=missing-module-docstring
+"""Type system for EPICS Normative Types.
+
+Defines Python generic classes that model EPICS data structures, along with
+introspection utilities for structural comparison and schema discovery.
+"""
+
 from csml_data.schema._datamodel import (  # noqa: F401
     Array,
     DataWrapper,
