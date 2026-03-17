@@ -1,6 +1,4 @@
 from functools import cached_property
-import json
-from typing import Callable
 
 import numpy as np
 import pandas as pd  # type: ignore
@@ -8,8 +6,7 @@ import pyarrow as pa  # type: ignore
 from ptars import HandlerPool
 
 from csml_data.archive import EPICSEvent_pb2
-from csml_data.archive import _archiver
-from csml_data.archive._archiver import ArchiveReader, fix_json_incomplete_loads
+from csml_data.archive._archiver import fix_json_incomplete_loads
 from csml_data.utils import environment as env
 
 _MESSAGE_TYPES = [
@@ -170,11 +167,9 @@ class Batch:
             categories_keys = sorted(
                 k for k in self.static_metadata if k.startswith("ENUM_")
             )
-            categories = [self.static_metadata.pop(k) for k in categories_keys]
+            categories = [self.static_metadata[k] for k in categories_keys]
             value_type = pd.CategoricalDtype(categories, ordered=True)
             return value_type
-            # return pd.Categorical.from_codes(self.data["value"], dtype=value_type)
-        # return self.data["value"]
         return self.scalar_type
 
     DISPLAY_FORM_TYPE = pd.CategoricalDtype(
@@ -257,7 +252,7 @@ class Batch:
                 .astype(pd.DatetimeTZDtype("s", tz="UTC"))
                 .astype(env.TIMEZONE_DATATYPE)
             )
-            start.rename(".".join([title, "from"]))
+            start = start.rename(".".join([title, "from"]))
             series.append(start)
 
         if "cnxregainedepsecs" in self.dynamic_metadata:
@@ -266,12 +261,12 @@ class Batch:
                 .astype(pd.DatetimeTZDtype("s", tz="UTC"))
                 .astype(env.TIMEZONE_DATATYPE)
             )
-            stop.rename(".".join([title, "to"]))
+            stop = stop.rename(".".join([title, "to"]))
             series.append(stop)
 
         if "startup" in self.dynamic_metadata:
-            startup = self.dynamic_metadata.pop("startup")
-            startup.rename(".".join([title, "startup"]))
+            startup = self.dynamic_metadata["startup"]
+            startup = startup.rename(".".join([title, "startup"]))
             series.append(startup)
 
         if len(series) > 1:
@@ -282,12 +277,12 @@ class Batch:
         return None
 
     def add_metadata(self):
-
         for c, v in self.p4p_compliant_metadata.items():
             self.data[c] = v
-        self.data["display.form"] = pd.Categorical(
-            self.data["display.form"], dtype=self.DISPLAY_FORM_TYPE
-        )
+        if "display.form" in self.data.columns:
+            self.data["display.form"] = pd.Categorical(
+                self.data["display.form"], dtype=self.DISPLAY_FORM_TYPE
+            )
 
     def add_lost_connections(self):
         if self.lost_connections is None:
@@ -355,9 +350,11 @@ def get_data(
         pv, start, stop, include_metadata, include_lost_connection, host
     )
 
+    if not batches:
+        return pd.DataFrame()
+
     frames = [batch.data for batch in batches]
 
-    if len(batches) > 1:
-        df = pd.concat(frames, axis=0)
-        return df
+    if len(frames) > 1:
+        return pd.concat(frames, axis=0)
     return frames[0]

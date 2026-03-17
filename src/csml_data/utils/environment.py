@@ -10,7 +10,9 @@ TIMEZONE_DATATYPE = _pd.DatetimeTZDtype("ns", tz=TIMEZONE)
 
 ARCHIVER_MAPPING: dict[str, ArchiveReader] = {}
 
-ARCHIVER_HOSTS: list[str] = json.loads(environ["ARCHIVER_HOSTS"])
+ARCHIVER_HOSTS: list[str] | None = (
+    json.loads(environ["ARCHIVER_HOSTS"]) if "ARCHIVER_HOSTS" in environ else None
+)
 
 
 def timestamp(arg: None | str | int | _pd.Timestamp = None) -> _pd.Timestamp:
@@ -26,7 +28,10 @@ def timestamp(arg: None | str | int | _pd.Timestamp = None) -> _pd.Timestamp:
     else UTC.
     """
 
-    time = _pd.Timestamp.now() if arg is None else _pd.Timestamp(arg)
+    if arg is None:
+        return _pd.Timestamp.now(tz=TIMEZONE)
+
+    time = _pd.Timestamp(arg)
 
     if isinstance(arg, int):
         time = time.tz_localize("utc")
