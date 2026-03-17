@@ -3,6 +3,9 @@ ipython_pygments_lexers
 pylint
 ruff
 mypy
+pandas-stubs
+types-requests
+types-protobuf
 Sphinx
 pydata-sphinx-theme
 sphinx_autodoc_typehints

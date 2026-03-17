@@ -27,6 +27,8 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
        _pd.DataFrame: A flat dataframe, index by the timestamp.
 
     """
+    if not __value:
+        raise ValueError("expected a non-empty list of p4p.Value")
     p4p_type = __value[0].type()
     data_type = _p4p_types.from_p4p_type(p4p_type)
     struct_convertor = p4p2arrow.converter[data_type]
@@ -78,7 +80,7 @@ def _reset_index(__df: _pd.DataFrame, /):
     index = df.pop(INDEX)
     user_tag_columns = tuple(c for c in df.columns if c.startswith(TIMESTAMP))
     if len(user_tag_columns) != 1:
-        raise ValueError("could not find unique usre tag column.")
+        raise ValueError("could not find unique user tag column.")
     user_tag_column = user_tag_columns[0]
     user_tag_position = list(df.columns).index(user_tag_column)
     df.insert(user_tag_position, INDEX, index)

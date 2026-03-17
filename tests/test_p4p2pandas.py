@@ -93,8 +93,8 @@ class TestP4p2Dataframe(ut.TestCase):
         self.assertTrue(len(alarm_cols) > 0, "Expected flattened alarm columns")
 
     def test_empty_list_raises(self):
-        """Empty input list should raise IndexError."""
-        with self.assertRaises(IndexError):
+        """Empty input list should raise ValueError."""
+        with self.assertRaises(ValueError):
             p4p2dataframe([])
 
 
