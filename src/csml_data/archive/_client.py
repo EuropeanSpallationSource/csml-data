@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import doctest
 import json
 from typing import Any, overload
 from urllib import parse
@@ -76,8 +77,8 @@ class ArchiveReader:
     def _data_url(self) -> str:
         """EPICS Archiver Appliance data retrieval url.
 
-        >>> archiver = ArchiveReader("archiver.slac.stanford.edu")
-        >>> archiver._data_url
+        >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
+        >>> archiver._data_url # doctest: +SKIP
         'http://192.0.2.16:17668/retrieval/data/getData'
 
         """
@@ -143,8 +144,8 @@ class ArchiveReader:
             list[str]: All PV names in the cluster that match ``pv_name`` or
                 ``regex``.
 
-        >>> archiver = ArchiveReader("archiver.slac.stanford.edu")
-        >>> archiver.get_all_pvs(pv_name = "RFQ*", limit=3)
+        >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
+        >>> archiver.get_all_pvs(pv_name = "RFQ*", limit=3) # doctest: +SKIP
         ['RFQ-010:AF-CONN', 'RFQ-010:CPU-CONN', 'RFQ-010:Ctrl-IOC-01:ACCESS']
 
         """
@@ -183,10 +184,10 @@ class ArchiveReader:
         Returns:
             list[dict]: Information for all active appliances in the cluster.
 
-        >>> archiver = ArchiveReader("archiver.slac.stanford.edu")
-        >>> appliances = archiver.get_appliances_in_cluster()
-        >>> from pprint import pprint
-        >>> pprint(appliances)
+        >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
+        >>> appliances = archiver.get_appliances_in_cluster() # doctest: +SKIP
+        >>> from pprint import pprint # doctest: +SKIP
+        >>> pprint(appliances) # doctest: +SKIP
         [{'clusterInetPort': '192.0.2.16:16670',
           'dataRetrievalURL': 'http://192.0.2.16:17668/retrieval',
           'engineURL': 'http://192.0.2.16:17666/engine/bpl',
@@ -360,9 +361,9 @@ class ArchiveReader:
 
         .. code-block:: python
 
-            >>> archiver = ArchiveReader('archiver.slac.stanford.edu')
-            >>> from pprint import pprint
-            >>> eventrate = archiver.get_event_rate_report(limit=1)
+            >>> archiver = ArchiveReader('archiver.slac.stanford.edu') # doctest: +SKIP
+            >>> from pprint import pprint # doctest: +SKIP
+            >>> eventrate = archiver.get_event_rate_report(limit=1) # doctest: +SKIP
             >>> pprint(eventrate) # doctest: +SKIP
             [{'eventRate': 17.200530136821254,
               'pvName': 'LEBT-010:PBI-FC-001:RepellerTemp-R'},
@@ -556,9 +557,9 @@ class ArchiveReader:
 
         .. code-block:: python
 
-            >>> archiver = ArchiveReader('archiver.slac.stanford.edu')
-            >>> from pprint import pprint
-            >>> pprint(archiver.get_pv_status('CWM-CWS03:WtrC-TT-020:Tmp'))
+            >>> archiver = ArchiveReader('archiver.slac.stanford.edu') # doctest: +SKIP
+            >>> from pprint import pprint # doctest: +SKIP
+            >>> pprint(archiver.get_pv_status('CWM-CWS03:WtrC-TT-020:Tmp')) # doctest: +SKIP
             [{'appliance': 'archiver-01',
               'pvName': 'CWM-CWS03:WtrC-TT-020:Tmp',
               'pvNameOnly': 'CWM-CWS03:WtrC-TT-020:Tmp',
@@ -796,9 +797,9 @@ class ArchiveReader:
         Returns:
             list[dict]: A report on PVs based on their storage rates.
 
-        >>> archiver = ArchiveReader("archiver.slac.stanford.edu")
-        >>> from pprint import pprint
-        >>> pvs = archiver.get_storage_rate_report(limit=1)
+        >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
+        >>> from pprint import pprint # doctest: +SKIP
+        >>> pvs = archiver.get_storage_rate_report(limit=1) # doctest: +SKIP
         >>> pprint(pvs) # doctest: +SKIP
         [{'pvName': 'LEBT-010:PBI-FC-001:TRC2-ArrayData-Comp',
           'storageRate_GBperYear': '2863.9619511724436',
@@ -880,3 +881,7 @@ class ArchiveReader:
 
         """
         return self._json_fixed_request("/getVersions", params={"id": appliance_id})
+
+
+if __name__ == "__main__":
+    doctest.testmod()

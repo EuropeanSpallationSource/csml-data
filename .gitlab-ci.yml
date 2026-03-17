@@ -43,8 +43,10 @@ unittest:
   needs: []
   before_script:
     - pip install -e .
+    - pip install coverage
   script:
-    - python -m unittest discover -v
+    - coverage run -m unittest discover -v
+    - coverage report --show-missing
 
 doctests:
   stage: test

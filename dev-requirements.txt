@@ -6,6 +6,7 @@ mypy
 pandas-stubs
 types-requests
 types-protobuf
+coverage
 Sphinx
 pydata-sphinx-theme
 sphinx_autodoc_typehints
