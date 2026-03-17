@@ -267,39 +267,3 @@ def _unflat_value(__value: dict):
         unflat_value = _unflat_value(value)
         result[prefix] = unflat_value
     return result
-
-
-def _unflat(data: _pa.Scalar) -> _pa.StructScalar:
-    """BUG: Does not work correctly for display field?"""
-    try:
-        items = data.items()
-    except AttributeError:
-        return data
-    values: dict[str, dict[str, _pa.Scalar] | _pa.Scalar] = {}
-    sub_fields: dict[str, list[_pa.Field]] = {}
-    for name, value in items:
-        assert isinstance(name, str)
-        assert isinstance(value, _pa.Scalar)
-        d = _unflat(value)
-        s = name.rsplit(".", maxsplit=1)
-        if len(s) == 1:
-            [prefix] = s
-            values[prefix] = d
-        elif len(s) == 2:
-            prefix, n = s
-            f = _pa.field(n, d.type, nullable=False)
-            values.setdefault(prefix, {})[n] = d
-            sub_fields.setdefault(prefix, []).append(f)
-        else:
-            raise ValueError(f"{name=} does not split correctly")
-    fields: list[_pa.Field] = []
-    for prefix, value in values.items():
-        if isinstance(value, dict):
-            type_ = _pa.struct(sub_fields[prefix])
-            values[prefix] = _pa.scalar(value, type_)
-            fields.append(_pa.field(prefix, type_, nullable=False))
-        else:
-            fields.append(_pa.field(prefix, value.type, nullable=False))
-    struct_type = _pa.struct(fields)
-    result = _pa.scalar(values, struct_type)
-    return result
