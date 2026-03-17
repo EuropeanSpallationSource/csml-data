@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "bridge between p4p values and pyarrow."
 authors = [{ name = "karinrathsman", email = "karin.rathsman@ess.eu" }]
 requires-python = ">=3.10"
-readme = "README.md"
+readme = "README.rst"
 license = { text = "MIT" }
 
 classifiers = [

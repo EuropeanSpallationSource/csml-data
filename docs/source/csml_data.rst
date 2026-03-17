@@ -1,53 +1,103 @@
-csml\_data package
-==================
+API Reference
+=============
 
-Submodules
-----------
+.. contents:: On this page
+   :local:
+   :depth: 2
 
-csml\_data.data\_type module
-----------------------------
-
-.. automodule:: csml_data.data_type
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-csml\_data.p4p2arrow module
----------------------------
-
-.. automodule:: csml_data.p4p2arrow
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-csml\_data.p4p2pandas module
-----------------------------
-
-.. automodule:: csml_data.p4p2pandas
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-csml\_data.schema module
-------------------------
-
-.. automodule:: csml_data.schema
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-csml\_data.timeaverage module
------------------------------
-
-.. automodule:: csml_data.timeaverage
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-Module contents
----------------
+csml\_data — Public API
+-----------------------
 
 .. automodule:: csml_data
    :members:
+   :show-inheritance:
+
+csml\_data.schema — Type System
+-------------------------------
+
+Normative Types
+~~~~~~~~~~~~~~~
+
+.. automodule:: csml_data.schema.normative_types
+   :members:
    :undoc-members:
+   :show-inheritance:
+
+Data Model
+~~~~~~~~~~
+
+.. automodule:: csml_data.schema._datamodel
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Data Type Introspection
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: csml_data.schema.data_type
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+csml\_data.convert — Format Conversion
+---------------------------------------
+
+p4p ↔ pandas
+~~~~~~~~~~~~~
+
+.. automodule:: csml_data.convert.p4p2pandas
+   :members:
+   :show-inheritance:
+
+p4p ↔ Arrow
+~~~~~~~~~~~~
+
+.. automodule:: csml_data.convert.p4p2arrow
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+p4p Type Mapping
+~~~~~~~~~~~~~~~~
+
+.. automodule:: csml_data.convert._p4p_types
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Arrow Type Mapping
+~~~~~~~~~~~~~~~~~~
+
+.. automodule:: csml_data.convert._arrow_types
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Time-Weighted Aggregation
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: csml_data.convert.timeaverage
+   :members:
+   :show-inheritance:
+
+csml\_data.archive — Archived Data Retrieval
+---------------------------------------------
+
+.. automodule:: csml_data.archive._decoder
+   :members:
+   :show-inheritance:
+
+.. automodule:: csml_data.archive._client
+   :members:
+   :show-inheritance:
+
+Environment Configuration
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. automodule:: csml_data._environment
+   :members:
+   :show-inheritance:
+
+.. automodule:: csml_data.archive._environment
+   :members:
    :show-inheritance:
