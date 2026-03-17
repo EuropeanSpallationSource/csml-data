@@ -6,10 +6,10 @@ import p4p  # type: ignore
 import pandas as _pd  # type: ignore
 import pyarrow as _pa  # type: ignore
 
+from csml_data import _environment as env
 from csml_data.convert import _arrow_types, _p4p_types, p4p2arrow
 from csml_data.schema.data_type import DataType
 from csml_data.schema.normative_types import Enum, Time
-from csml_data import _environment as env
 
 SEPARATOR = "."
 TIMESTAMP = "timeStamp"

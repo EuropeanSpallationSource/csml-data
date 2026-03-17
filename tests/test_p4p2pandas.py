@@ -129,6 +129,35 @@ class TestDataframe2P4p(ut.TestCase):
         for orig, res in zip(original, result):
             self.assertEqual(orig["value"], res["value"])
 
+    def test_round_trip_ntenum(self):
+        """NTEnum round-trips through DataFrame and back."""
+        nt_type = p4p.nt.NTEnum.buildType()
+        choices = ["Off", "On", "Error"]
+        original = [
+            p4p.Value(nt_type, {
+                "value": {"index": 0, "choices": choices},
+                "timeStamp": {
+                    "secondsPastEpoch": 1_000_000_000,
+                    "nanoseconds": 0, "userTag": 0,
+                },
+            }),
+            p4p.Value(nt_type, {
+                "value": {"index": 1, "choices": choices},
+                "timeStamp": {
+                    "secondsPastEpoch": 2_000_000_000,
+                    "nanoseconds": 0, "userTag": 0,
+                },
+            }),
+        ]
+        df = p4p2dataframe(original)
+        result = dataframe2p4p(df)
+
+        self.assertEqual(len(result), len(original))
+        for orig, res in zip(original, result):
+            self.assertEqual(
+                orig["value.index"], res["value.index"],
+            )
+
     def test_round_trip_preserves_timestamps(self):
         """Timestamps survive the round-trip."""
         nt = p4p.nt.NTScalar("d")

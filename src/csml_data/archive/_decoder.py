@@ -12,10 +12,10 @@ import pandas as pd  # type: ignore
 import pyarrow as pa  # type: ignore
 from ptars import HandlerPool
 
-from csml_data.archive import EPICSEvent_pb2
-from csml_data.archive._client import fix_json_incomplete_loads
 from csml_data import _environment as env
+from csml_data.archive import EPICSEvent_pb2
 from csml_data.archive import _environment as archive_env
+from csml_data.archive._client import fix_json_incomplete_loads
 
 _PAYLOAD_TYPE_NAMES = [
     "ScalarString",
@@ -148,7 +148,9 @@ class ArchiveChunk:
         return result
 
     @classmethod
-    def from_record_batch(cls, batch: pa.RecordBatch, payloadinfo: pa.StructArray, name: str):
+    def from_record_batch(
+        cls, batch: pa.RecordBatch, payloadinfo: pa.StructArray, name: str,
+    ):
         """Create an ArchiveChunk from a decoded protobuf RecordBatch.
 
         Renames columns to p4p-compliant names, builds the timestamp index,
@@ -446,7 +448,9 @@ def _decode_raw_response(
                 EPICSEvent_pb2, _PAYLOAD_TYPE_NAMES[payloadinfo["type"]]
             ).DESCRIPTOR
             decoded = _decode_protobuf(records, descriptor)
-            batch = ArchiveChunk.from_record_batch(decoded, payloadinfo, descriptor.name)
+            batch = ArchiveChunk.from_record_batch(
+                decoded, payloadinfo, descriptor.name,
+            )
             if include_metadata:
                 batch.apply_normative_metadata()
             if include_lost_connections:

@@ -19,7 +19,14 @@ from typing import (
 from typing_extensions import override
 
 from csml_data.schema import _utils
-from csml_data.schema._datamodel import Array, ScalarBase, Scalar, Struct, Variant, DataWrapper
+from csml_data.schema._datamodel import (
+    Array,
+    DataWrapper,
+    Scalar,
+    ScalarBase,
+    Struct,
+    Variant,
+)
 
 Schema = type[DataWrapper] | TypeVar
 ArrayFieldSchema = type[ScalarBase] | TypeVar
@@ -483,7 +490,9 @@ class ArrayField(Field):
         Returns:
             TypeGuard[ArrayFieldSchema]: True if the field is valid, False otherwise
         """
-        return DataType.is_schema(schema) and issubclass(unwrap_schema(schema), ScalarBase)
+        return DataType.is_schema(schema) and issubclass(
+            unwrap_schema(schema), ScalarBase,
+        )
 
     def __ge__(self, other) -> bool:
         return isinstance(other, ArrayField) and (self.data_type >= other.data_type)

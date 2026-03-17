@@ -559,7 +559,8 @@ class ArchiveReader:
 
             >>> archiver = ArchiveReader('archiver.slac.stanford.edu') # doctest: +SKIP
             >>> from pprint import pprint # doctest: +SKIP
-            >>> pprint(archiver.get_pv_status('CWM-CWS03:WtrC-TT-020:Tmp')) # doctest: +SKIP
+            >>> pv = 'CWM-CWS03:WtrC-TT-020:Tmp'  # doctest: +SKIP
+            >>> pprint(archiver.get_pv_status(pv))  # doctest: +SKIP
             [{'appliance': 'archiver-01',
               'pvName': 'CWM-CWS03:WtrC-TT-020:Tmp',
               'pvNameOnly': 'CWM-CWS03:WtrC-TT-020:Tmp',
@@ -581,7 +582,8 @@ class ArchiveReader:
 
         >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
         >>> from pprint import pprint # doctest: +SKIP
-        >>> data = archiver.get_pv_type_info('CWM-CWS03:WtrC-TT-020:Tmp') # doctest: +SKIP
+        >>> pv = 'CWM-CWS03:WtrC-TT-020:Tmp'  # doctest: +SKIP
+        >>> data = archiver.get_pv_type_info(pv)  # doctest: +SKIP
         >>> pprint(data) # doctest: +SKIP
         {'DBRType': 'DBR_SCALAR_DOUBLE',
          'applianceIdentity': 'archiver-01',
@@ -830,7 +832,8 @@ class ArchiveReader:
             list[str]: Names of all the stores for a PV.
 
         >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
-        >>> archiver.get_stores_for_pv(pv_name="RFQ-010:Ctrl-IOC-01:ACCESS") # doctest: +SKIP
+        >>> pv = "RFQ-010:Ctrl-IOC-01:ACCESS"  # doctest: +SKIP
+        >>> archiver.get_stores_for_pv(pv_name=pv)  # doctest: +SKIP
         ['STS', 'MTS', 'LTS']
 
         """
