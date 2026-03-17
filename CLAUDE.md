@@ -121,9 +121,7 @@ Unit tests (`tests/`) cover:
 - `test_utils.py` — type introspection utilities
 - `test_p4p2pandas.py` — `p4p2dataframe()` / `dataframe2p4p()` round-trips, flattening helpers, enum/timestamp handling
 - `test_timeaverage.py` — `aggregate()` time-weighted mean/std, output columns, multi-period behaviour
-
-Not yet covered by unit tests:
-- `archive/` — the `get_archived_data()` function and `ArchiveChunk` class (requires network access to Archiver Appliance)
+- `test_archive.py` — `_unescape_protobuf`, `_decode_raw_response`, `ArchiveChunk` properties/metadata, `get_archived_data()` with mocked HTTP
 
 ### Dependency Setup
 
