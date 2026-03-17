@@ -22,7 +22,7 @@ from csml_data.schema.data_type import (
 T = TypeVar("T", bound=DataType)
 
 
-class ConvertorBase(Generic[T]):
+class ConverterBase(Generic[T]):
     """Convert between p4p and arrow."""
 
     data_type: T
@@ -35,40 +35,40 @@ class ConvertorBase(Generic[T]):
     @cached_property
     def arrow_data_type(self) -> pa.DataType:
         """The pyarrow datatype."""
-        return _arrow_types.from_data_type(self.data_type)
+        return _arrow_types.to_arrow_type(self.data_type)
 
     @cached_property
     def p4p_data_type(self):
         """The p4p datatype."""
-        return _p4p_types.from_data_type(self.data_type)
+        return _p4p_types.to_p4p_type(self.data_type)
 
     def __init__(self, data_type: T):
         self.data_type = data_type
 
-    def arrow_scalar2p4p(self, __value: pa.Scalar, /):
+    def arrow_to_p4p(self, __value: pa.Scalar, /):
         """Convert arrow values to p4p.Value or python types."""
         return __value.as_py()
 
-    def p4p2arrow_scalar(self, __value, /) -> pa.Scalar:
+    def p4p_to_arrow(self, __value, /) -> pa.Scalar:
         """Convert p4p.Value or python types to arrow scalars."""
         result = pa.scalar(__value, self.arrow_data_type)
         return result
 
-    def list2arrow_list(self, __value, /) -> pa.ListScalar:
+    def p4p_list_to_arrow(self, __value, /) -> pa.ListScalar:
         """Convert list of p4p.Value or python types to arrow list."""
         result = pa.scalar(__value, self.arrow_data_type)
         return result
 
 
-class ConvertorFactory:
+class ConverterFactory:
     """Factory for converting between p4p and arrow."""
 
-    def __init__(self, root: type[ConvertorBase]):
-        self.root: type[ConvertorBase] = root
-        self._mapping: dict[DataType, ConvertorBase] = {}
+    def __init__(self, root: type[ConverterBase]):
+        self.root: type[ConverterBase] = root
+        self._mapping: dict[DataType, ConverterBase] = {}
 
-    def default(self, data_type: DataType) -> ConvertorBase:
-        """Return default convertor
+    def default(self, data_type: DataType) -> ConverterBase:
+        """Return default converter
 
         Args:
             data_type (DataType): The datatype.
@@ -77,7 +77,7 @@ class ConvertorFactory:
             NotImplementedError: If datatype is not accepted by the root
 
         Returns:
-            ConvertorBase: The convertor.
+            ConverterBase: The converter.
         """
         for subclass in get_subclasses(self.root):
             assert issubclass(subclass, self.root)
@@ -85,7 +85,7 @@ class ConvertorFactory:
                 return subclass(data_type)
         raise NotImplementedError(f"{data_type} is not accepted by {self.root}")
 
-    def __getitem__(self, obj: DataType) -> ConvertorBase:
+    def __getitem__(self, obj: DataType) -> ConverterBase:
         return self._mapping.setdefault(obj, self.default(obj))
 
     def validate(self, data_type: DataType) -> bool:
@@ -104,13 +104,13 @@ class ConvertorFactory:
             return False
 
 
-convertor = ConvertorFactory(ConvertorBase)
+converter = ConverterFactory(ConverterBase)
 
 
-class ScalarConvertor(ConvertorBase[ScalarType]):
-    """Convertor for scalar types."""
+class ScalarConverter(ConverterBase[ScalarType]):
+    """Converter for scalar types."""
 
-    # TODO: Create separat convertor for all scalar types?
+    # TODO: Create separat converter for all scalar types?
     # TODO: p4p.Values does not accept numpy generic types.
     # (although it accepts numpy ndarray for array data).
     # This imply that data will be copied and that information about the type
@@ -126,29 +126,29 @@ class ScalarConvertor(ConvertorBase[ScalarType]):
         return super().p4p_data_type
 
     @override
-    def arrow_scalar2p4p(self, __value: pa.Scalar, /) -> int | str | float | bool:
+    def arrow_to_p4p(self, __value: pa.Scalar, /) -> int | str | float | bool:
         # TODO: Overload methods to show types.
         # TODO: When p4p.Value accepts numpy generic types: Change retun statement below
         # return pa.array([__value],self.data_type).to_pandas()[0]
-        return super().arrow_scalar2p4p(__value)
+        return super().arrow_to_p4p(__value)
 
     @override
-    def p4p2arrow_scalar(self, __value: int | bool | str | float, /) -> pa.Scalar:
+    def p4p_to_arrow(self, __value: int | bool | str | float, /) -> pa.Scalar:
         # if __value is None:
         #    return None
-        result = super().p4p2arrow_scalar(__value)
+        result = super().p4p_to_arrow(__value)
         return result
 
     @override
-    def list2arrow_list(
+    def p4p_list_to_arrow(
         self, __value: list[int] | list[bool] | list[str] | list[float], /
     ) -> pa.ListScalar:
-        result = super().list2arrow_list(__value)
+        result = super().p4p_list_to_arrow(__value)
         return result
 
 
-class ArrayConvertor(ConvertorBase[ArrayType]):
-    """Convertor for array types."""
+class ArrayConverter(ConverterBase[ArrayType]):
+    """Converter for array types."""
 
     @cached_property
     def is_struct_array(self):
@@ -157,7 +157,7 @@ class ArrayConvertor(ConvertorBase[ArrayType]):
 
     @classmethod
     def validate(cls, __type) -> TypeGuard[ArrayType]:
-        return isinstance(__type, ArrayType) and convertor.validate(
+        return isinstance(__type, ArrayType) and converter.validate(
             __type.field.data_type
         )
 
@@ -167,7 +167,7 @@ class ArrayConvertor(ConvertorBase[ArrayType]):
         return super().p4p_data_type
 
     @override
-    def arrow_scalar2p4p(
+    def arrow_to_p4p(
         self, __value: pa.ListScalar, /
     ) -> list[p4p.Value] | list[int] | list[float] | list[str] | list[bool]:
 
@@ -176,7 +176,7 @@ class ArrayConvertor(ConvertorBase[ArrayType]):
         return __value.as_py()
 
     @override
-    def p4p2arrow_scalar(
+    def p4p_to_arrow(
         self,
         __value: list[int] | list[float] | list[str] | list[bool] | list[p4p.Value],
         /,
@@ -185,22 +185,22 @@ class ArrayConvertor(ConvertorBase[ArrayType]):
         return result
 
     @override
-    def list2arrow_list(self, __value: list[np.ndarray], /) -> pa.ListScalar:
+    def p4p_list_to_arrow(self, __value: list[np.ndarray], /) -> pa.ListScalar:
         # TODO: After inconsistency in optional list in p4p is fixed,
         # ([] instead of None for Optional[Array[String]] in p4p),remove method.
         # if __value is None or len(__value) == 0:
         #    return None
-        result = super().list2arrow_list(__value)
+        result = super().p4p_list_to_arrow(__value)
         return result
 
 
-class StructConvertor(ConvertorBase[StructType]):
-    """Convertor for struct types."""
+class StructConverter(ConverterBase[StructType]):
+    """Converter for struct types."""
 
     @classmethod
     def validate(cls, __type: DataType) -> TypeGuard[StructType]:
         if isinstance(__type, StructType):
-            return all(convertor.validate(f.data_type) for f in __type.fields)
+            return all(converter.validate(f.data_type) for f in __type.fields)
         return False
 
     @cached_property
@@ -209,22 +209,22 @@ class StructConvertor(ConvertorBase[StructType]):
         return super().p4p_data_type
 
     @cached_property
-    def _convertor(self):
+    def _converter(self):
         return dict(self._items())
 
     def _items(self):
-        return [(f.name, convertor[f.data_type]) for f in self.data_type.fields]
+        return [(f.name, converter[f.data_type]) for f in self.data_type.fields]
 
     @cached_property
     def _required(self):
         return tuple(f.name for f in self.data_type.fields if not f.optional)
 
     @override
-    def arrow_scalar2p4p(self, __value: pa.StructScalar, /) -> p4p.Value:
+    def arrow_to_p4p(self, __value: pa.StructScalar, /) -> p4p.Value:
 
         assert isinstance(__value, pa.StructScalar)
-        cods = self._convertor
-        __value = {k: cods[k].arrow_scalar2p4p(v) for k, v in __value.items()}
+        cods = self._converter
+        __value = {k: cods[k].arrow_to_p4p(v) for k, v in __value.items()}
         __type = p4p.Type(
             [(k, t) for k, t in self.p4p_data_type.items() if k in __value],
             id=self.p4p_data_type.getID(),
@@ -237,7 +237,7 @@ class StructConvertor(ConvertorBase[StructType]):
         fields = [
             pa.field(
                 f.name,
-                _arrow_types.from_data_type(f.data_type),
+                _arrow_types.to_arrow_type(f.data_type),
                 f.optional,
             )
             for f in self.data_type.fields
@@ -251,7 +251,7 @@ class StructConvertor(ConvertorBase[StructType]):
         return arrow_data_type
 
     @override
-    def list2arrow_list(self, __value: list[p4p.Value], /) -> pa.StructArray:
+    def p4p_list_to_arrow(self, __value: list[p4p.Value], /) -> pa.StructArray:
         # TODO: implement for p4p.Values for different data types.
         value = [v.todict() for v in __value]
         if not value:
@@ -262,7 +262,7 @@ class StructConvertor(ConvertorBase[StructType]):
         return pa.array(value, dtype)
 
     @override
-    def p4p2arrow_scalar(self, __value: p4p.Value, /) -> pa.StructScalar:
+    def p4p_to_arrow(self, __value: p4p.Value, /) -> pa.StructScalar:
         value = __value.todict()
         names = value.keys()
         fields = self._arrow_fields(names)
@@ -270,13 +270,13 @@ class StructConvertor(ConvertorBase[StructType]):
         return pa.scalar(value, dtype)
 
 
-class VariantConvertor(ConvertorBase[VariantType]):
+class VariantConverter(ConverterBase[VariantType]):
     """Convertr for Variant types"""
 
     @classmethod
     def validate(cls, __type: DataType) -> TypeGuard[VariantType]:
         if isinstance(__type, VariantType):
-            return all(convertor.validate(f.data_type) for f in __type.fields)
+            return all(converter.validate(f.data_type) for f in __type.fields)
         return False
 
     @cached_property
@@ -285,17 +285,17 @@ class VariantConvertor(ConvertorBase[VariantType]):
         return super().p4p_data_type
 
     @override
-    def arrow_scalar2p4p(self, __value: dict, /) -> p4p.Value:
+    def arrow_to_p4p(self, __value: dict, /) -> p4p.Value:
         raise NotImplementedError
 
     @override
-    def list2arrow_list(
+    def p4p_list_to_arrow(
         self, __value: Sequence[p4p.Value | int | float | str | bool | np.ndarray], /
     ) -> pa.Array:
         raise NotImplementedError
 
     @override
-    def p4p2arrow_scalar(
+    def p4p_to_arrow(
         self, __value: p4p.Value | int | float | str | bool | np.ndarray, /
     ) -> pa.Scalar:
         raise NotImplementedError

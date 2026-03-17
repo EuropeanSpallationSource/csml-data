@@ -28,10 +28,10 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
 
     """
     p4p_type = __value[0].type()
-    data_type = _p4p_types.to_data_type(p4p_type)
-    struct_convertor = p4p2arrow.convertor[data_type]
-    assert isinstance(struct_convertor, p4p2arrow.StructConvertor)
-    arrow_array = struct_convertor.list2arrow_list(__value)
+    data_type = _p4p_types.from_p4p_type(p4p_type)
+    struct_convertor = p4p2arrow.converter[data_type]
+    assert isinstance(struct_convertor, p4p2arrow.StructConverter)
+    arrow_array = struct_convertor.p4p_list_to_arrow(__value)
     flat_value = [_flat_value(a) for a in arrow_array]
     flat_type = _flat_type(arrow_array.type)
     flat_arrow_array = _pa.array(flat_value, flat_type)
@@ -60,13 +60,13 @@ def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
     table = _pa.Table.from_pandas(dataframe)
     struct_array = table.to_struct_array()
     arrow_type = _unflat_type(struct_array.type)
-    data_type = _arrow_types.to_data_type(arrow_type)
-    convertor = p4p2arrow.convertor[data_type]
+    data_type = _arrow_types.from_arrow_type(arrow_type)
+    convertor = p4p2arrow.converter[data_type]
     result = []
     for struct_scalar in struct_array:
         unflat_value = _unflat_value(struct_scalar)
         arrow_value = _pa.scalar(unflat_value, arrow_type)
-        p4p_value = convertor.arrow_scalar2p4p(arrow_value)
+        p4p_value = convertor.arrow_to_p4p(arrow_value)
         result.append(p4p_value)
     return result
 
@@ -87,7 +87,7 @@ def _reset_index(__df: _pd.DataFrame, /):
 
 def _pandas_dtype(data_type: DataType):
     return {
-        f.name: f.type.to_pandas_dtype() for f in _arrow_types.from_data_type(data_type)
+        f.name: f.type.to_pandas_dtype() for f in _arrow_types.to_arrow_type(data_type)
     }
 
 

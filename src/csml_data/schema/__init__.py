@@ -1,5 +1,5 @@
 # pylint: disable=missing-module-docstring
-from csml_data.schema._datamodel import Array, Item, Scalar, Struct, Variant, Wrapper  # noqa: F401
+from csml_data.schema._datamodel import Array, DataWrapper, Scalar, ScalarBase, Struct, Variant  # noqa: F401
 from csml_data.schema.data_type import (  # noqa: F401
     ArrayField,
     ArrayType,
@@ -13,8 +13,8 @@ from csml_data.schema.data_type import (  # noqa: F401
     StructType,
     VariantField,
     VariantType,
-    find_schema,
-    get_wrapper,
+    match_schema,
+    unwrap_schema,
     type_struct,
     type_variant,
 )

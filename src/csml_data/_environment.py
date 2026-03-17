@@ -40,7 +40,7 @@ def timestamp(arg: None | str | int | _pd.Timestamp = None) -> _pd.Timestamp:
     raise TypeError(f"argument {arg} has incorrect type")
 
 
-def timestamp_from_seconds(seconds: _pd.Series):
+def seconds_to_timestamp(seconds: _pd.Series):
     result = (
         seconds.astype(int)
         .astype(_pd.DatetimeTZDtype("s", tz="utc"))

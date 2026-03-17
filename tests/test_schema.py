@@ -7,7 +7,7 @@ from p4p import nt  # type: ignore
 from csml_data.convert import _p4p_types
 from csml_data.schema._datamodel import Array, Scalar, Struct, Variant
 from csml_data.schema._utils import get_subclasses
-from csml_data.schema.data_type import get_wrapper, type_struct
+from csml_data.schema.data_type import unwrap_schema, type_struct
 from csml_data.schema.normative_types import (
     NTURI,
     Int,
@@ -28,10 +28,10 @@ from csml_data.schema.normative_types import (
 
 class TestSchema(ut.TestCase):
     def help_test(self, __type: type[Struct], *args, **kwargs):
-        origin = get_wrapper(__type)
+        origin = unwrap_schema(__type)
         p4p_class = getattr(nt, origin.__name__)
         p4p_type = p4p_class.buildType(*args, **kwargs)
-        schema = _p4p_types.to_data_type(p4p_type).schema
+        schema = _p4p_types.from_p4p_type(p4p_type).schema
         self.assertEqual(schema, __type)
 
     # def test_aggregate(self):
@@ -47,11 +47,11 @@ class TestSchema(ut.TestCase):
     #     self.help_test(NTMatrix)
 
     def test_multichannel(self):
-        for scalar in _p4p_types.scalar2code:
+        for scalar in _p4p_types.scalar_to_p4p_code:
             if issubclass(scalar, Variant):
                 continue
             array = Array[scalar]
-            akey = _p4p_types.from_schema(array)
+            akey = _p4p_types.schema_to_p4p_type(array)
             self.help_test(NTMultiChannel[scalar], akey)
 
     # def test_namevalue(self):
@@ -65,7 +65,7 @@ class TestSchema(ut.TestCase):
             if issubclass(scalar, Variant):
                 continue
             with contextlib.suppress(KeyError):
-                key = _p4p_types.scalar2code[scalar]
+                key = _p4p_types.scalar_to_p4p_code[scalar]
                 self.help_test(
                     NTScalar[scalar],
                     key,
@@ -80,13 +80,13 @@ class TestSchema(ut.TestCase):
             if issubclass(scalar, Variant):
                 continue
             with contextlib.suppress(KeyError):
-                key = _p4p_types.scalar2code[scalar]
+                key = _p4p_types.scalar_to_p4p_code[scalar]
                 akey = f"a{key}"
 
                 p4p_type = nt.NTScalar.buildType(
                     akey, valueAlarm=True, display=False, control=False, form=True
                 )
-                schema = _p4p_types.to_data_type(p4p_type).schema
+                schema = _p4p_types.from_p4p_type(p4p_type).schema
                 self.assertEqual(schema, NTScalarArray[scalar])
 
     def test_table(self):

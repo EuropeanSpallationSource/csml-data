@@ -1,3 +1,10 @@
+"""Decode EPICS Archiver Appliance protobuf responses into pandas DataFrames.
+
+This module handles the full pipeline from raw archiver bytes to p4p-compliant
+DataFrames: protobuf unescaping, record batch decoding via ptars, timestamp
+reconstruction, and mapping of EPICS metadata fields to normative type columns.
+"""
+
 from functools import cached_property
 
 import numpy as np
@@ -27,6 +34,7 @@ _PAYLOAD_TYPE_NAMES = [
     "VectorDouble",
     "V4GenericBytes",
 ]
+"""Protobuf message names indexed by ``PayloadInfo.type`` enum value."""
 
 _ESCAPE = b"\x1b"
 _NEW_LINE = b"\x0a"
@@ -40,12 +48,33 @@ _UNESCAPE_MAP = (
 
 
 def _unescape_protobuf(b: bytes) -> bytes:
+    """Remove the Archiver Appliance escape sequences from a protobuf line.
+
+    The archiver escapes newline (0x0a), carriage return (0x0d), and escape
+    (0x1b) bytes within serialised protobuf records so that newlines can be
+    used as record delimiters in the raw response stream.
+
+    Args:
+        b: A single escaped protobuf record.
+
+    Returns:
+        The unescaped protobuf bytes.
+    """
     for old, new in _UNESCAPE_MAP:
         b = b.replace(old, new)
     return bytes(b)
 
 
 def _decode_protobuf(payloads, descriptor):
+    """Decode a list of serialised protobuf payloads into a PyArrow RecordBatch.
+
+    Args:
+        payloads: List of raw protobuf bytes, one per record.
+        descriptor: The protobuf ``Descriptor`` for the message type.
+
+    Returns:
+        A ``pa.RecordBatch`` with one row per payload.
+    """
     pool = HandlerPool([descriptor.file])
     handler = pool.get_for_message(descriptor)
     record_batch = handler.list_to_record_batch(payloads)
@@ -53,9 +82,25 @@ def _decode_protobuf(payloads, descriptor):
 
 
 MetadataValue = dict[str, str | float | int | bool]
+"""Type alias for a single parsed metadata entry from archiver headers."""
 
 
 class ArchiveChunk:
+    """A decoded chunk of archived data from a single year partition.
+
+    The Archiver Appliance returns data split by year boundaries, each with
+    its own ``PayloadInfo`` header.  An ``ArchiveChunk`` wraps one such
+    partition and provides lazy access to static/dynamic metadata, normative
+    type column mapping, and connection-loss events.
+
+    Attributes:
+        data: DataFrame with value, alarm, and timestamp columns.
+        fieldvalues: Per-row field metadata from the archiver (e.g. EGU changes).
+        payloadinfo: The parsed ``PayloadInfo`` struct for this chunk.
+        name: Protobuf message name (e.g. ``"ScalarDouble"``).
+        scalar_type: NumPy dtype for the value column.
+    """
+
     def __init__(
         self,
         data: pd.DataFrame,
@@ -84,6 +129,16 @@ class ArchiveChunk:
 
     @classmethod
     def build_timestamp_index(cls, year, seconds, nanos):
+        """Construct a timezone-aware timestamp index from archiver time fields.
+
+        Args:
+            year: Year from ``PayloadInfo``.
+            seconds: Seconds into the year for each event.
+            nanos: Sub-second nanoseconds for each event.
+
+        Returns:
+            A pandas DatetimeIndex named ``"timeStamp.value"``.
+        """
         result = (
             pd.Timestamp(str(year), tz="UTC")
             + pd.to_timedelta(seconds, unit="s")
@@ -94,6 +149,20 @@ class ArchiveChunk:
 
     @classmethod
     def from_record_batch(cls, batch: pa.RecordBatch, payloadinfo: pa.StructArray, name: str):
+        """Create an ArchiveChunk from a decoded protobuf RecordBatch.
+
+        Renames columns to p4p-compliant names, builds the timestamp index,
+        extracts per-row field metadata, and converts enum values to
+        categoricals.
+
+        Args:
+            batch: Decoded protobuf records as a PyArrow RecordBatch.
+            payloadinfo: Parsed ``PayloadInfo`` struct for this chunk.
+            name: Protobuf message name (e.g. ``"ScalarDouble"``).
+
+        Returns:
+            A new ``ArchiveChunk`` instance.
+        """
         data = batch.to_pandas()
 
         data.drop(["fieldactualchange", "repeatcount"], axis=1, inplace=True)
@@ -132,6 +201,17 @@ class ArchiveChunk:
         return self
 
     def _resolve_metadata_key(self, key):
+        """Look up a single metadata key, checking static then dynamic sources.
+
+        For dynamic metadata, values are forward-filled; if all non-null values
+        are identical, the scalar is returned instead of the series.
+
+        Args:
+            key: The EPICS field name (e.g. ``"EGU"``, ``"PREC"``).
+
+        Returns:
+            The metadata value, a forward-filled Series, or None if not found.
+        """
         if key in self.static_metadata:
             return self.static_metadata[key]
         if key in self.dynamic_metadata:
@@ -143,6 +223,14 @@ class ArchiveChunk:
         return None
 
     def resolve_metadata(self, *args):
+        """Resolve multiple metadata keys, filtering out NaN and None values.
+
+        Args:
+            *args: EPICS field names to resolve.
+
+        Returns:
+            Dict mapping field names to their resolved values.
+        """
         result = ((k, self._resolve_metadata_key(k)) for k in args)
         return {
             k: v
@@ -152,10 +240,12 @@ class ArchiveChunk:
 
     @cached_property
     def static_metadata(self) -> dict[str, MetadataValue]:
+        """Metadata from the ``PayloadInfo`` headers (constant for the chunk)."""
         return {k: fix_json_incomplete_loads(v) for k, v in self.payloadinfo["headers"]}
 
     @cached_property
     def dynamic_metadata(self) -> pd.DataFrame:
+        """Per-event metadata from archiver field values (may vary per row)."""
         records = [
             {k: fix_json_incomplete_loads(v) for k, v in row}
             for row in self.fieldvalues
@@ -164,6 +254,11 @@ class ArchiveChunk:
 
     @cached_property
     def value_type(self):
+        """The pandas dtype for the value column.
+
+        Returns ``CategoricalDtype`` for ``ScalarEnum``, otherwise the NumPy
+        scalar type inferred from the Arrow schema.
+        """
         if self.name == "ScalarEnum":
             categories_keys = sorted(
                 k for k in self.static_metadata if k.startswith("ENUM_")
@@ -185,9 +280,16 @@ class ArchiveChunk:
         ],
         ordered=True,
     )
+    """Ordered categorical type for the ``display.form`` field."""
 
     @cached_property
     def display_metadata(self):
+        """Display metadata (limits, units, precision) as p4p-compliant columns.
+
+        Returns:
+            Dict of ``display.*`` column names to values, or empty dict if
+            no display metadata is available.
+        """
         metadata = self.resolve_metadata("PREC", "EGU", "LOPR", "HOPR", "DESC")
         if metadata:
             display = {
@@ -203,6 +305,12 @@ class ArchiveChunk:
 
     @cached_property
     def control_metadata(self):
+        """Control metadata (drive limits) as p4p-compliant columns.
+
+        Returns:
+            Dict of ``control.*`` column names to values, or empty dict if
+            no control metadata is available.
+        """
         metadata = self.resolve_metadata("DRVL", "DRVH")
         if metadata:
             control = {
@@ -215,6 +323,12 @@ class ArchiveChunk:
 
     @cached_property
     def alarm_metadata(self):
+        """Value alarm metadata (thresholds, severities) as p4p-compliant columns.
+
+        Returns:
+            Dict of ``valueAlarm.*`` column names to values, or empty dict if
+            no alarm metadata is available.
+        """
         metadata = self.resolve_metadata("LOLO", "LOW", "HIGH", "HIHI")
 
         if metadata:
@@ -237,6 +351,7 @@ class ArchiveChunk:
 
     @cached_property
     def normative_type_metadata(self):
+        """Combined display, control, and alarm metadata as p4p-compliant columns."""
         metadata = {}
         metadata.update(**self.display_metadata)
         metadata.update(**self.control_metadata)
@@ -245,6 +360,13 @@ class ArchiveChunk:
 
     @cached_property
     def lost_connections(self):
+        """Connection loss/regain timestamps extracted from dynamic metadata.
+
+        Returns:
+            DataFrame with ``lost_connection.from``, ``lost_connection.to``,
+            and/or ``lost_connection.startup`` columns, or None if no
+            connection events are present.
+        """
         title = "lost_connection"
         series: list[pd.Series] = []
         if "cnxlostepsecs" in self.dynamic_metadata:
@@ -278,6 +400,7 @@ class ArchiveChunk:
         return None
 
     def apply_normative_metadata(self):
+        """Add normative type metadata columns to ``self.data`` in-place."""
         for c, v in self.normative_type_metadata.items():
             self.data[c] = v
         if "display.form" in self.data.columns:
@@ -286,6 +409,7 @@ class ArchiveChunk:
             )
 
     def apply_lost_connections(self):
+        """Add connection loss/regain columns to ``self.data`` in-place."""
         if self.lost_connections is None:
             return
         for c in self.lost_connections.columns:
@@ -295,6 +419,20 @@ class ArchiveChunk:
 def _decode_raw_response(
     content: bytes, include_metadata=False, include_lost_connections=False
 ) -> list[ArchiveChunk]:
+    """Decode the raw bytes from an Archiver Appliance retrieval response.
+
+    The response contains one or more year-partitioned chunks, each starting
+    with a ``PayloadInfo`` header followed by event records, separated by
+    double newlines.
+
+    Args:
+        content: Raw bytes from the archiver's ``getData.raw`` endpoint.
+        include_metadata: If True, apply normative type metadata to each chunk.
+        include_lost_connections: If True, apply connection loss columns.
+
+    Returns:
+        List of decoded ``ArchiveChunk`` objects.
+    """
     batches: list[ArchiveChunk] = []
     for chunk in content.split(b"\n\n"):
         records = [_unescape_protobuf(line) for line in chunk.strip().split(b"\n")]
@@ -324,11 +462,22 @@ def _fetch_and_decode(
     include_lost_connection=False,
     host: str | None = None,
 ):
+    """Fetch raw data from the archiver and decode it into ArchiveChunks.
+
+    Args:
+        pv: PV name to retrieve.
+        start: Start time (ISO string or Timestamp).
+        stop: End time (ISO string or Timestamp).
+        include_metadata: If True, apply normative type metadata.
+        include_lost_connection: If True, apply connection loss columns.
+        host: Archiver hostname override. If None, auto-discovered from PV.
+
+    Returns:
+        List of decoded ``ArchiveChunk`` objects.
+    """
     begin = env.timestamp(start).isoformat()
     end = env.timestamp(stop).isoformat()
     archiver = archive_env.get_archiver(host or pv)
-
-    # metadata = "true" if include_lost_connection or include_metadata else "false"
 
     raw_data = archiver.get_data_raw(
         pv, begin, end, fetchLatestMetadata="true", stream="true"
@@ -346,7 +495,27 @@ def get_archived_data(
     include_lost_connection=False,
     host: str | None = None,
 ):
-    """Retrieve p4p compliant data from the archiver."""
+    """Retrieve archived data from an EPICS Archiver Appliance as a DataFrame.
+
+    Fetches protobuf-encoded data for the given PV and time range, decodes it,
+    and returns a pandas DataFrame with p4p-compliant column names indexed by
+    ``timeStamp.value``.
+
+    Args:
+        pv: PV name to retrieve.
+        start: Start time as ISO 8601 string or pandas Timestamp.
+        stop: End time as ISO 8601 string or pandas Timestamp.
+        include_metadata: If True, add display, control, and alarm columns
+            derived from EPICS metadata fields (PREC, EGU, LOPR, etc.).
+        include_lost_connection: If True, add columns for connection
+            loss/regain timestamps and IOC startup events.
+        host: Archiver hostname. If None, the archiver is auto-discovered
+            by querying hosts in the ``ARCHIVER_HOSTS`` environment variable.
+
+    Returns:
+        A pandas DataFrame with value, alarm, and timestamp columns.
+        Returns an empty DataFrame if no data is available.
+    """
     batches = _fetch_and_decode(
         pv, start, stop, include_metadata, include_lost_connection, host
     )

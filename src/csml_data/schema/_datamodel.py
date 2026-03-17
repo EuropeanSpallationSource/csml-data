@@ -13,16 +13,16 @@ from typing import (
 from csml_data.schema import _utils
 
 
-class Wrapper:
-    """Base Wrapper class.
+class DataWrapper:
+    """Base wrapper class for data.
 
     :param __data: The data to be wrapped.
     :type __data: Any
 
     Example:
-    >>> Wrapper(0.78)
-    Wrapper(0.78)
-    >>> assert Wrapper('a').get_data() == 'a'
+    >>> DataWrapper(0.78)
+    DataWrapper(0.78)
+    >>> assert DataWrapper('a').unwrap() == 'a'
     """
 
     __slots__ = ("__data",)
@@ -30,7 +30,7 @@ class Wrapper:
     def __init__(self, __data):
         self.__data = __data
 
-    def get_data(self):
+    def unwrap(self):
         """Get the wrapped data"""
         return self.__data
 
@@ -38,32 +38,32 @@ class Wrapper:
         return bool(self.__data)
 
     def __repr__(self):
-        return f"{self.__class__.__name__}({self.get_data()})"
+        return f"{self.__class__.__name__}({self.unwrap()})"
 
     def __eq__(self, other):
-        return type(other) is type(self) and other.get_data() == self.get_data()
+        return type(other) is type(self) and other.unwrap() == self.unwrap()
 
     def __hash__(self):
-        return hash(self.get_data())
+        return hash(self.unwrap())
 
 
-WrapperT = TypeVar("WrapperT", bound=Wrapper)
+DataWrapperT = TypeVar("DataWrapperT", bound=DataWrapper)
 
 
-class Item(Wrapper):
+class ScalarBase(DataWrapper):
     """Base class for individual data."""  # pylint: disable=too-few-public-methods
 
 
-ItemT = TypeVar("ItemT", bound=Item)
+ScalarBaseT = TypeVar("ScalarBaseT", bound=ScalarBase)
 
 
-class Scalar(Item):  # pylint: disable=too-few-public-methods
+class Scalar(ScalarBase):  # pylint: disable=too-few-public-methods
     """Base class for basic scalar data."""
 
     __slots__ = ()
 
 
-class Array(Wrapper, Sequence[ItemT], Generic[ItemT]):
+class Array(DataWrapper, Sequence[ScalarBaseT], Generic[ScalarBaseT]):
     """Data wrapper for Sequences of items.
 
     Example:
@@ -78,17 +78,17 @@ class Array(Wrapper, Sequence[ItemT], Generic[ItemT]):
     __slots__ = ()
 
     def __getitem__(self, key):
-        return self.get_data().__getitem__(key)
+        return self.unwrap().__getitem__(key)
 
     def __len__(self) -> int:
-        return self.get_data().__len__()
+        return self.unwrap().__len__()
 
 
-class Variant(Wrapper):
+class Variant(DataWrapper):
     """Wrapper class for unions types."""
 
     __slots__ = ()
-    _type_var: ClassVar[TypeVar] = WrapperT
+    _type_var: ClassVar[TypeVar] = DataWrapperT
     _type_var_tags: ClassVar[Optional[tuple[str, ...]]] = None
 
     @classmethod
@@ -134,7 +134,7 @@ class _StructField:
 
     def __get__(self, obj, objtype=None):
         try:
-            result = obj.get_data()[self.name]
+            result = obj.unwrap()[self.name]
             return result
         except KeyError as err:
             if self.is_optional():
@@ -165,7 +165,7 @@ class _StructMetaclass(type):
         return obj
 
 
-class Struct(Item, metaclass=_StructMetaclass):  # pylint: disable=too-few-public-methods
+class Struct(ScalarBase, metaclass=_StructMetaclass):  # pylint: disable=too-few-public-methods
     """Base wrapper for structured data.
 
     Example:
