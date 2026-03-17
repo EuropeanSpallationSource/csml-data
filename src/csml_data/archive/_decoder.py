@@ -195,7 +195,8 @@ class ArchiveChunk:
         self = cls(data, fieldvalues, payloadinfo, name, scalar_type)
         if isinstance(self.value_type, pd.CategoricalDtype):
             self.data["value"] = pd.Categorical.from_codes(
-                self.data["value"], dtype=self.value_type
+                self.data["value"],  # type: ignore[arg-type]
+                dtype=self.value_type,
             )
 
         return self

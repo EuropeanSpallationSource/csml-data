@@ -43,7 +43,7 @@ def timestamp(arg: None | str | int | _pd.Timestamp = None) -> _pd.Timestamp:
 def seconds_to_timestamp(seconds: _pd.Series):
     result = (
         seconds.astype(int)
-        .astype(_pd.DatetimeTZDtype("s", tz="utc"))
+        .astype(_pd.DatetimeTZDtype("s", tz="utc"))  # type: ignore[arg-type]
         .astype(TIMEZONE_DATATYPE)
     )
     return result
