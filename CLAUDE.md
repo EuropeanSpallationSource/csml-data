@@ -119,11 +119,11 @@ Unit tests (`tests/`) cover:
 - `test_data_type.py` — singleton caching, schema discovery, dynamic type creation
 - `test_p4p2arrow.py` — bidirectional p4p ↔ Arrow conversion
 - `test_utils.py` — type introspection utilities
+- `test_p4p2pandas.py` — `p4p2dataframe()` / `dataframe2p4p()` round-trips, flattening helpers, enum/timestamp handling
+- `test_timeaverage.py` — `aggregate()` time-weighted mean/std, output columns, multi-period behaviour
 
 Not yet covered by unit tests:
-- `convert/p4p2pandas.py` — the main user-facing `p4p2dataframe()` / `dataframe2p4p()` functions
-- `convert/timeaverage.py` — the `aggregate()` function
-- `archive/` — the `get_archived_data()` function and `ArchiveChunk` class
+- `archive/` — the `get_archived_data()` function and `ArchiveChunk` class (requires network access to Archiver Appliance)
 
 ### Dependency Setup
 
