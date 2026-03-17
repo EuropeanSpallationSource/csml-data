@@ -9,7 +9,7 @@ from csml_data.archive import EPICSEvent_pb2
 from csml_data.archive._archiver import fix_json_incomplete_loads
 from csml_data.utils import environment as env
 
-_MESSAGE_TYPES = [
+_PAYLOAD_TYPE_NAMES = [
     "ScalarString",
     "ScalarShort",
     "ScalarFloat",
@@ -38,23 +38,23 @@ _UNESCAPE_MAP = (
 )
 
 
-def _unescape(b: bytes) -> bytes:
+def _unescape_protobuf(b: bytes) -> bytes:
     for old, new in _UNESCAPE_MAP:
         b = b.replace(old, new)
     return bytes(b)
 
 
-def _to_record_batch(payloads, descriptor):
+def _decode_protobuf(payloads, descriptor):
     pool = HandlerPool([descriptor.file])
     handler = pool.get_for_message(descriptor)
     record_batch = handler.list_to_record_batch(payloads)
     return record_batch
 
 
-MetadataType = dict[str, str | float | int | bool]
+MetadataValue = dict[str, str | float | int | bool]
 
 
-class Batch:
+class ArchiveChunk:
     def __init__(
         self,
         data: pd.DataFrame,
@@ -82,7 +82,7 @@ class Batch:
             )
 
     @classmethod
-    def timestamp(cls, year, seconds, nanos):
+    def build_timestamp_index(cls, year, seconds, nanos):
         result = (
             pd.Timestamp(str(year), tz="UTC")
             + pd.to_timedelta(seconds, unit="s")
@@ -92,7 +92,7 @@ class Batch:
         return result
 
     @classmethod
-    def from_batch(cls, batch: pa.RecordBatch, payloadinfo: pa.StructArray, name: str):
+    def from_record_batch(cls, batch: pa.RecordBatch, payloadinfo: pa.StructArray, name: str):
         data = batch.to_pandas()
 
         data.drop(["fieldactualchange", "repeatcount"], axis=1, inplace=True)
@@ -107,7 +107,7 @@ class Batch:
         data["alarm.message"] = ""
         data["timeStamp.userTag"] = np.int32(0)
 
-        timestamp = cls.timestamp(
+        timestamp = cls.build_timestamp_index(
             payloadinfo["year"],
             data.pop("secondsintoyear"),
             data.pop("nano"),
@@ -130,7 +130,7 @@ class Batch:
 
         return self
 
-    def _metadata(self, key):
+    def _resolve_metadata_key(self, key):
         if key in self.static_metadata:
             return self.static_metadata[key]
         if key in self.dynamic_metadata:
@@ -141,8 +141,8 @@ class Batch:
             return result
         return None
 
-    def get_metadata(self, *args):
-        result = ((k, self._metadata(k)) for k in args)
+    def resolve_metadata(self, *args):
+        result = ((k, self._resolve_metadata_key(k)) for k in args)
         return {
             k: v
             for k, v in result
@@ -150,7 +150,7 @@ class Batch:
         }
 
     @cached_property
-    def static_metadata(self) -> dict[str, MetadataType]:
+    def static_metadata(self) -> dict[str, MetadataValue]:
         return {k: fix_json_incomplete_loads(v) for k, v in self.payloadinfo["headers"]}
 
     @cached_property
@@ -187,7 +187,7 @@ class Batch:
 
     @cached_property
     def display_metadata(self):
-        metadata = self.get_metadata("PREC", "EGU", "LOPR", "HOPR", "DESC")
+        metadata = self.resolve_metadata("PREC", "EGU", "LOPR", "HOPR", "DESC")
         if metadata:
             display = {
                 "display.limitLow": self.scalar_type(metadata.get("LOPR", 0)),
@@ -202,7 +202,7 @@ class Batch:
 
     @cached_property
     def control_metadata(self):
-        metadata = self.get_metadata("DRVL", "DRVH")
+        metadata = self.resolve_metadata("DRVL", "DRVH")
         if metadata:
             control = {
                 "control.limitLow": self.scalar_type(metadata.get("DRVL", 0)),
@@ -214,7 +214,7 @@ class Batch:
 
     @cached_property
     def alarm_metadata(self):
-        metadata = self.get_metadata("LOLO", "LOW", "HIGH", "HIHI")
+        metadata = self.resolve_metadata("LOLO", "LOW", "HIGH", "HIHI")
 
         if metadata:
             value_alarm = {
@@ -235,7 +235,7 @@ class Batch:
         return {}
 
     @cached_property
-    def p4p_compliant_metadata(self):
+    def normative_type_metadata(self):
         metadata = {}
         metadata.update(**self.display_metadata)
         metadata.update(**self.control_metadata)
@@ -276,46 +276,46 @@ class Batch:
             return series[0].to_frame()
         return None
 
-    def add_metadata(self):
-        for c, v in self.p4p_compliant_metadata.items():
+    def apply_normative_metadata(self):
+        for c, v in self.normative_type_metadata.items():
             self.data[c] = v
         if "display.form" in self.data.columns:
             self.data["display.form"] = pd.Categorical(
                 self.data["display.form"], dtype=self.DISPLAY_FORM_TYPE
             )
 
-    def add_lost_connections(self):
+    def apply_lost_connections(self):
         if self.lost_connections is None:
             return
         for c in self.lost_connections.columns:
             self.data[c] = self.lost_connections[c]
 
 
-def _decode(
+def _decode_raw_response(
     content: bytes, include_metadata=False, include_lost_connections=False
-) -> list[Batch]:
-    batches: list[Batch] = []
+) -> list[ArchiveChunk]:
+    batches: list[ArchiveChunk] = []
     for chunk in content.split(b"\n\n"):
-        records = [_unescape(line) for line in chunk.strip().split(b"\n")]
+        records = [_unescape_protobuf(line) for line in chunk.strip().split(b"\n")]
         payloadinfo_record = records.pop(0)
         if records:
-            payloadinfo = _to_record_batch(
+            payloadinfo = _decode_protobuf(
                 [payloadinfo_record], EPICSEvent_pb2.PayloadInfo.DESCRIPTOR
             ).to_struct_array()[0]
             descriptor = getattr(
-                EPICSEvent_pb2, _MESSAGE_TYPES[payloadinfo["type"]]
+                EPICSEvent_pb2, _PAYLOAD_TYPE_NAMES[payloadinfo["type"]]
             ).DESCRIPTOR
-            decoded = _to_record_batch(records, descriptor)
-            batch = Batch.from_batch(decoded, payloadinfo, descriptor.name)
+            decoded = _decode_protobuf(records, descriptor)
+            batch = ArchiveChunk.from_record_batch(decoded, payloadinfo, descriptor.name)
             if include_metadata:
-                batch.add_metadata()
+                batch.apply_normative_metadata()
             if include_lost_connections:
-                batch.add_lost_connections()
+                batch.apply_lost_connections()
             batches.append(batch)
     return batches
 
 
-def _get_batches(
+def _fetch_and_decode(
     pv: str,
     start: str | pd.Timestamp,
     stop: str | pd.Timestamp | None,
@@ -332,12 +332,12 @@ def _get_batches(
     raw_data = archiver.get_data_raw(
         pv, begin, end, fetchLatestMetadata="true", stream="true"
     )
-    batches = _decode(raw_data, include_metadata, include_lost_connection)
+    batches = _decode_raw_response(raw_data, include_metadata, include_lost_connection)
 
     return batches
 
 
-def get_data(
+def get_archived_data(
     pv: str,
     start: str | pd.Timestamp,
     stop: str | pd.Timestamp | None,
@@ -346,7 +346,7 @@ def get_data(
     host: str | None = None,
 ):
     """Retrieve p4p compliant data from the archiver."""
-    batches = _get_batches(
+    batches = _fetch_and_decode(
         pv, start, stop, include_metadata, include_lost_connection, host
     )
 
