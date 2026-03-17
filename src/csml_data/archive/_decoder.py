@@ -6,8 +6,9 @@ import pyarrow as pa  # type: ignore
 from ptars import HandlerPool
 
 from csml_data.archive import EPICSEvent_pb2
-from csml_data.archive._archiver import fix_json_incomplete_loads
-from csml_data.utils import environment as env
+from csml_data.archive._client import fix_json_incomplete_loads
+from csml_data import _environment as env
+from csml_data.archive import _environment as archive_env
 
 _PAYLOAD_TYPE_NAMES = [
     "ScalarString",
@@ -325,7 +326,7 @@ def _fetch_and_decode(
 ):
     begin = env.timestamp(start).isoformat()
     end = env.timestamp(stop).isoformat()
-    archiver = env.get_archiver(host or pv)
+    archiver = archive_env.get_archiver(host or pv)
 
     # metadata = "true" if include_lost_connection or include_metadata else "false"
 

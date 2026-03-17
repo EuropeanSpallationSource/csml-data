@@ -4,8 +4,8 @@ from typing import Any, Literal, TypeAlias, TypeGuard, TypeVar, get_args
 
 import p4p  # type: ignore
 
-from csml_data._datamodel import Array, Scalar, Struct, Variant
-from csml_data.data_type import (
+from csml_data.schema._datamodel import Array, Scalar, Struct, Variant
+from csml_data.schema.data_type import (
     ArrayField,
     ArrayType,
     DataType,
@@ -16,7 +16,7 @@ from csml_data.data_type import (
     VariantType,
     find_schema,
 )
-from csml_data.schema import (
+from csml_data.schema.normative_types import (
     NTURI,
     Alarm,
     AlarmLimit,

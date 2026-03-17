@@ -3,10 +3,10 @@ import unittest as ut
 import p4p  # type:ignore
 import p4p.nt  # type:ignore
 
-from csml_data import _arrow_types, _p4p_types, p4p2arrow
-from csml_data import _datamodel as dm
-from csml_data.data_type import DataType, type_struct
-from csml_data.schema import (
+from csml_data.convert import _arrow_types, _p4p_types, p4p2arrow
+from csml_data.schema import _datamodel as dm
+from csml_data.schema.data_type import DataType, type_struct
+from csml_data.schema.normative_types import (
     NTURI,
     Double,
     Int,

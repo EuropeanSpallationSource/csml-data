@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `csml_data` is a Python library that bridges EPICS control system data (via p4p) and Python data analysis tools (PyArrow, pandas). It defines a type system based on Python generics that models EPICS Normative Types, and provides bidirectional conversion between p4p, PyArrow, and pandas formats.
 
-The public API is three functions exported from `__init__.py`: `p4p2dataframe()`, `dataframe2p4p()`, and `aggregate()`.
+The public API is four functions exported from `__init__.py`: `p4p2dataframe()`, `dataframe2p4p()`, `aggregate()`, and `get_archived_data()`.
 
 ## Build & Development Commands
 
@@ -27,9 +27,9 @@ python -m unittest tests/test_schema.py
 python -m unittest tests.test_schema.TestClassName.test_method
 
 # Run doctests for any module (all modules support this)
-python src/csml_data/_utils.py
-python src/csml_data/data_type.py
-python src/csml_data/schema.py
+python src/csml_data/schema/_utils.py
+python src/csml_data/schema/data_type.py
+python src/csml_data/schema/normative_types.py
 
 # Lint
 ruff check
@@ -51,21 +51,50 @@ CI/CD is configured in `.gitlab-ci.yml` with lint, test, and docs stages.
 
 ## Architecture
 
+### Package Layout
+
+The codebase is organized into three subpackages matching the architectural layers:
+
+```
+src/csml_data/
+├── __init__.py              # Public API: p4p2dataframe, dataframe2p4p, aggregate, get_archived_data
+├── _environment.py          # Timezone configuration (TIMEZONE, TIMEZONE_DATATYPE)
+├── py.typed
+├── schema/                  # Layer 1: Type system
+│   ├── _datamodel.py        # Base classes (Wrapper, Scalar, Array, Struct, Variant)
+│   ├── _utils.py            # Type introspection helpers
+│   ├── data_type.py         # DataType introspection & singleton cache
+│   └── normative_types.py   # EPICS Normative Types (NTScalar, NTNDArray, etc.)
+├── convert/                 # Layer 2: Format conversion
+│   ├── _p4p_types.py        # Schema ↔ p4p type codes
+│   ├── _arrow_types.py      # Schema ↔ PyArrow types
+│   ├── p4p2arrow.py         # ConvertorBase subclasses
+│   ├── p4p2pandas.py        # p4p2dataframe / dataframe2p4p
+│   └── timeaverage.py       # aggregate()
+└── archive/                 # Layer 3: Archiver Appliance retrieval
+    ├── _environment.py      # Archiver host discovery & connection management
+    ├── _client.py           # ArchiveReader HTTP client
+    ├── _decoder.py          # Protobuf decode & ArchiveChunk class
+    ├── EPICSEvent_pb2.py    # Generated protobuf code
+    └── EPICSEvent.proto     # Proto source
+```
+
 ### Type System Layers
 
 The core design is a three-layer type system that enables automatic conversion between formats:
 
-1. **Schema layer** (`_datamodel.py`, `schema.py`) — Python classes using generics and type hints to define data structures. Base classes: `Scalar`, `Array[ItemT]`, `Struct` (metaclass-driven field descriptors), `Variant` (union types). `schema.py` defines EPICS Normative Types (e.g., `NTScalar[ScalarT]`, `NTNDArray[ScalarArrayT]`) as `Struct` subclasses with metadata fields (Alarm, Time, Display, Control).
+1. **Schema layer** (`schema/`) — Python classes using generics and type hints to define data structures. Base classes: `Scalar`, `Array[ItemT]`, `Struct` (metaclass-driven field descriptors), `Variant` (union types). `normative_types.py` defines EPICS Normative Types (e.g., `NTScalar[ScalarT]`, `NTNDArray[ScalarArrayT]`) as `Struct` subclasses with metadata fields (Alarm, Time, Display, Control).
 
-2. **DataType layer** (`data_type.py`) — Introspection system that wraps schemas into `DataType` objects (`ScalarType`, `ArrayType`, `StructType`, `VariantType`). Each has `Fields` for structural comparison, subtype checking (`>=`), and schema discovery (`find_schema`). `DataType` uses a singleton cache (`_members`). Factory functions `type_variant()` and `type_struct()` create new types dynamically.
+2. **DataType layer** (`schema/data_type.py`) — Introspection system that wraps schemas into `DataType` objects (`ScalarType`, `ArrayType`, `StructType`, `VariantType`). Each has `Fields` for structural comparison, subtype checking (`>=`), and schema discovery (`find_schema`). `DataType` uses a singleton cache (`_members`). Factory functions `type_variant()` and `type_struct()` create new types dynamically.
 
-3. **Conversion layer** (`_p4p_types.py`, `_arrow_types.py`, `p4p2arrow.py`) — Bidirectional mappings: schema types to/from p4p type codes (e.g., `Double` ↔ `"d"`) and PyArrow types (e.g., `Double` ↔ `pa.float64()`). `p4p2arrow.py` provides `ConvertorBase` subclasses (`ScalarConvertor`, `ArrayConvertor`, `StructConvertor`, `VariantConvertor`) accessed through the `convertor` factory singleton.
+3. **Conversion layer** (`convert/`) — Bidirectional mappings: schema types to/from p4p type codes (e.g., `Double` ↔ `"d"`) and PyArrow types (e.g., `Double` ↔ `pa.float64()`). `p4p2arrow.py` provides `ConvertorBase` subclasses (`ScalarConvertor`, `ArrayConvertor`, `StructConvertor`, `VariantConvertor`) accessed through the `convertor` factory singleton.
 
 ### Data Flow
 
-- **p4p → pandas**: `p4p2dataframe()` in `p4p2pandas.py` — identifies p4p type → converts to arrow struct array → flattens nested structs to dot-separated column names → converts Time fields to DatetimeTZ and Enum fields to pandas Categorical → sets timestamp index
+- **p4p → pandas**: `p4p2dataframe()` in `convert/p4p2pandas.py` — identifies p4p type → converts to arrow struct array → flattens nested structs to dot-separated column names → converts Time fields to DatetimeTZ and Enum fields to pandas Categorical → sets timestamp index
 - **pandas → p4p**: `dataframe2p4p()` reverses the process — restores categoricals/timestamps → unflattens column names → converts back through arrow to p4p Values
-- **Time resampling**: `aggregate()` in `timeaverage.py` — computes time-weighted mean/std over periods, producing NTAggregate-compatible DataFrames
+- **Time resampling**: `aggregate()` in `convert/timeaverage.py` — computes time-weighted mean/std over periods, producing NTAggregate-compatible DataFrames
+- **Archiver → pandas**: `get_archived_data()` in `archive/_decoder.py` — fetches raw protobuf data from EPICS Archiver Appliance → decodes into `ArchiveChunk` objects → maps EPICS metadata to normative type columns → returns pandas DataFrame
 
 ### Key Conventions
 
@@ -76,8 +105,12 @@ The core design is a three-layer type system that enables automatic conversion b
 
 **Schema matching and type introspection:**
 - Schema matching uses structural subtyping: `Fields.__ge__` checks if one set of fields accepts another
-- `_utils.py` provides type introspection helpers (get_type_hints with TypeVar substitution, parameter extraction from generic classes)
+- `schema/_utils.py` provides type introspection helpers (get_type_hints with TypeVar substitution, parameter extraction from generic classes)
 - `py.typed` PEP 561 marker is included for downstream type checking support
+
+**Environment configuration:**
+- `_environment.py` (root): timezone settings from `TIMEZONE` env var (defaults to UTC)
+- `archive/_environment.py`: archiver host discovery from `ARCHIVER_HOSTS` env var (JSON list)
 
 ### Test Coverage
 
@@ -88,8 +121,9 @@ Unit tests (`tests/`) cover:
 - `test_utils.py` — type introspection utilities
 
 Not yet covered by unit tests:
-- `p4p2pandas.py` — the main user-facing `p4p2dataframe()` / `dataframe2p4p()` functions
-- `timeaverage.py` — the `aggregate()` function
+- `convert/p4p2pandas.py` — the main user-facing `p4p2dataframe()` / `dataframe2p4p()` functions
+- `convert/timeaverage.py` — the `aggregate()` function
+- `archive/` — the `get_archived_data()` function and `ArchiveChunk` class
 
 ### Dependency Setup
 
@@ -97,7 +131,7 @@ Runtime dependencies are pinned in `requirements.txt` (e.g., `p4p==4.2.1`, `pyar
 
 ### Docstring Style
 
-Google style docstrings. All modules include `doctest.testmod()` at the bottom — run any module directly (e.g., `python src/csml_data/<module>.py`) to execute its doctests.
+Google style docstrings. All modules include `doctest.testmod()` at the bottom — run any module directly (e.g., `python src/csml_data/schema/<module>.py`) to execute its doctests.
 
 ## Notes
 

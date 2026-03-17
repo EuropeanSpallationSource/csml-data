@@ -4,11 +4,11 @@ import unittest as ut
 
 from p4p import nt  # type: ignore
 
-from csml_data import _p4p_types
-from csml_data._datamodel import Array, Scalar, Struct, Variant
-from csml_data._utils import get_subclasses
-from csml_data.data_type import get_wrapper, type_struct
-from csml_data.schema import (
+from csml_data.convert import _p4p_types
+from csml_data.schema._datamodel import Array, Scalar, Struct, Variant
+from csml_data.schema._utils import get_subclasses
+from csml_data.schema.data_type import get_wrapper, type_struct
+from csml_data.schema.normative_types import (
     NTURI,
     Int,
     # NTAggregate,

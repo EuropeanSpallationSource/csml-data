@@ -3,8 +3,8 @@
 
 from typing import Generic, Optional, TypeVar
 
-from csml_data._datamodel import Array, Scalar, Struct, Variant
-from csml_data.data_type import type_variant
+from csml_data.schema._datamodel import Array, Scalar, Struct, Variant
+from csml_data.schema.data_type import type_variant
 
 # TODO: subclass scalar to numerical and str
 

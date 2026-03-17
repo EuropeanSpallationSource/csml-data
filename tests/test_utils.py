@@ -1,7 +1,7 @@
 import typing as tp
 import unittest as ut
 
-from csml_data._utils import (
+from csml_data.schema._utils import (
     as_required,
     get_data_fields,
     get_type_hints,
@@ -9,7 +9,7 @@ from csml_data._utils import (
     is_subclass,
     is_union,
 )
-from csml_data.schema import (
+from csml_data.schema.normative_types import (
     Alarm,
     AlarmLimit,
     Boolean,

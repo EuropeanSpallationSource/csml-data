@@ -10,7 +10,7 @@ from typing import (
     get_origin,
 )
 
-from csml_data import _utils
+from csml_data.schema import _utils
 
 
 class Wrapper:

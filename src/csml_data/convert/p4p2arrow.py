@@ -9,9 +9,9 @@ import p4p  # type: ignore
 import pyarrow as pa  # type: ignore
 from typing_extensions import override
 
-from csml_data import _arrow_types, _p4p_types
-from csml_data._utils import get_subclasses
-from csml_data.data_type import (
+from csml_data.convert import _arrow_types, _p4p_types
+from csml_data.schema._utils import get_subclasses
+from csml_data.schema.data_type import (
     ArrayType,
     DataType,
     ScalarType,

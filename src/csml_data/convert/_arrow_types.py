@@ -4,8 +4,8 @@ from typing import Optional
 
 import pyarrow as pa  # type: ignore
 
-from csml_data._datamodel import Array, Struct, Variant
-from csml_data.data_type import (
+from csml_data.schema._datamodel import Array, Struct, Variant
+from csml_data.schema.data_type import (
     ArrayField,
     ArrayType,
     DataType,
@@ -16,7 +16,7 @@ from csml_data.data_type import (
     VariantType,
     find_schema,
 )
-from csml_data.schema import (
+from csml_data.schema.normative_types import (
     Boolean,
     Byte,
     Double,

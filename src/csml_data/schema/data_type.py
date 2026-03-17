@@ -18,8 +18,8 @@ from typing import (
 
 from typing_extensions import override
 
-from csml_data import _utils
-from csml_data._datamodel import Array, Item, Scalar, Struct, Variant, Wrapper
+from csml_data.schema import _utils
+from csml_data.schema._datamodel import Array, Item, Scalar, Struct, Variant, Wrapper
 
 Schema = type[Wrapper] | TypeVar
 ArrayFieldSchema = type[Item] | TypeVar

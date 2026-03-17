@@ -42,13 +42,24 @@ Intended use
 3. Resample data in pandas, using time integrals. The result is a pandas DataFrame that can be converted
    to a p4p list of normative type ``NTAggregate``.
 
+4. Retrieve archived data
+
+   Use the ``archive`` subpackage to retrieve historical data from an EPICS Archiver Appliance
+   and obtain a pandas DataFrame in the same p4p-compliant format as live data. The function
+   ``get_archived_data`` in ``archive.archive_reader`` fetches, decodes protobuf data, and
+   maps EPICS metadata (display, control, alarm) to normative type columns.
+
+   Set the environment variables ``ARCHIVER_HOSTS`` (JSON list of hostnames) and optionally
+   ``TIMEZONE`` (defaults to UTC) before importing the module.
+
+   See example in ``notebooks/archived_data.ipynb``.
+
 Todo
 ----
 1. Replace wrapper classes with C-types. This step would likely replace the p4p dependency, or develop
    the p4p interface (preferred). The goal is to implement the binary protocols in Python to avoid the
    need to copy data.
 2. Develop the normative types (preferred) or create a new schema. (See TODOs in the module ``schema``).
-3. Develop interface to archiver data of the same format.
 
 Installation for users
 ----------------------
