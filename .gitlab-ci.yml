@@ -3,13 +3,14 @@ stages:
   - test
   - docs
 
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
 default:
   image: python:3.10
   cache:
     paths:
       - .cache/pip
-  variables:
-    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
 
 # ── Lint stage ──
 
