@@ -86,8 +86,10 @@ Fundamental Field Types
      - Uses ``_type_var`` constraints to enumerate alternatives.
    * - ``union`` (variant/any)
      - ``AnyScalar``, ``AnyStruct``, ``AnyValue``
-     - ``AnyValue`` covers both scalars and structs. No unconstrained
-       variant covering arrays. ``AnyScalar`` maps to p4p's ``"v"`` code.
+     - ``AnyScalar`` maps to p4p's ``"v"`` code (any scalar).
+       ``AnyValue`` covers both scalars and structs. Named unions
+       (``"U"``) cover typed alternatives. See
+       :ref:`variant-union-precision`.
    * - ``structureArray``
      - ``Array[StructT]``
      - e.g. ``Array[Dimension]``, ``Array[NTAttribute]``.
@@ -178,8 +180,8 @@ Covered Types
    * - ``NTAttribute``
      - :class:`~csml_data.schema.normative_types.NTAttribute`
      - ``value`` is a variant union over all scalar types (matching p4p's
-       ``"v"`` type code). The spec allows any pvData type; csml_data
-       restricts to scalars. Includes ``sourceType`` and ``source`` as
+       ``"v"`` type code). The spec allows any pvData type, but p4p only
+       carries scalars in practice. Includes ``sourceType`` and ``source`` as
        required -- **follows p4p/pvxs** which only expose ``NTAttribute``
        in the ``NTNDArrayAttribute`` form. Neither p4p nor pvxs provides
        a standalone ``NTAttribute`` class.
@@ -269,6 +271,8 @@ normativeTypesCPP reference implementation:
 - **``alarm``/``timeStamp`` always present** -- p4p and pvxs always include
   these fields in their NT builders rather than making them optional.
   csml_data models them as ``Optional`` to allow structural subtyping.
+
+.. _variant-union-precision:
 
 Variant union precision
 ~~~~~~~~~~~~~~~~~~~~~~~
