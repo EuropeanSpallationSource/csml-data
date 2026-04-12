@@ -246,7 +246,6 @@ class StructConverter(ConverterBase[StructType]):
 
     @override
     def arrow_to_p4p(self, __value: pa.StructScalar, /) -> p4p.Value:
-
         assert isinstance(__value, pa.StructScalar)
         cods = self._converter
         __value = {k: cods[k].arrow_to_p4p(v) for k, v in __value.items()}
@@ -254,8 +253,46 @@ class StructConverter(ConverterBase[StructType]):
             [(k, t) for k, t in self.p4p_data_type.items() if k in __value],
             id=self.p4p_data_type.getID(),
         )
-        # __type = self.p4p_data_type
         result = p4p.Value(__type, __value)
+        return result
+
+    def arrow_list_to_p4p(self, __value: pa.StructArray, /) -> list[p4p.Value]:
+        """Convert a StructArray to a list of p4p.Values (column-oriented).
+
+        Extracts each field column once, then assembles p4p Values row-by-row
+        from pre-extracted column data — avoids repeated per-scalar
+        ``.items()`` calls.
+        """
+        n = len(__value)
+        if n == 0:
+            return []
+        cods = self._converter
+        # Determine which fields are present in the Arrow array
+        present_set = {__value.type.field(i).name
+                       for i in range(__value.type.num_fields)}
+        present = [k for k in cods if k in present_set]
+        # Extract columns once
+        col_data: dict[str, list] = {}
+        for name in present:
+            conv = cods[name]
+            child = __value.field(name)
+            if isinstance(conv, StructConverter):
+                col_data[name] = conv.arrow_list_to_p4p(child)
+            elif isinstance(conv, ArrayConverter):
+                col_data[name] = [conv.arrow_to_p4p(child[i]) for i in range(n)]
+            else:
+                # Scalar: extract as python list
+                col_data[name] = child.to_pylist()
+        # Build p4p type for present fields
+        p4p_type = p4p.Type(
+            [(k, t) for k, t in self.p4p_data_type.items() if k in present_set],
+            id=self.p4p_data_type.getID(),
+        )
+        # Assemble row-by-row from pre-extracted columns
+        result = []
+        for i in range(n):
+            row = {k: col_data[k][i] for k in present if col_data[k][i] is not None}
+            result.append(p4p.Value(p4p_type, row))
         return result
 
     def _arrow_fields(self, names) -> list[pa.Field]:

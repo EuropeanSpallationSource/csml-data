@@ -15,6 +15,8 @@ Copy-reduction notes:
   ``nanoseconds`` into a single ``int64`` nanoseconds-since-epoch value
   before converting to ``DatetimeTZDtype``, eliminating intermediate
   datetime and timedelta Series.
+* **Struct flattening/unflattening** operates on Arrow arrays (column-wise)
+  rather than per-row dicts.
 """
 
 import numpy as _np
@@ -30,6 +32,24 @@ from csml_data.schema.normative_types import Enum, Time
 SEPARATOR = "."
 TIMESTAMP = "timeStamp"
 INDEX = TIMESTAMP + SEPARATOR + "value"
+
+# Cached dtype dicts — these are constants derived from fixed schemas.
+_TIME_DTYPES = None
+_ENUM_DTYPES = None
+
+
+def _time_dtypes():
+    global _TIME_DTYPES  # noqa: PLW0603
+    if _TIME_DTYPES is None:
+        _TIME_DTYPES = _pandas_dtype(DataType(Time))
+    return _TIME_DTYPES
+
+
+def _enum_dtypes():
+    global _ENUM_DTYPES  # noqa: PLW0603
+    if _ENUM_DTYPES is None:
+        _ENUM_DTYPES = _pandas_dtype(DataType(Enum))
+    return _ENUM_DTYPES
 
 
 def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
@@ -50,9 +70,9 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     struct_convertor = p4p2arrow.converter[data_type]
     assert isinstance(struct_convertor, p4p2arrow.StructConverter)
     arrow_array = struct_convertor.p4p_list_to_arrow(__value)
-    flat_value = [_flat_value(a) for a in arrow_array]
-    flat_type = _flat_type(arrow_array.type)
-    flat_arrow_array = _pa.array(flat_value, flat_type)
+    # Flatten nested structs to dot-separated columns at the Arrow level,
+    # avoiding per-row dict creation.
+    flat_arrow_array = _flatten_struct_array(arrow_array)
     table = _pa.Table.from_struct_array(flat_arrow_array)
     df = table.to_pandas()
     _to_timestamp(df)
@@ -74,19 +94,15 @@ def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
     dataframe = _reset_index(__df)
     _from_categorical(dataframe)
     _from_timestamp(dataframe)
-    # dataframe.fillna(0, inplace=True)
     table = _pa.Table.from_pandas(dataframe)
-    struct_array = table.to_struct_array()
-    arrow_type = _unflat_type(struct_array.type)
-    data_type = _arrow_types.from_arrow_type(arrow_type)
+    struct_array = table.to_struct_array().combine_chunks()
+    # Unflatten dot-separated columns into nested StructArrays at the Arrow
+    # level, then convert the whole array to p4p Values column-wise.
+    unflat_array = _unflatten_struct_array(struct_array)
+    data_type = _arrow_types.from_arrow_type(unflat_array.type)
     convertor = p4p2arrow.converter[data_type]
-    result = []
-    for struct_scalar in struct_array:
-        unflat_value = _unflat_value(struct_scalar)
-        arrow_value = _pa.scalar(unflat_value, arrow_type)
-        p4p_value = convertor.arrow_to_p4p(arrow_value)
-        result.append(p4p_value)
-    return result
+    assert isinstance(convertor, p4p2arrow.StructConverter)
+    return convertor.arrow_list_to_p4p(unflat_array)
 
 
 def _reset_index(__df: _pd.DataFrame, /):
@@ -98,7 +114,7 @@ def _reset_index(__df: _pd.DataFrame, /):
     if len(user_tag_columns) != 1:
         raise ValueError("could not find unique user tag column.")
     user_tag_column = user_tag_columns[0]
-    user_tag_position = list(df.columns).index(user_tag_column)
+    user_tag_position = df.columns.get_loc(user_tag_column)
     df.insert(user_tag_position, INDEX, index)
     return df
 
@@ -140,10 +156,10 @@ def _find_prefix(df: _pd.DataFrame, dtypes: dict[str, type]):
 
 
 def _to_timestamp(df):
-    dtypes = _pandas_dtype(DataType(Time))
+    dtypes = _time_dtypes()
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
-        position = list(df.columns).index(columns[0])
+        position = df.columns.get_loc(columns[0])
         # Combine seconds and nanoseconds into a single int64 nanoseconds-
         # since-epoch value, then convert to datetime once — avoids the
         # intermediate datetime[s,UTC] and timedelta Series.
@@ -154,29 +170,29 @@ def _to_timestamp(df):
 
 
 def _from_timestamp(df: _pd.DataFrame):
-    dtypes = _pandas_dtype(DataType(Time))
+    dtypes = _time_dtypes()
+    dtype_keys = list(dtypes.keys())
+    dtype_values = list(dtypes.values())
     columns = [c for c in df.columns if isinstance(df[c].dtype, _pd.DatetimeTZDtype)]
     for column in columns:
         prefix, _name = _split_name(column)
-        position = list(df.columns).index(column)
+        position = df.columns.get_loc(column)
         total_ns = df.pop(column).astype("int64")
         seconds = total_ns // 1_000_000_000
-        nanoseconds = (total_ns % 1_000_000_000).astype(
-            list(dtypes.values())[1]  # nanoseconds dtype (int32)
-        )
+        nanoseconds = (total_ns % 1_000_000_000).astype(dtype_values[1])
         # Insert in reverse order so position stays correct
-        c_ns = _join_name(prefix, list(dtypes.keys())[1])
-        c_sec = _join_name(prefix, list(dtypes.keys())[0])
+        c_ns = _join_name(prefix, dtype_keys[1])
+        c_sec = _join_name(prefix, dtype_keys[0])
         df.insert(position, column=c_ns, value=nanoseconds)
         df.insert(position, column=c_sec, value=seconds)
 
 
 def _to_categorical(df: _pd.DataFrame):
-    dtypes = _pandas_dtype(DataType(Enum))
+    dtypes = _enum_dtypes()
     choices: list[str]
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
-        position = list(df.columns).index(columns[0])
+        position = df.columns.get_loc(columns[0])
         index = df.pop(columns[0])
         choices = df.pop(columns[1])[0]
         dtype = _pd.CategoricalDtype(choices, ordered=True)
@@ -186,22 +202,140 @@ def _to_categorical(df: _pd.DataFrame):
 
 
 def _from_categorical(df: _pd.DataFrame):
-    dtypes = _pandas_dtype(DataType(Enum))
+    dtypes = _enum_dtypes()
     columns = [c for c in df.columns if isinstance(df[c].dtype, _pd.CategoricalDtype)]
     for column in columns:
-        position = list(df.columns).index(column)
+        position = df.columns.get_loc(column)
         value = df.pop(column)
-        values = (
-            _pd.Series(value.cat.codes),
-            _pd.Series([_np.array(value.cat.categories)] * len(value)),
-        )
-        for value, (name, dtype) in reversed(
-            tuple(zip(values, dtypes.items(), strict=True))
-        ):
-            c = _join_name(column, name)
-            v = value.astype(dtype)
-            df.insert(position, column=c, value=v)
+        categories = _np.array(value.cat.categories)
+        codes = _pd.Series(value.cat.codes)
+        # Build a single categories array repeated for all rows, rather than
+        # creating a list of N identical numpy array references.
+        choices = _pd.array([categories] * len(value), dtype=object)
+        dtype_items = list(dtypes.items())
+        # Insert in reverse order so position stays correct
+        c_choices = _join_name(column, dtype_items[1][0])
+        c_index = _join_name(column, dtype_items[0][0])
+        df.insert(position, column=c_choices, value=_pd.Series(choices).astype(dtype_items[1][1]))
+        df.insert(position, column=c_index, value=codes.astype(dtype_items[0][1]))
 
+
+# ---------------------------------------------------------------------------
+# Arrow-level struct flattening / unflattening
+# ---------------------------------------------------------------------------
+
+
+def _flatten_struct_array(struct_array: _pa.StructArray) -> _pa.StructArray:
+    """Flatten nested StructArray to a flat StructArray with dot-separated names.
+
+    Operates on Arrow arrays (column-wise) instead of per-row dicts.
+    ``pa.StructArray.flatten()`` propagates parent null bitmaps to children.
+    """
+    arrays: list[_pa.Array] = []
+    fields: list[_pa.Field] = []
+    _collect_flat_columns(struct_array, "", False, arrays, fields)
+    return _pa.StructArray.from_arrays(arrays, fields=fields)
+
+
+def _collect_flat_columns(
+    struct_array: _pa.StructArray,
+    prefix: str,
+    parent_nullable: bool,
+    arrays: list[_pa.Array],
+    fields: list[_pa.Field],
+):
+    """Recursively collect leaf arrays with dot-separated names."""
+    # flatten() propagates this struct's null bitmap to its children
+    children = struct_array.flatten()
+    for i, child in enumerate(children):
+        field = struct_array.type.field(i)
+        name = f"{prefix}.{field.name}" if prefix else field.name
+        nullable = field.nullable or parent_nullable
+        if isinstance(field.type, _pa.StructType):
+            _collect_flat_columns(child, name, nullable, arrays, fields)
+        else:
+            arrays.append(child)
+            fields.append(_pa.field(name, field.type, nullable))
+
+
+def _unflatten_struct_array(struct_array: _pa.StructArray) -> _pa.StructArray:
+    """Group dot-separated columns into nested StructArrays.
+
+    Operates on Arrow arrays (column-wise) instead of per-row dicts.
+    """
+    top_arrays: list[_pa.Array] = []
+    top_fields: list[_pa.Field] = []
+    groups: dict[str, tuple[list[str], list[_pa.Array], list[_pa.Field]]] = {}
+
+    for i in range(struct_array.type.num_fields):
+        field = struct_array.type.field(i)
+        child = struct_array.field(i)
+        parts = field.name.split(".", maxsplit=1)
+        if len(parts) == 1:
+            top_arrays.append(child)
+            top_fields.append(_pa.field(field.name, field.type, nullable=False))
+        else:
+            prefix, suffix = parts
+            if prefix not in groups:
+                groups[prefix] = ([], [], [])
+            names, arrs, flds = groups[prefix]
+            names.append(suffix)
+            arrs.append(child)
+            flds.append(_pa.field(suffix, field.type, nullable=False))
+
+    for prefix, (names, arrs, flds) in groups.items():
+        sub_struct = _pa.StructArray.from_arrays(arrs, fields=flds)
+        # Recurse for deeper nesting (e.g., "a.b.c")
+        sub_struct = _unflatten_struct_array(sub_struct)
+        top_arrays.append(sub_struct)
+        top_fields.append(_pa.field(prefix, sub_struct.type, nullable=False))
+
+    return _pa.StructArray.from_arrays(top_arrays, fields=top_fields)
+
+
+# ---------------------------------------------------------------------------
+# Per-scalar helpers (kept for tests and external use)
+# ---------------------------------------------------------------------------
+
+
+def _flat_name_value_pair(name: str, value: _pa.Scalar):
+    if isinstance(value, _pa.StructScalar):
+        for n, v in _flat_name_value_pair_from_value(value):
+            yield (".".join((name, n)), v)
+    else:
+        yield (name, value)
+
+
+def _flat_name_value_pair_from_value(value: _pa.StructScalar):
+    for n, v in value.items():
+        yield from _flat_name_value_pair(n, v)
+
+
+def _flat_value(data: _pa.Scalar):
+    if isinstance(data, _pa.StructScalar):
+        value = dict(_flat_name_value_pair_from_value(data))
+        return value
+    return data
+
+
+def _unflat_value(__value: dict):
+    mapping: dict[str, dict] = {}
+    result = {}
+    for name, value in __value.items():
+        s = name.split(".", maxsplit=1)
+        if len(s) == 1:
+            result[name] = value
+        else:
+            prefix, name = s
+            mapping.setdefault(prefix, {})[name] = value
+
+    for prefix, value in mapping.items():
+        unflat_value = _unflat_value(value)
+        result[prefix] = unflat_value
+    return result
+
+
+# Keep old type helpers for backward compatibility
 
 def _flat_fields(field: _pa.Field):
     if isinstance(field.type, _pa.StructType):
@@ -228,26 +362,6 @@ def _flat_type(dtype: _pa.DataType):
     return dtype
 
 
-def _flat_name_value_pair(name: str, value: _pa.Scalar):
-    if isinstance(value, _pa.StructScalar):
-        for n, v in _flat_name_value_pair_from_value(value):
-            yield (".".join((name, n)), v)
-    else:
-        yield (name, value)
-
-
-def _flat_name_value_pair_from_value(value: _pa.StructScalar):
-    for n, v in value.items():
-        yield from _flat_name_value_pair(n, v)
-
-
-def _flat_value(data: _pa.Scalar):
-    if isinstance(data, _pa.StructScalar):
-        value = dict(_flat_name_value_pair_from_value(data))
-        return value
-    return data
-
-
 def _unflat_type(dtype: _pa.DataType):
     field_map: dict[str, list[_pa.Field]] = {}
     result = []
@@ -267,20 +381,3 @@ def _unflat_type(dtype: _pa.DataType):
         result.append(_pa.field(prefix, unflat_type, nullable=False))
     struct_type = _pa.struct(result)
     return struct_type
-
-
-def _unflat_value(__value: dict):
-    mapping: dict[str, dict] = {}
-    result = {}
-    for name, value in __value.items():
-        s = name.split(".", maxsplit=1)
-        if len(s) == 1:
-            result[name] = value
-        else:
-            prefix, name = s
-            mapping.setdefault(prefix, {})[name] = value
-
-    for prefix, value in mapping.items():
-        unflat_value = _unflat_value(value)
-        result[prefix] = unflat_value
-    return result
