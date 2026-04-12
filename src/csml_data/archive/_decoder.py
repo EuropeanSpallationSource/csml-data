@@ -165,29 +165,26 @@ class ArchiveChunk:
         Returns:
             A new ``ArchiveChunk`` instance.
         """
-        data = batch.to_pandas()
-
-        data.drop(["fieldactualchange", "repeatcount"], axis=1, inplace=True)
-        data.rename(
-            columns={
-                "val": "value",
-                "severity": "alarm.severity",
-                "status": "alarm.status",
-            },
-            inplace=True,
-        )
-        data["alarm.message"] = ""
-        data["timeStamp.userTag"] = np.int32(0)
+        # Build the final DataFrame in one shot from selected columns,
+        # avoiding repeated inplace mutations (drop/rename/pop/set_index).
+        pandas_data = batch.to_pandas()
 
         timestamp = cls.build_timestamp_index(
             payloadinfo["year"],
-            data.pop("secondsintoyear"),
-            data.pop("nano"),
+            pandas_data["secondsintoyear"],
+            pandas_data["nano"],
         )
+        fieldvalues = pandas_data["fieldvalues"]
 
-        data.set_index(timestamp, inplace=True)
-
-        fieldvalues = data.pop("fieldvalues")
+        n = len(pandas_data)
+        columns = {
+            "value": pandas_data["val"].values,
+            "alarm.severity": pandas_data["severity"].values,
+            "alarm.status": pandas_data["status"].values,
+            "alarm.message": pd.array([""] * n, dtype="string"),
+            "timeStamp.userTag": np.zeros(n, dtype=np.int32),
+        }
+        data = pd.DataFrame(columns, index=timestamp)
 
         arrow_type = batch.schema.field("val").type
         if isinstance(arrow_type, pa.ListType):
