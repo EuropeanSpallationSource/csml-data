@@ -7,7 +7,7 @@ import p4p  # type: ignore
 import p4p.nt  # type: ignore
 import pandas as pd
 
-from csml_data import p4p2dataframe, dataframe2p4p
+from csml_data import dataframe2p4p, p4p2dataframe
 from csml_data.convert.p4p2pandas import INDEX, SEPARATOR
 
 
@@ -60,16 +60,25 @@ class TestP4p2Dataframe(ut.TestCase):
         values = [
             p4p.Value(nt_type, {
                 "value": {"index": 0, "choices": choices},
-                "timeStamp": {"secondsPastEpoch": 1_000_000_000, "nanoseconds": 0, "userTag": 0},
+                "timeStamp": {
+                    "secondsPastEpoch": 1_000_000_000,
+                    "nanoseconds": 0, "userTag": 0,
+                },
             }),
             p4p.Value(nt_type, {
                 "value": {"index": 1, "choices": choices},
-                "timeStamp": {"secondsPastEpoch": 2_000_000_000, "nanoseconds": 0, "userTag": 0},
+                "timeStamp": {
+                    "secondsPastEpoch": 2_000_000_000,
+                    "nanoseconds": 0, "userTag": 0,
+                },
             }),
         ]
         df = p4p2dataframe(values)
         # Enum should be converted to Categorical
-        cat_cols = [c for c in df.columns if isinstance(df[c].dtype, pd.CategoricalDtype)]
+        cat_cols = [
+            c for c in df.columns
+            if isinstance(df[c].dtype, pd.CategoricalDtype)
+        ]
         self.assertTrue(len(cat_cols) > 0, "Expected at least one Categorical column")
 
     def test_timestamp_index_is_monotonic(self):
@@ -112,7 +121,7 @@ class TestDataframe2P4p(ut.TestCase):
         result = dataframe2p4p(df)
 
         self.assertEqual(len(result), len(original))
-        for orig, res in zip(original, result):
+        for orig, res in zip(original, result, strict=True):
             self.assertAlmostEqual(orig["value"], res["value"], places=5)
 
     def test_round_trip_ntscalar_int(self):
@@ -126,7 +135,7 @@ class TestDataframe2P4p(ut.TestCase):
         result = dataframe2p4p(df)
 
         self.assertEqual(len(result), len(original))
-        for orig, res in zip(original, result):
+        for orig, res in zip(original, result, strict=True):
             self.assertEqual(orig["value"], res["value"])
 
     def test_round_trip_ntenum(self):
@@ -153,7 +162,7 @@ class TestDataframe2P4p(ut.TestCase):
         result = dataframe2p4p(df)
 
         self.assertEqual(len(result), len(original))
-        for orig, res in zip(original, result):
+        for orig, res in zip(original, result, strict=True):
             self.assertEqual(
                 orig["value.index"], res["value.index"],
             )
@@ -168,7 +177,7 @@ class TestDataframe2P4p(ut.TestCase):
         df = p4p2dataframe(original)
         result = dataframe2p4p(df)
 
-        for orig, res in zip(original, result):
+        for orig, res in zip(original, result, strict=True):
             self.assertEqual(
                 orig["timeStamp.secondsPastEpoch"],
                 res["timeStamp.secondsPastEpoch"],
@@ -203,6 +212,7 @@ class TestHelpers(ut.TestCase):
     def test_flat_unflat_type_round_trip(self):
         """Flattening then unflattening a struct type preserves field names."""
         import pyarrow as pa
+
         from csml_data.convert.p4p2pandas import _flat_type, _unflat_type
 
         inner = pa.struct([
@@ -228,8 +238,9 @@ class TestHelpers(ut.TestCase):
 
     def test_flat_unflat_value_round_trip(self):
         """Flattening then unflattening values preserves data."""
-        from csml_data.convert.p4p2pandas import _flat_value, _unflat_value
         import pyarrow as pa
+
+        from csml_data.convert.p4p2pandas import _flat_value, _unflat_value
 
         inner = pa.struct([
             pa.field("a", pa.int32()),

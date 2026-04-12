@@ -183,7 +183,9 @@ def _from_variant_type(
     # directly rather than expanding into a named union.
     wrapper = data_type.wrapper
     if wrapper in scalar_to_p4p_code:
-        return scalar_to_p4p_code[wrapper]
+        code = scalar_to_p4p_code[wrapper]  # type: ignore[index]  # Variant ∩ Scalar
+        assert code == "v"  # only AnyScalar reaches this path
+        return code
     fields = []
     for f in data_type.fields:
         name = f.name

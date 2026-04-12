@@ -543,7 +543,7 @@ class NTAttribute(Struct):
 
     #: The value of the attribute. The "value" of a key-value pair.
     #: Represented as a variant union (any scalar type).
-    value: ScalarT
+    value: ScalarT  # type: ignore[valid-type]  # unbound TypeVar = variant union
 
     #: Additional tags that an attribute can carry.
     tags: Optional[Array[String]]

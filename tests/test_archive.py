@@ -1,19 +1,19 @@
 """Tests for the archive module: decoding, ArchiveChunk, and get_archived_data."""
 
 import unittest as ut
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pandas as pd
 
 from csml_data.archive import EPICSEvent_pb2
 from csml_data.archive._decoder import (
+    _CARRIAGE_RETURN,
+    _ESCAPE,
+    _NEW_LINE,
     ArchiveChunk,
     _decode_raw_response,
     _unescape_protobuf,
-    _ESCAPE,
-    _NEW_LINE,
-    _CARRIAGE_RETURN,
 )
 
 
@@ -220,10 +220,15 @@ class TestArchiveChunk(ut.TestCase):
 
     def test_not_implemented_types(self):
         """VectorEnum and ScalarShort should raise NotImplementedError."""
+        empty = pd.Series(dtype=object)
         with self.assertRaises(NotImplementedError):
-            ArchiveChunk(pd.DataFrame(), pd.Series(dtype=object), None, "VectorEnum", np.int32)
+            ArchiveChunk(
+                pd.DataFrame(), empty, None, "VectorEnum", np.int32,
+            )
         with self.assertRaises(NotImplementedError):
-            ArchiveChunk(pd.DataFrame(), pd.Series(dtype=object), None, "ScalarShort", np.int16)
+            ArchiveChunk(
+                pd.DataFrame(), empty, None, "ScalarShort", np.int16,
+            )
 
 
 class TestGetArchivedData(ut.TestCase):

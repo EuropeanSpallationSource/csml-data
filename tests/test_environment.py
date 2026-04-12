@@ -4,7 +4,7 @@ import unittest as ut
 
 import pandas as pd
 
-from csml_data._environment import TIMEZONE, timestamp, seconds_to_timestamp
+from csml_data._environment import TIMEZONE, seconds_to_timestamp, timestamp
 
 
 class TestTimestamp(ut.TestCase):

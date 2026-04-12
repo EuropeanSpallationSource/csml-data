@@ -17,7 +17,7 @@ class TestAggregate(ut.TestCase):
         return pd.Series(values, index=index, name="value", dtype=float)
 
     def test_constant_value(self):
-        """Constant signal should have mean equal to the constant and zero dispersion."""
+        """Constant signal: mean equals constant, zero dispersion."""
         ts = self._make_series(
             ["2024-01-01 00:00:00", "2024-01-01 00:30:00",
              "2024-01-01 00:59:59"],

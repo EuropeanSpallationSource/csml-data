@@ -26,7 +26,6 @@ from csml_data.schema.normative_types import (
     NTScalar,
 )
 
-
 # ── _arrow_types ──────────────────────────────────────────────────────
 
 

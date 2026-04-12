@@ -15,11 +15,11 @@ from csml_data.schema._datamodel import (
 from csml_data.schema.data_type import (
     DataType,
     match_schema,
-    variant_from_typevar,
-    typevar_fields,
-    unwrap_schema,
     type_struct,
     type_variant,
+    typevar_fields,
+    unwrap_schema,
+    variant_from_typevar,
 )
 
 

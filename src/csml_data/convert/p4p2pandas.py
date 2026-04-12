@@ -108,7 +108,7 @@ def _reset_index(__df: _pd.DataFrame, /):
     if len(user_tag_columns) != 1:
         raise ValueError("could not find unique user tag column.")
     user_tag_column = user_tag_columns[0]
-    user_tag_position = int(df.columns.get_loc(user_tag_column))
+    user_tag_position = int(df.columns.get_loc(user_tag_column))  # type: ignore[arg-type]
     df.insert(user_tag_position, INDEX, index)
     return df
 
@@ -153,7 +153,7 @@ def _to_timestamp(df):
     dtypes = _time_dtypes()
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
-        position = int(df.columns.get_loc(columns[0]))
+        position = int(df.columns.get_loc(columns[0]))  # type: ignore[arg-type]
         # Combine seconds and nanoseconds into a single int64 nanoseconds-
         # since-epoch value, then convert to datetime once — avoids the
         # intermediate datetime[s,UTC] and timedelta Series.
@@ -170,7 +170,7 @@ def _from_timestamp(df: _pd.DataFrame):
     columns = [c for c in df.columns if isinstance(df[c].dtype, _pd.DatetimeTZDtype)]
     for column in columns:
         prefix, _name = _split_name(column)
-        position = int(df.columns.get_loc(column))
+        position = int(df.columns.get_loc(column))  # type: ignore[arg-type]
         total_ns = df.pop(column).astype("int64")
         seconds = total_ns // 1_000_000_000
         nanoseconds = (total_ns % 1_000_000_000).astype(dtype_values[1])
@@ -186,7 +186,7 @@ def _to_categorical(df: _pd.DataFrame):
     choices: list[str]
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
-        position = int(df.columns.get_loc(columns[0]))
+        position = int(df.columns.get_loc(columns[0]))  # type: ignore[arg-type]
         index = df.pop(columns[0])
         choices = df.pop(columns[1])[0]
         dtype = _pd.CategoricalDtype(choices, ordered=True)
@@ -199,7 +199,7 @@ def _from_categorical(df: _pd.DataFrame):
     dtypes = _enum_dtypes()
     columns = [c for c in df.columns if isinstance(df[c].dtype, _pd.CategoricalDtype)]
     for column in columns:
-        position = int(df.columns.get_loc(column))
+        position = int(df.columns.get_loc(column))  # type: ignore[arg-type]
         value = df.pop(column)
         categories = _np.array(value.cat.categories)
         codes = _pd.Series(value.cat.codes)
