@@ -252,22 +252,35 @@ class StructConverter(ConverterBase[StructType]):
 
     @override
     def p4p_list_to_arrow(self, __value: list[p4p.Value], /) -> pa.StructArray:
-        # TODO: implement for p4p.Values for different data types.
-        value = [v.todict() for v in __value]
-        if not value:
-            return pa.array(value, self.arrow_data_type)
-        names = value[0].keys()
-        fields = self._arrow_fields(names)
-        dtype = pa.struct(fields)
-        return pa.array(value, dtype)
+        if not __value:
+            return pa.array([], self.arrow_data_type)
+        # Build one Arrow array per field (column-oriented) instead of
+        # converting each p4p.Value to a dict first.  This avoids N*M
+        # intermediate Python dict entries and lets pa.array handle numpy
+        # buffers from pvxs shared_array directly.
+        present = set(__value[0].type().keys())
+        fields = self._arrow_fields(present)
+        arrays = []
+        for f in fields:
+            name = f.name
+            conv = self._converter[name]
+            col = [v[name] for v in __value]
+            if isinstance(conv, StructConverter):
+                # Nested struct: recurse column-wise
+                arrays.append(conv.p4p_list_to_arrow(col))
+            else:
+                # Scalars, arrays, strings — pa.array handles all of these
+                # including None for nullable fields and numpy views from
+                # pvxs shared_array.
+                arrays.append(pa.array(col, type=f.type))
+        return pa.StructArray.from_arrays(arrays, fields=fields)
 
     @override
     def p4p_to_arrow(self, __value: p4p.Value, /) -> pa.StructScalar:
-        value = __value.todict()
-        names = value.keys()
-        fields = self._arrow_fields(names)
-        dtype = pa.struct(fields)
-        return pa.scalar(value, dtype)
+        # Delegate to p4p_list_to_arrow and extract the single element,
+        # avoiding todict().
+        arr = self.p4p_list_to_arrow([__value])
+        return arr[0]
 
 
 class VariantConverter(ConverterBase[VariantType]):
