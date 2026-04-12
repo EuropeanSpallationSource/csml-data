@@ -76,8 +76,8 @@ Fundamental Field Types
      - :class:`~csml_data.schema._datamodel.Scalar`
      -
    * - ``scalarArray``
-     - ``Array[ScalarT]``
-     -
+     - ``Array[T]`` (e.g. ``Array[Int]``)
+     - Homogeneous array of a single scalar type.
    * - ``structure``
      - :class:`~csml_data.schema._datamodel.Struct`
      -
@@ -165,8 +165,7 @@ Covered Types
        ``alarm``, and ``timeStamp`` as optional fields.
    * - ``NTMatrix``
      - :class:`~csml_data.schema.normative_types.NTMatrix`
-     - ``dim`` is **required** (EPICS spec: optional). **csml_data's own
-       choice** -- p4p does not provide an ``NTMatrix`` builder.
+     -
    * - ``NTNameValue``
      - :class:`~csml_data.schema.normative_types.NTNameValue`
      -
@@ -191,10 +190,11 @@ Covered Types
        p4p/pvxs** which also omit both.
    * - ``NTMultiChannel``
      - :class:`~csml_data.schema.normative_types.NTMultiChannel`
-     - ``value`` is ``Array[ScalarT]`` instead of ``unionArray`` --
-       **follows p4p** which also uses a scalar array. Includes
-       ``isConnected`` -- **follows p4p** (not in normativeTypesCPP). pvxs
-       does not implement ``NTMultiChannel``.
+     - ``value`` is a parameterized ``Array[T]`` (e.g. ``Array[Double]``)
+       instead of ``unionArray`` -- **follows p4p** which also uses a
+       concrete scalar array. Includes ``isConnected`` -- **follows p4p**
+       (not in normativeTypesCPP). pvxs does not implement
+       ``NTMultiChannel``.
    * - ``NTAggregate``
      - :class:`~csml_data.schema.normative_types.NTAggregate`
      -
@@ -258,9 +258,10 @@ normativeTypesCPP reference implementation:
   inside ``NTNDArray``). Neither provides a standalone ``NTAttribute``
   without these fields.
 - **``NTMultiChannel.value`` is a scalar array** -- p4p uses a scalar array
-  type code (e.g. ``"ad"``); normativeTypesCPP uses a ``unionArray``. This
-  means p4p (and therefore csml_data) cannot represent channels with
-  mixed scalar types.
+  type code (e.g. ``"ad"``); normativeTypesCPP uses a ``unionArray``.
+  csml_data supports union arrays at the schema and p4p type-code layers
+  (``Array[ScalarT]`` maps to ``"av"``), but ``NTMultiChannel`` follows
+  p4p's concrete scalar array convention.
 - **``NTMultiChannel.isConnected``** -- p4p always includes this field;
   normativeTypesCPP does not define it.
 - **``NTNDArray`` missing top-level ``descriptor`` and ``display``** --
