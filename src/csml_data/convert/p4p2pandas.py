@@ -128,30 +128,31 @@ def _to_timestamp(df):
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
         position = list(df.columns).index(columns[0])
-        time = (
-            df.pop(columns[0]).astype(_pd.DatetimeTZDtype("s", "utc"))
-            + _pd.to_timedelta(df.pop(columns[1]), "ns")
-        ).astype(env.TIMEZONE_DATATYPE)
+        # Combine seconds and nanoseconds into a single int64 nanoseconds-
+        # since-epoch value, then convert to datetime once — avoids the
+        # intermediate datetime[s,UTC] and timedelta Series.
+        total_ns = df.pop(columns[0]) * 1_000_000_000 + df.pop(columns[1])
+        time = total_ns.astype(env.TIMEZONE_DATATYPE)
         column = _join_name(prefix, "value")
         df.insert(position, column=column, value=time)
 
 
 def _from_timestamp(df: _pd.DataFrame):
     dtypes = _pandas_dtype(DataType(Time))
-    values: tuple[_pd.Series, ...]
     columns = [c for c in df.columns if isinstance(df[c].dtype, _pd.DatetimeTZDtype)]
     for column in columns:
-        prefix, name = _split_name(column)
+        prefix, _name = _split_name(column)
         position = list(df.columns).index(column)
-        timestamp = df.pop(column)
-        values = timestamp.astype("int").divmod(1_000_000_000)  # type:ignore #BUG
-
-        for value, (name, dtype) in reversed(
-            tuple(zip(values, dtypes.items(), strict=False))
-        ):
-            c = _join_name(prefix, name)
-            v = value.astype(dtype)
-            df.insert(position, column=c, value=v)
+        total_ns = df.pop(column).astype("int64")
+        seconds = total_ns // 1_000_000_000
+        nanoseconds = (total_ns % 1_000_000_000).astype(
+            list(dtypes.values())[1]  # nanoseconds dtype (int32)
+        )
+        # Insert in reverse order so position stays correct
+        c_ns = _join_name(prefix, list(dtypes.keys())[1])
+        c_sec = _join_name(prefix, list(dtypes.keys())[0])
+        df.insert(position, column=c_ns, value=nanoseconds)
+        df.insert(position, column=c_sec, value=seconds)
 
 
 def _to_categorical(df: _pd.DataFrame):
