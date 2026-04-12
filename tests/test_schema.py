@@ -11,13 +11,14 @@ from csml_data.schema.data_type import unwrap_schema, type_struct
 from csml_data.schema.data_type import ArrayType, DataType, VariantType
 from csml_data.schema.normative_types import (
     NTURI,
+    Double,
     Int,
+    NTAggregate,
     NTAttribute,
-    # NTAggregate,
     NTEnum,
-    # NTMatrix,
+    NTMatrix,
     NTMultiChannel,
-    # NTNameValue,
+    NTNameValue,
     NTNDArray,
     NTScalar,
     NTScalarArray,
@@ -36,8 +37,15 @@ class TestSchema(ut.TestCase):
         schema = _p4p_types.from_p4p_type(p4p_type).schema
         self.assertEqual(schema, __type)
 
-    # def test_aggregate(self):
-    #     self.help_test(NTAggregate)
+    def _help_test_no_builder(self, __type):
+        """Round-trip via direct type conversion (no p4p.nt builder)."""
+        dt = DataType(__type)
+        p4p_type = _p4p_types.to_p4p_type(dt)
+        schema = _p4p_types.from_p4p_type(p4p_type).schema
+        self.assertEqual(schema, __type)
+
+    def test_aggregate(self):
+        self._help_test_no_builder(NTAggregate)
 
     def test_attribute(self):
         """NTAttribute round-trips through p4p types.
@@ -59,8 +67,8 @@ class TestSchema(ut.TestCase):
     def test_enum(self):
         self.help_test(NTEnum)
 
-    # def test_matrix(self):
-    #     self.help_test(NTMatrix)
+    def test_matrix(self):
+        self._help_test_no_builder(NTMatrix)
 
     def test_multichannel(self):
         for scalar in _p4p_types.scalar_to_p4p_code:
@@ -70,8 +78,8 @@ class TestSchema(ut.TestCase):
             akey = _p4p_types.schema_to_p4p_type(array)
             self.help_test(NTMultiChannel[scalar], akey)
 
-    # def test_namevalue(self):
-    #     self.help_test(NTNameValue)
+    def test_namevalue(self):
+        self._help_test_no_builder(NTNameValue[Double])
 
     def test_ndarray(self):
         self.help_test(NTNDArray)
