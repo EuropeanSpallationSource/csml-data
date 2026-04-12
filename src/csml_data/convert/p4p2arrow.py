@@ -271,7 +271,23 @@ class StructConverter(ConverterBase[StructType]):
 
 
 class VariantConverter(ConverterBase[VariantType]):
-    """Convertr for Variant types"""
+    """Converter for Variant types.
+
+    All conversion methods raise NotImplementedError because PyArrow's
+    dense_union type cannot be converted to pandas (arrow#31211, open since
+    2022) and pa.array() does not accept union type hints (arrow#19157, open
+    since 2017). Parquet also has no union logical type (PARQUET-756).
+
+    The schema and p4p type-code layers fully support variants and union
+    arrays (e.g. Array[ScalarT] round-trips as p4p "av"), so the limitation
+    is confined to the Arrow/pandas conversion step.
+
+    TODO: Implement when PyArrow adds to_pandas() support for union types.
+        Possible workarounds before that:
+        - Use to_pylist() and reconstruct manually.
+        - Flatten the union into separate nullable columns per variant member.
+        - Encode as a struct with a type-tag column plus value columns.
+    """
 
     @classmethod
     def validate(cls, __type: DataType) -> TypeGuard[VariantType]:

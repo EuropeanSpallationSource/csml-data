@@ -93,10 +93,12 @@ Fundamental Field Types
      - e.g. ``Array[Dimension]``, ``Array[NTAttribute]``.
    * - ``unionArray``
      - ``Array[ScalarT]``
-     - Supported via ``Array`` parameterized with a variant TypeVar. Maps
-       to p4p's ``"av"`` type code. Each element can hold any scalar type.
-       p4p's ``NTMultiChannel`` uses a concrete scalar array instead, so
-       union arrays are not exercised by current NT types.
+     - Supported at the schema and p4p type-code layers (maps to ``"av"``).
+       Arrow-to-pandas conversion is **not yet implemented** because PyArrow
+       cannot convert ``dense_union`` to pandas (`arrow#31211
+       <https://github.com/apache/arrow/issues/31211>`_). p4p's
+       ``NTMultiChannel`` uses a concrete scalar array instead, so union
+       arrays are not exercised by current NT types.
 
 Standard Sub-Structures
 -----------------------
