@@ -1,5 +1,18 @@
 # pylint: disable=fixme
-"""Module for conversion between p4p and pyarrow"""
+"""Conversion between p4p and PyArrow.
+
+This module converts p4p Values to and from PyArrow arrays and scalars.
+The conversion is designed to minimise data copies:
+
+* **p4p → Arrow (reading):** Struct fields are extracted column-by-column
+  rather than converting each p4p.Value to a dict.  Numeric array fields
+  backed by pvxs ``shared_array`` pass through as numpy views, so
+  ``pa.array`` can consume them without an extra copy.
+* **Arrow → p4p (writing):** Numeric array fields are extracted from Arrow
+  buffers as zero-copy numpy views via ``to_numpy(zero_copy_only=True)``
+  and handed directly to p4p, avoiding an intermediate Python list of
+  boxed scalars.  String arrays fall back to ``.as_py()``.
+"""
 
 from functools import cached_property
 from typing import Generic, Sequence, TypeGuard, TypeVar
@@ -199,7 +212,15 @@ class ArrayConverter(ConverterBase[ArrayType]):
 
 
 class StructConverter(ConverterBase[StructType]):
-    """Converter for struct types."""
+    """Converter for struct types.
+
+    Converts p4p struct Values to/from Arrow StructArrays using a
+    column-oriented strategy: each field is extracted across all rows into
+    a single Arrow array, then assembled via
+    ``pa.StructArray.from_arrays``.  This avoids creating one Python dict
+    per row and lets ``pa.array`` receive numpy buffers from pvxs
+    ``shared_array`` directly for numeric array fields.
+    """
 
     @classmethod
     def validate(cls, __type: DataType) -> TypeGuard[StructType]:

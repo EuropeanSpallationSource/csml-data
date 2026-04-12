@@ -1,5 +1,21 @@
 # pylint: disable=fixme
-"""converts between p4p and pandas."""
+"""Conversion between p4p and pandas.
+
+Provides :func:`p4p2dataframe` and :func:`dataframe2p4p` for bidirectional
+conversion.  The pipeline goes through PyArrow as an intermediate
+representation (see :mod:`csml_data.convert.p4p2arrow`).
+
+Copy-reduction notes:
+
+* **Struct conversion** is column-oriented: each field is extracted across
+  all rows into a single Arrow array, avoiding per-row dict creation.
+* **Numeric array fields** from pvxs ``shared_array`` are passed to PyArrow
+  as numpy views (zero-copy).
+* **Timestamp conversion** combines ``secondsPastEpoch`` and
+  ``nanoseconds`` into a single ``int64`` nanoseconds-since-epoch value
+  before converting to ``DatetimeTZDtype``, eliminating intermediate
+  datetime and timedelta Series.
+"""
 
 import numpy as _np
 import p4p  # type: ignore

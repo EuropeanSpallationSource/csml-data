@@ -50,6 +50,19 @@ Type Utilities
 csml\_data.convert — Format Conversion
 ---------------------------------------
 
+The conversion pipeline is designed to minimise data copies.  p4p (backed
+by the pvxs C++ library) exposes numeric array fields as read-only numpy
+views of pvxs ``shared_array`` memory — no copy on read.  The conversion
+layer preserves this by:
+
+* Extracting struct fields **column-by-column** (not via ``todict()``), so
+  ``pa.array`` receives numpy buffers directly.
+* Using ``to_numpy(zero_copy_only=True)`` when converting Arrow arrays back
+  to p4p, avoiding intermediate Python lists of boxed scalars.
+* Combining ``secondsPastEpoch`` and ``nanoseconds`` into a single ``int64``
+  value before converting to pandas timestamps, eliminating intermediate
+  datetime and timedelta Series.
+
 p4p ↔ pandas
 ~~~~~~~~~~~~~
 
