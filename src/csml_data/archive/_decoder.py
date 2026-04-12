@@ -248,12 +248,16 @@ class ArchiveChunk:
 
     @cached_property
     def dynamic_metadata(self) -> pd.DataFrame:
-        """Per-event metadata from archiver field values (may vary per row)."""
-        records = [
-            {k: fix_json_incomplete_loads(v) for k, v in row}
-            for row in self.fieldvalues
-        ]
-        return pd.DataFrame.from_records(records, index=self.data.index)
+        """Per-event metadata from archiver field values (may vary per row).
+
+        Built column-oriented: one list per field, then ``pd.DataFrame``
+        from the column dict — avoids creating one Python dict per row.
+        """
+        columns: dict[str, list] = {}
+        for row in self.fieldvalues:
+            for k, v in row:
+                columns.setdefault(k, []).append(fix_json_incomplete_loads(v))
+        return pd.DataFrame(columns, index=self.data.index)
 
     @cached_property
     def value_type(self):
