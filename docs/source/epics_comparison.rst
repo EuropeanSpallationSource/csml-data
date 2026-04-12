@@ -270,12 +270,19 @@ normativeTypesCPP reference implementation:
   these fields in their NT builders rather than making them optional.
   csml_data models them as ``Optional`` to allow structural subtyping.
 
-csml_data's Own Choices
-~~~~~~~~~~~~~~~~~~~~~~~~
+Variant union precision
+~~~~~~~~~~~~~~~~~~~~~~~
 
-These differences are specific to ``csml_data`` and do not come from p4p or
-pvxs:
+p4p's ``"v"`` type code is technically unconstrained at the C++ level (the
+pvxs variant union can hold any pvData value), but in practice it only ever
+carries scalar values — no Normative Type puts an array or struct into a
+``"v"`` field.  csml_data's type system is more precise here:
 
-- **No unconstrained variant union** -- ``AnyValue`` covers scalars and
-  structs but not arrays. p4p's ``"v"`` type code is technically
-  unconstrained, though in practice it carries only scalars.
+- ``AnyScalar`` (maps to ``"v"``) — any scalar type.
+- ``AnyValue`` — any scalar or struct (no p4p equivalent code).
+
+If a field needed to hold an array or struct at runtime, a **named union**
+(``"U"``) with explicit alternatives would be used — which csml_data already
+supports via constrained ``TypeVar`` variants.  The absence of an
+unconstrained ``DataWrapper``-level variant is therefore a deliberate
+precision choice rather than a gap.
