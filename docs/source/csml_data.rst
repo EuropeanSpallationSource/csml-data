@@ -125,8 +125,8 @@ Archive Host Discovery
    :members:
    :show-inheritance:
 
-Environment Configuration
-~~~~~~~~~~~~~~~~~~~~~~~~~
+csml\_data — Environment Configuration
+---------------------------------------
 
 .. automodule:: csml_data._environment
    :members:

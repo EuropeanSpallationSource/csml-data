@@ -41,6 +41,7 @@ Intended use
 
 3. Resample data in pandas, using time integrals. The result is a pandas DataFrame that can be converted
    to a p4p list of normative type ``NTAggregate``.
+   See example in ``docs/source/notebooks/time_average.ipynb``.
 
 4. Retrieve archived data
 
@@ -52,7 +53,7 @@ Intended use
    Set the environment variables ``ARCHIVER_HOSTS`` (JSON list of hostnames) and optionally
    ``TIMEZONE`` (defaults to UTC) before importing the module.
 
-   See example in ``notebooks/archived_data.ipynb``.
+   See example in ``docs/source/notebooks/archived_data.ipynb``.
 
 Todo
 ----

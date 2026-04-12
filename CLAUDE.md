@@ -61,21 +61,25 @@ src/csml_data/
 ├── _environment.py          # Timezone configuration (TIMEZONE, TIMEZONE_DATATYPE)
 ├── py.typed
 ├── schema/                  # Layer 1: Type system
+│   ├── __init__.py
 │   ├── _datamodel.py        # Base classes (Wrapper, Scalar, Array, Struct, Variant)
 │   ├── _utils.py            # Type introspection helpers
 │   ├── data_type.py         # DataType introspection & singleton cache
 │   └── normative_types.py   # EPICS Normative Types (NTScalar, NTNDArray, etc.)
 ├── convert/                 # Layer 2: Format conversion
+│   ├── __init__.py
 │   ├── _p4p_types.py        # Schema ↔ p4p type codes
 │   ├── _arrow_types.py      # Schema ↔ PyArrow types
 │   ├── p4p2arrow.py         # ConvertorBase subclasses
 │   ├── p4p2pandas.py        # p4p2dataframe / dataframe2p4p
 │   └── timeaverage.py       # aggregate()
 └── archive/                 # Layer 3: Archiver Appliance retrieval
+    ├── __init__.py          # Exports get_archived_data
     ├── _environment.py      # Archiver host discovery & connection management
     ├── _client.py           # ArchiveReader HTTP client
     ├── _decoder.py          # Protobuf decode & ArchiveChunk class
     ├── EPICSEvent_pb2.py    # Generated protobuf code
+    ├── EPICSEvent_pb2.pyi   # Type stub for generated protobuf code
     └── EPICSEvent.proto     # Proto source
 ```
 
@@ -122,6 +126,9 @@ Unit tests (`tests/`) cover:
 - `test_p4p2pandas.py` — `p4p2dataframe()` / `dataframe2p4p()` round-trips, flattening helpers, enum/timestamp handling
 - `test_timeaverage.py` — `aggregate()` time-weighted mean/std, output columns, multi-period behaviour
 - `test_archive.py` — `_unescape_protobuf`, `_decode_raw_response`, `ArchiveChunk` properties/metadata, `get_archived_data()` with mocked HTTP
+- `test_environment.py` — root timezone configuration
+- `test_archive_environment.py` — archiver host discovery and connection management
+- `test_conversion_internals.py` — internal conversion helpers (`_p4p_types`, `_arrow_types`)
 
 ### Dependency Setup
 
