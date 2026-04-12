@@ -252,11 +252,23 @@ class ArchiveChunk:
 
         Built column-oriented: one list per field, then ``pd.DataFrame``
         from the column dict — avoids creating one Python dict per row.
+        Rows with missing keys are filled with ``None``.
         """
         columns: dict[str, list] = {}
-        for row in self.fieldvalues:
+        for i, row in enumerate(self.fieldvalues):
             for k, v in row:
-                columns.setdefault(k, []).append(fix_json_incomplete_loads(v))
+                col = columns.get(k)
+                if col is None:
+                    # First time seeing this key — backfill with None
+                    col = [None] * i
+                    columns[k] = col
+                col.append(fix_json_incomplete_loads(v))
+            # Pad columns that didn't appear in this row
+            for col in columns.values():
+                if len(col) == i:
+                    col.append(None)
+        if not columns:
+            return pd.DataFrame(index=self.data.index)
         return pd.DataFrame(columns, index=self.data.index)
 
     @cached_property
