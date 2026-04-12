@@ -19,6 +19,8 @@ Copy-reduction notes:
   rather than per-row dicts.
 """
 
+from functools import lru_cache
+
 import numpy as _np
 import p4p  # type: ignore
 import pandas as _pd  # type: ignore
@@ -33,23 +35,15 @@ SEPARATOR = "."
 TIMESTAMP = "timeStamp"
 INDEX = TIMESTAMP + SEPARATOR + "value"
 
-# Cached dtype dicts — these are constants derived from fixed schemas.
-_TIME_DTYPES = None
-_ENUM_DTYPES = None
 
-
+@lru_cache(maxsize=None)
 def _time_dtypes():
-    global _TIME_DTYPES  # noqa: PLW0603
-    if _TIME_DTYPES is None:
-        _TIME_DTYPES = _pandas_dtype(DataType(Time))
-    return _TIME_DTYPES
+    return _pandas_dtype(DataType(Time))
 
 
+@lru_cache(maxsize=None)
 def _enum_dtypes():
-    global _ENUM_DTYPES  # noqa: PLW0603
-    if _ENUM_DTYPES is None:
-        _ENUM_DTYPES = _pandas_dtype(DataType(Enum))
-    return _ENUM_DTYPES
+    return _pandas_dtype(DataType(Enum))
 
 
 def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
@@ -114,7 +108,7 @@ def _reset_index(__df: _pd.DataFrame, /):
     if len(user_tag_columns) != 1:
         raise ValueError("could not find unique user tag column.")
     user_tag_column = user_tag_columns[0]
-    user_tag_position = df.columns.get_loc(user_tag_column)
+    user_tag_position = int(df.columns.get_loc(user_tag_column))
     df.insert(user_tag_position, INDEX, index)
     return df
 
@@ -159,7 +153,7 @@ def _to_timestamp(df):
     dtypes = _time_dtypes()
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
-        position = df.columns.get_loc(columns[0])
+        position = int(df.columns.get_loc(columns[0]))
         # Combine seconds and nanoseconds into a single int64 nanoseconds-
         # since-epoch value, then convert to datetime once — avoids the
         # intermediate datetime[s,UTC] and timedelta Series.
@@ -176,7 +170,7 @@ def _from_timestamp(df: _pd.DataFrame):
     columns = [c for c in df.columns if isinstance(df[c].dtype, _pd.DatetimeTZDtype)]
     for column in columns:
         prefix, _name = _split_name(column)
-        position = df.columns.get_loc(column)
+        position = int(df.columns.get_loc(column))
         total_ns = df.pop(column).astype("int64")
         seconds = total_ns // 1_000_000_000
         nanoseconds = (total_ns % 1_000_000_000).astype(dtype_values[1])
@@ -192,7 +186,7 @@ def _to_categorical(df: _pd.DataFrame):
     choices: list[str]
     names = _find_prefix(df, dtypes)
     for prefix, columns in names.items():
-        position = df.columns.get_loc(columns[0])
+        position = int(df.columns.get_loc(columns[0]))
         index = df.pop(columns[0])
         choices = df.pop(columns[1])[0]
         dtype = _pd.CategoricalDtype(choices, ordered=True)
@@ -205,7 +199,7 @@ def _from_categorical(df: _pd.DataFrame):
     dtypes = _enum_dtypes()
     columns = [c for c in df.columns if isinstance(df[c].dtype, _pd.CategoricalDtype)]
     for column in columns:
-        position = df.columns.get_loc(column)
+        position = int(df.columns.get_loc(column))
         value = df.pop(column)
         categories = _np.array(value.cat.categories)
         codes = _pd.Series(value.cat.codes)
@@ -216,7 +210,8 @@ def _from_categorical(df: _pd.DataFrame):
         # Insert in reverse order so position stays correct
         c_choices = _join_name(column, dtype_items[1][0])
         c_index = _join_name(column, dtype_items[0][0])
-        df.insert(position, column=c_choices, value=_pd.Series(choices).astype(dtype_items[1][1]))
+        choices_series = _pd.Series(choices).astype(dtype_items[1][1])
+        df.insert(position, column=c_choices, value=choices_series)
         df.insert(position, column=c_index, value=codes.astype(dtype_items[0][1]))
 
 
@@ -283,7 +278,7 @@ def _unflatten_struct_array(struct_array: _pa.StructArray) -> _pa.StructArray:
             arrs.append(child)
             flds.append(_pa.field(suffix, field.type, nullable=False))
 
-    for prefix, (names, arrs, flds) in groups.items():
+    for prefix, (_names, arrs, flds) in groups.items():
         sub_struct = _pa.StructArray.from_arrays(arrs, fields=flds)
         # Recurse for deeper nesting (e.g., "a.b.c")
         sub_struct = _unflatten_struct_array(sub_struct)
