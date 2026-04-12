@@ -36,6 +36,7 @@ from csml_data.schema.normative_types import (  # noqa: F401
     AlarmLimit,
     AnyScalar,
     AnyScalarArray,
+    AnyValue,
     Boolean,
     Byte,
     Codec,

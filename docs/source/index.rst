@@ -13,6 +13,7 @@ retrieval of historical data from EPICS Archiver Appliances.
    :caption: Contents:
 
    readme.rst
+   epics_comparison.rst
    notebooks.rst
    modules.rst
 

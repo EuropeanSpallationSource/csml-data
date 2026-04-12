@@ -3,7 +3,7 @@
 
 from typing import Generic, Optional, TypeVar
 
-from csml_data.schema._datamodel import Array, Scalar, Struct, Variant
+from csml_data.schema._datamodel import Array, Scalar, ScalarBase, Struct, Variant
 from csml_data.schema.data_type import type_variant
 
 # TODO: subclass scalar to numerical and str
@@ -22,6 +22,11 @@ class AnyScalar(Variant, Scalar):
 StructT = TypeVar("StructT", bound=Struct)
 
 AnyStruct = type_variant("AnyStruct", StructT)
+
+#: Any value type covering both scalars and structs (general variant union)
+ValueT = TypeVar("ValueT", bound=ScalarBase)
+
+AnyValue = type_variant("AnyValue", ValueT)
 
 #: Scalar Normative Types
 #: https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#scalar-t
@@ -207,8 +212,8 @@ class Display(Struct, Generic[ScalarT]):
     presented as adjustable.
 
     Where an display_t structure instance is present in a Normative Type structure, it
-    MUST be interpreted as referring to that Normative Type's field named “value”.
-    Therefore it is only used in Normative Types that have a single numeric “value”
+    MUST be interpreted as referring to that Normative Type's field named "value".
+    Therefore it is only used in Normative Types that have a single numeric "value"
     field.
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#display-t
@@ -237,7 +242,7 @@ class Display(Struct, Generic[ScalarT]):
     #: specify formatting a value to be displayed. By default, a floating point number
     #: is formatted with the number of decimal points defined in the precision field.
     #: Formatting of an EPICS database record value can be configured by including eg.
-    #: info(Q:form, “Hex”) in record definition. Choises are [Default,String,Binary,
+    #: info(Q:form, "Hex") in record definition. Choises are [Default,String,Binary,
     #: Decimal,Hex,Exponential,Engineering].
     form: Optional[Enum]
 
@@ -368,7 +373,7 @@ class NTMatrix(Struct):
 
     #: Numerical data comprising the matrix. The value is given as a single
     #: array of doubles. When value holds the data of a matrix, rather than a vector,
-    #: then the data MUST be laid out in “row major order”; that is, all the elements of
+    #: then the data MUST be laid out in "row major order"; that is, all the elements of
     #: the first row, then all the elements of the second row, and so on. For instance,
     #: where NTMatrix represented a 6x6 matrix, element (1,2) of the matrix would be in
     #: the 2nd element of value, and element (3,4) would be in the 16th element.
@@ -388,7 +393,7 @@ class NTMatrix(Struct):
     #: vector. If dim is present as contains 2 elements, of which the second is unity,
     #: and the first is not (therefore is >1) then the NTMatrix MUST be interpreted as
     #: describing a column vector.
-    dim: Array[Int]
+    dim: Optional[Array[Int]]
 
     #: Contextual information
     descriptor: Optional[String]
@@ -407,7 +412,7 @@ class NTURI(Struct, Generic[StructT]):
     """Uniform Resource Indentifier
 
     NTURI is the EPICS V4 Normative Type that describes a Uniform Resource Identifier
-    (URI) bib:uri. Specifically, NTURI carries the four parts of a “Generic URI”, as
+    (URI) bib:uri. Specifically, NTURI carries the four parts of a "Generic URI", as
     described in bib:uri as the subset of URI that share a common syntax for
     representing hierarchical relationships within the namespace. As such, NTURI is
     intended to be able to encode any generic URI scheme's data. However, NTURI's
@@ -415,7 +420,7 @@ class NTURI(Struct, Generic[StructT]):
     compliant way that EPICS agents can make a request for an identified resource from
     a channel, especially an EPICS V4 RPC channel. See ChannelRPC.
 
-    The “pva” scheme is introduced here for EPICS V4 interactions. The pva scheme
+    The "pva" scheme is introduced here for EPICS V4 interactions. The pva scheme
     implies but does not require use of the pvAccess protocol. A scheme description
     for Channel Access (implying the ca protocol) will be added later. What follows is
     a description of the syntax and semantics for the pva scheme.
@@ -431,7 +436,7 @@ class NTURI(Struct, Generic[StructT]):
     """
 
     #: The scheme name must be given. For the pva scheme, the scheme name
-    #: is “pva”. The pva scheme implies but does not require use of the pvAccess
+    #: is "pva". The pva scheme implies but does not require use of the pvAccess
     #: protocol
     scheme: String
 
@@ -451,7 +456,7 @@ class NTURI(Struct, Generic[StructT]):
 class NTNameValue(Struct, Generic[ScalarT]):
     """Normative Type that describes a system of name and scalar values.
 
-    Each name (or “key”) in the array of names, MUST be interpreted as being associated
+    Each name (or "key") in the array of names, MUST be interpreted as being associated
     with its same indexed element of the value array.
 
     Use cases: In a school, a single NTNamedValue might describe the grades from a
@@ -492,7 +497,7 @@ class NTTable(Struct, Generic[StructT]):
     normative requirement that the field names of ``value`` match the strings in
     ``labels``. The number of scalar_t[] fields in the value structure, and the length
     of labels MUST be the same. All scalar_t[] fields in the value structure MUST have
-    the same length, which is the number of “rows” in the table.
+    the same length, which is the number of "rows" in the table.
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntndarray
     """
@@ -504,7 +509,7 @@ class NTTable(Struct, Generic[StructT]):
 
     #: 0 or more scalar array instances, the column values. ({scalar_t[]  colname}0+)
     #: The data of the table are encoded in a structure named value. The columnar data
-    #: field is named “value” (rather than, for instance, “columndata”) so that the
+    #: field is named "value" (rather than, for instance, "columndata") so that the
     #: primary field of the type is named the same for all Normative Types. That helps
     #: general purpose clients identify the primary field of any Normative Type instance
     value: StructT
@@ -519,7 +524,7 @@ class NTTable(Struct, Generic[StructT]):
     timeStamp: Optional[Time]
 
 
-class NTAttribute(Struct, Generic[ScalarT]):
+class NTAttribute(Struct):
     """
     EPICS V4 Normative Type for a named attribute of any type.
 
@@ -527,13 +532,17 @@ class NTAttribute(Struct, Generic[ScalarT]):
     additional strings. This allows, for example, a collection of attributes to be
     queried on the basis of attribute name or tags.
 
+    The ``value`` field is a variant union over all scalar types, matching the
+    EPICS spec and p4p's use of a variant (``"v"``) type code.
+
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntattribute
     """
 
-    #: The name of the attribute. The “key” of the key-value pair.
+    #: The name of the attribute. The "key" of the key-value pair.
     name: String
 
-    #: The value of the attribute. The “value” of a key-value pair.
+    #: The value of the attribute. The "value" of a key-value pair.
+    #: Represented as a variant union (any scalar type).
     value: ScalarT
 
     #: Additional tags that an attribute can carry.
