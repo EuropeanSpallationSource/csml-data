@@ -8,11 +8,12 @@ from csml_data.convert import _p4p_types
 from csml_data.schema._datamodel import Array, Scalar, Struct, Variant
 from csml_data.schema._utils import get_subclasses
 from csml_data.schema.data_type import unwrap_schema, type_struct
+from csml_data.schema.data_type import ArrayType, DataType, VariantType
 from csml_data.schema.normative_types import (
     NTURI,
     Int,
+    NTAttribute,
     # NTAggregate,
-    # NTAttribute,
     NTEnum,
     # NTMatrix,
     NTMultiChannel,
@@ -21,6 +22,7 @@ from csml_data.schema.normative_types import (
     NTScalar,
     NTScalarArray,
     NTTable,
+    ScalarT,
     String,
     UInt,
 )
@@ -37,8 +39,22 @@ class TestSchema(ut.TestCase):
     # def test_aggregate(self):
     #     self.help_test(NTAggregate)
 
-    # def test_attribute(self):
-    #     self.help_test(NTAttribute)
+    def test_attribute(self):
+        """NTAttribute round-trips through p4p types.
+
+        NTAttribute.value is a variant union (ScalarT), which maps to p4p's
+        "v" type code. This test verifies the round-trip without using p4p.nt
+        because p4p does not expose a standalone NTAttribute builder.
+        """
+        dt = DataType(NTAttribute)
+        p4p_type = _p4p_types.to_p4p_type(dt)
+        self.assertEqual(p4p_type.getID(), "epics:nt/NTAttribute:1.0")
+        # value field should be "v" (variant)
+        p4p_fields = dict(p4p_type.items())
+        self.assertEqual(p4p_fields["value"], "v")
+        # round-trip
+        rt = _p4p_types.from_p4p_type(p4p_type)
+        self.assertEqual(rt.schema, NTAttribute)
 
     def test_enum(self):
         self.help_test(NTEnum)
@@ -101,6 +117,21 @@ class TestSchema(ut.TestCase):
                 ("columnB", "as"),
             ],
         )
+
+    def test_union_array(self):
+        """Union array (Array[ScalarT]) round-trips through p4p as "av"."""
+        dt = DataType(Array[ScalarT])
+        self.assertIsInstance(dt, ArrayType)
+        self.assertIsInstance(dt.field.data_type, VariantType)
+        # p4p type code
+        p4p_type = _p4p_types.to_p4p_type(dt)
+        self.assertEqual(p4p_type, "av")
+        # round-trip
+        rt = _p4p_types.from_p4p_type(p4p_type)
+        self.assertEqual(dt, rt)
+        # subtyping: union array accepts concrete arrays
+        self.assertGreaterEqual(dt, DataType(Array[Int]))
+        self.assertFalse(DataType(Array[Int]) >= dt)
 
     def test_uri(self):
         fields = {"argA": UInt, "arg2": String}

@@ -177,7 +177,13 @@ def strip_empty_fields(__value: p4p.Value):
 
 def _from_variant_type(
     data_type: VariantType,
-) -> tuple[Literal["U"], str, list]:
+) -> P4pVariant:
+    # Bound TypeVar variants (e.g. ScalarT bound=Scalar) whose wrapper
+    # has a direct p4p scalar code (e.g. AnyScalar → "v") use that code
+    # directly rather than expanding into a named union.
+    wrapper = data_type.wrapper
+    if wrapper in scalar_to_p4p_code:
+        return scalar_to_p4p_code[wrapper]
     fields = []
     for f in data_type.fields:
         name = f.name

@@ -92,11 +92,11 @@ Fundamental Field Types
      - ``Array[StructT]``
      - e.g. ``Array[Dimension]``, ``Array[NTAttribute]``.
    * - ``unionArray``
-     - --
-     - **Not supported.** Affects ``NTMultiChannel`` which requires
-       mixed-type values per channel. p4p also lacks ``unionArray`` support
-       for ``NTMultiChannel`` (uses a scalar array instead), so this gap is
-       inherited.
+     - ``Array[ScalarT]``
+     - Supported via ``Array`` parameterized with a variant TypeVar. Maps
+       to p4p's ``"av"`` type code. Each element can hold any scalar type.
+       p4p's ``NTMultiChannel`` uses a concrete scalar array instead, so
+       union arrays are not exercised by current NT types.
 
 Standard Sub-Structures
 -----------------------
@@ -273,9 +273,6 @@ csml_data's Own Choices
 These differences are specific to ``csml_data`` and do not come from p4p or
 pvxs:
 
-- **No ``unionArray`` type** -- while this gap is reinforced by p4p's
-  ``NTMultiChannel`` design, the absence of ``unionArray`` as a fundamental
-  type in the data model is csml_data's own limitation.
 - **No unconstrained variant union** -- ``AnyValue`` covers scalars and
   structs but not arrays. p4p's ``"v"`` type code is technically
   unconstrained, though in practice it carries only scalars.
