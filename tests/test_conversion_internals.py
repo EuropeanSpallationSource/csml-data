@@ -4,6 +4,7 @@ import typing as tp
 import unittest as ut
 from unittest.mock import MagicMock
 
+import numpy as np
 import p4p  # type: ignore
 import p4p.nt  # type: ignore
 import pyarrow as pa
@@ -211,7 +212,7 @@ class TestArrayConverter(ut.TestCase):
         arrow_val = conv.p4p_to_arrow([1, 2, 3])
         self.assertEqual(arrow_val.as_py(), [1, 2, 3])
         p4p_val = conv.arrow_to_p4p(arrow_val)
-        self.assertEqual(p4p_val, [1, 2, 3])
+        np.testing.assert_array_equal(p4p_val, [1, 2, 3])
 
     def test_is_struct_array(self):
         """Scalar array is not a struct array."""

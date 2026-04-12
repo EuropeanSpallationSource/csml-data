@@ -169,11 +169,15 @@ class ArrayConverter(ConverterBase[ArrayType]):
     @override
     def arrow_to_p4p(
         self, __value: pa.ListScalar, /
-    ) -> list[p4p.Value] | list[int] | list[float] | list[str] | list[bool]:
-
-        # if __value is None:
-        #    return None
-        return __value.as_py()
+    ) -> np.ndarray | list[str] | list[p4p.Value]:
+        # For numeric/boolean arrays, extract a numpy view (zero-copy from
+        # Arrow buffer) instead of creating a Python list of boxed scalars.
+        # p4p accepts numpy arrays directly for array fields.
+        # String arrays don't support zero-copy and fall back to .as_py().
+        try:
+            return __value.values.to_numpy(zero_copy_only=True)
+        except pa.lib.ArrowInvalid:
+            return __value.as_py()
 
     @override
     def p4p_to_arrow(
