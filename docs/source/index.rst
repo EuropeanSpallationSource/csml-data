@@ -14,6 +14,7 @@ retrieval of historical data from EPICS Archiver Appliances.
 
    readme.rst
    epics_comparison.rst
+   archiver_comparison.rst
    schema_roadmap.rst
    notebooks.rst
    modules.rst

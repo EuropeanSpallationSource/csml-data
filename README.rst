@@ -45,10 +45,14 @@ Intended use
 
 4. Retrieve archived data
 
-   Use the ``archive`` subpackage to retrieve historical data from an EPICS Archiver Appliance
-   and obtain a pandas DataFrame in the same p4p-compliant format as live data. The function
-   ``get_archived_data`` in ``archive._decoder`` fetches, decodes protobuf data, and
-   maps EPICS metadata (display, control, alarm) to normative type columns.
+   Use the ``archive`` subpackage (experimental) to retrieve historical data from an EPICS
+   Archiver Appliance and obtain a pandas DataFrame in the same p4p-compliant format as live
+   data. The function ``get_archived_data`` in ``archive._decoder`` fetches, decodes protobuf
+   data, and maps EPICS metadata (display, control, alarm) to normative type columns.
+
+   Because archived and live data share the same DataFrame schema, machine learning workflows
+   are simplified: training data is retrieved from the archiver while inference data comes
+   from the live machine via the p4p interface.
 
    Set the environment variables ``ARCHIVER_HOSTS`` (JSON list of hostnames) and optionally
    ``TIMEZONE`` (defaults to UTC) before importing the module.
