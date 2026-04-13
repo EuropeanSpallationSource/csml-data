@@ -57,10 +57,7 @@ Intended use
 
 Todo
 ----
-1. Replace wrapper classes with C-types. This step would likely replace the p4p dependency, or develop
-   the p4p interface (preferred). The goal is to implement the binary protocols in Python to avoid the
-   need to copy data.
-2. Develop the normative types (preferred) or create a new schema. (See TODOs in the module ``schema``).
+1. Develop the normative types or create a new schema. (See TODOs in the module ``schema`` and ``future._new_schema``).
 
 Installation for users
 ----------------------
