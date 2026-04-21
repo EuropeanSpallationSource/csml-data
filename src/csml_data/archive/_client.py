@@ -19,17 +19,45 @@ def fix_json_incomplete_loads(item: dict) -> dict[str, PyScalar]: ...
 @overload
 def fix_json_incomplete_loads(item: str) -> PyScalar: ...
 def fix_json_incomplete_loads(item):
+    """Recursively coerce string leaves that still hold JSON-encoded scalars.
+
+    The EPICS Archiver Appliance JSON responses leave some scalar fields as
+    JSON-encoded strings (e.g. ``"42"``, ``"true"``, ``"[1, 2, 3]"``) instead
+    of decoding them into native JSON numbers, booleans, or arrays. This
+    helper walks nested ``list`` / ``dict`` structures and attempts a second
+    ``json.loads`` on each string leaf, returning the parsed value on
+    success and the original string otherwise.
+
+    Any ``%`` characters in string leaves are escaped as ``\\%`` before
+    parsing, to sidestep a known archiver quirk where bare ``%`` confuses
+    the JSON decoder.
+
+    Args:
+        item: A ``list``, ``dict``, or ``str`` to normalise. Lists and
+            dicts are traversed recursively; strings are json-decoded in
+            place when possible.
+
+    Returns:
+        The same shape as ``item``, with string leaves replaced by their
+        decoded Python values where decoding succeeded.
+
+    Example:
+        >>> fix_json_incomplete_loads({"n": "42", "flag": "true", "name": "pv1"})
+        {'n': 42, 'flag': True, 'name': 'pv1'}
+        >>> fix_json_incomplete_loads(["1", "2.5", "not json"])
+        [1, 2.5, 'not json']
+    """
     if isinstance(item, list):
         return [fix_json_incomplete_loads(i) for i in item]
     if isinstance(item, dict):
         return {k: fix_json_incomplete_loads(v) for k, v in item.items()}
     try:
-        return json.loads(item.replace("%", "\%"))
+        return json.loads(item.replace("%", r"\%"))
     except json.JSONDecodeError:
         return item
 
 
-class ArchiveReader:
+class ArchiveReader:  # pylint: disable=too-many-public-methods
     """Read raw data and meta data from EPICS Archiver Appliance.
 
     Implements GET requests from the Management API and User Guide.
@@ -230,7 +258,7 @@ class ArchiveReader:
         return self._json_fixed_request("/getArchivedWaveforms")
 
     def get_data_json(
-        self, pv_name: str, begin: str, end: str, mime_type: str = "json", **kwargs
+        self, pv_name: str, begin: str, end: str, **kwargs
     ) -> list[dict[str, dict]]:
         """Get archived data.
 
@@ -329,7 +357,8 @@ class ArchiveReader:
     def get_currently_disconnected_pvs(self) -> list[dict]:
         """Get PVs that are currently disconnected.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/CurrentlyDisconnectedPVs.html
+        Javadoc:
+            http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/CurrentlyDisconnectedPVs.html
 
         Returns:
             list[dict]: PVs that are currently disconnected.
