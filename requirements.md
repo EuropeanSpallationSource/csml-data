@@ -44,7 +44,7 @@ The type system shall model the following EPICS Normative Types:
 | `NTScalarArray[ScalarT]` | Array of scalars with metadata |
 | `NTEnum` | Enumerated value with choices |
 | `NTMatrix` | Row-major matrix with dimensions |
-| `NTNDArray[ScalarArrayT]` | N-dimensional array with codec and dimension info |
+| `NTNDArray[NumberArrayT]` | N-dimensional array with codec and dimension info |
 | `NTTable[StructT]` | Columnar table with labels |
 | `NTNameValue[ScalarT]` | Key-value pairs |
 | `NTAttribute` | Named attribute with variant value and provenance |

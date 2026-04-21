@@ -4,14 +4,6 @@ Defines Python generic classes that model EPICS data structures, along with
 introspection utilities for structural comparison and schema discovery.
 """
 
-from csml_data.schema.datamodel import (  # noqa: F401
-    Array,
-    DataWrapper,
-    Scalar,
-    ScalarBase,
-    Struct,
-    Variant,
-)
 from csml_data.schema.data_type import (  # noqa: F401
     ArrayField,
     ArrayType,
@@ -30,12 +22,20 @@ from csml_data.schema.data_type import (  # noqa: F401
     type_variant,
     unwrap_schema,
 )
+from csml_data.schema.datamodel import (  # noqa: F401
+    Array,
+    DataWrapper,
+    Scalar,
+    ScalarBase,
+    Struct,
+    Variant,
+)
 from csml_data.schema.normative_types import (  # noqa: F401
     NTURI,
     Alarm,
     AlarmLimit,
+    AnyNumberArray,
     AnyScalar,
-    AnyScalarArray,
     AnyValue,
     Boolean,
     Byte,

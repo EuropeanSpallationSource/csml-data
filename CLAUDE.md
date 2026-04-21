@@ -87,7 +87,7 @@ src/csml_data/
 
 The core design is a three-layer type system that enables automatic conversion between formats:
 
-1. **Schema layer** (`schema/`) — Python classes using generics and type hints to define data structures. Base classes: `Scalar`, `Array[ItemT]`, `Struct` (metaclass-driven field descriptors), `Variant` (union types). `normative_types.py` defines EPICS Normative Types (e.g., `NTScalar[ScalarT]`, `NTNDArray[ScalarArrayT]`) as `Struct` subclasses with metadata fields (Alarm, Time, Display, Control).
+1. **Schema layer** (`schema/`) — Python classes using generics and type hints to define data structures. Base classes: `Scalar`, `Array[ItemT]`, `Struct` (metaclass-driven field descriptors), `Variant` (union types). `normative_types.py` defines EPICS Normative Types (e.g., `NTScalar[ScalarT]`, `NTNDArray[NumberArrayT]`) as `Struct` subclasses with metadata fields (Alarm, Time, Display, Control).
 
 2. **DataType layer** (`schema/data_type.py`) — Introspection system that wraps schemas into `DataType` objects (`ScalarType`, `ArrayType`, `StructType`, `VariantType`). Each has `Fields` for structural comparison, subtype checking (`>=`), and schema discovery (`find_schema`). `DataType` uses a singleton cache (`_members`). Factory functions `type_variant()` and `type_struct()` create new types dynamically.
 

@@ -7,6 +7,43 @@ PyArrow, and pandas.  However, several design limitations motivate further
 development.  An experimental prototype in ``future.new_schema`` explores
 an alternative approach.
 
+Why Python Type Hints
+---------------------
+
+The `EPICS V4 Normative Types
+<https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html>`_
+(see also the `ntCPP reference
+<https://epics-docs-dev2.readthedocs.io/en/latest/normative-types/ntCPP.html>`_)
+are defined as nested p4p / pvData structures.  Working with them directly
+means reading ``Value`` objects whose field names, nullability, and element
+dtypes are only visible at runtime.  By re-expressing the same structures as
+Python classes with type hints, ``csml_data`` gains:
+
+* **Visibility in the editor.**  Fields and their types appear in IDE
+  autocompletion, hover tooltips, and "go to definition" — a user writing
+  ``nt.value`` or ``nt.alarm.severity`` sees the structure without opening
+  the spec.
+* **Static verification.**  Tools like ``mypy`` and ``pyright`` check that
+  constructed values match the Normative Type shape, catching missing or
+  misnamed fields before runtime.
+* **Generic element types.**  Parameterised types such as
+  ``NTScalar[Double]`` or ``NTNDArray[Array[Float]]`` keep the element dtype
+  in the type system, so downstream conversions to PyArrow or pandas can be
+  driven by introspection instead of string tags.
+* **Single source of truth.**  The same class declarations drive p4p
+  type-code generation, PyArrow schema generation, and docstring / Sphinx
+  API docs — keeping code, schema, and documentation in sync.
+* **Structural subtyping.**  :mod:`csml_data.schema.data_type` uses these
+  annotations to compute :class:`~csml_data.schema.data_type.Fields`
+  objects, which in turn power schema-matching: a p4p ``Value`` is
+  identified as an ``NTScalar[Double]`` by checking that its fields are a
+  superset of the declared ones.
+
+These are the properties the current schema already delivers.  The roadmap
+below targets the places where the **current** type hints are still too
+loose (e.g. numeric metadata applied to string scalars) or too rigid (e.g.
+``NTMatrix`` fixed to ``Double`` and two dimensions) to exploit them fully.
+
 Current Limitations
 -------------------
 

@@ -49,7 +49,7 @@ separates three concerns:
 
    Concrete Normative Types are then one-liners:
    ``NTScalar``, ``NTNumber``, ``NTEnum``, ``NTCategory``, ``NTAttribute``,
-   ``NTStruct``, ``NTAggregate``, ``NTArray``, ``NTNDArray``, ``NTTable``,
+   ``NTStruct``, ``NTAggregate``, ``NTTensor``, ``NTNDArray``, ``NTTable``,
    ``NTMultiChannel`` and the standalone ``NTURI``.
 
 Relationship to the active schema
@@ -77,7 +77,7 @@ Intentionally absent types
   :class:`Enumeration`, which encode the choices directly as
   ``enum.Enum`` members so the index-to-label mapping is part of the
   type definition rather than runtime data.
-* ``NTMatrix`` is subsumed by ``NTArray`` with ``len(shape) == 2``.
+* ``NTMatrix`` is subsumed by ``NTTensor`` with ``len(shape) == 2``.
 * ``NTNameValue`` can be represented as an ``NTStruct`` whose struct type
   is created dynamically at runtime via
   :func:`~csml_data.schema.data_type.type_struct`.
@@ -154,7 +154,7 @@ __all__ = [
     "NTAttribute",
     "NTStruct",
     "NTAggregate",
-    "NTArray",
+    "NTTensor",
     "NTNDArray",
     "NTTable",
     "NTMultiChannel",
@@ -832,7 +832,7 @@ class NTAggregate(NTStruct[Aggregated[NumberT]], Generic[NumberT]):
     payload shape."""
 
 
-class NTArray(
+class NTTensor(
     NTData[Array[ScalarBaseT], TensorMetadata[ScalarBaseT]], Generic[ScalarBaseT]
 ):
     """N-dimensional array (tensor) PV with optional ``shape`` and ``mask``.
@@ -849,7 +849,7 @@ class NTNDArray(NTData[Array[NumberT], NDTensorMetadata[NumberT]], Generic[Numbe
     :class:`NDTensorMetadata`."""
 
 
-class NTTable(NTArray[StructT], Generic[StructT]):
+class NTTable(NTTensor[StructT], Generic[StructT]):
     """Column-oriented table: an array of rows where each row is a ``Struct``.
 
     .. todo:: Recover the missing ``labels`` (``Array[Str]``) field from the

@@ -187,7 +187,7 @@ Covered Types
        a standalone ``NTAttribute`` class.
    * - ``NTNDArray``
      - :class:`~csml_data.schema.normative_types.NTNDArray`
-     - Value is typed via the ``AnyScalarArray`` variant with matching tags.
+     - Value is typed via the ``AnyNumberArray`` variant with matching tags.
        Missing top-level ``descriptor`` and ``display`` -- **follows
        p4p/pvxs** which also omit both.
    * - ``NTMultiChannel``
