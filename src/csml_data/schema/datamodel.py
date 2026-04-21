@@ -67,8 +67,9 @@ class Array(DataWrapper, Sequence[ScalarBaseT], Generic[ScalarBaseT]):
     """Data wrapper for Sequences of items.
 
     Example:
-    >>> type_ = Array[Scalar]
-    >>> arr = type_(['a', 'b', 'c'])
+    >>> from csml_data.schema.normative_types import String
+    >>> ArrayString = Array[String]
+    >>> arr = ArrayString(['a', 'b', 'c'])
     >>> arr
     Array(['a', 'b', 'c'])
     >>> assert len(arr) == 3
