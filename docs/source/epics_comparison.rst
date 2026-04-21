@@ -73,16 +73,16 @@ Fundamental Field Types
      - csml_data
      - Notes
    * - ``scalar``
-     - :class:`~csml_data.schema._datamodel.Scalar`
+     - :class:`~csml_data.schema.datamodel.Scalar`
      -
    * - ``scalarArray``
      - ``Array[T]`` (e.g. ``Array[Int]``)
      - Homogeneous array of a single scalar type.
    * - ``structure``
-     - :class:`~csml_data.schema._datamodel.Struct`
+     - :class:`~csml_data.schema.datamodel.Struct`
      -
    * - ``union`` (named)
-     - :class:`~csml_data.schema._datamodel.Variant`
+     - :class:`~csml_data.schema.datamodel.Variant`
      - Uses ``_type_var`` constraints to enumerate alternatives.
    * - ``union`` (variant/any)
      - ``AnyScalar``, ``AnyStruct``, ``AnyValue``

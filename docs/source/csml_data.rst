@@ -26,7 +26,7 @@ Normative Types
 Data Model
 ~~~~~~~~~~
 
-.. automodule:: csml_data.schema._datamodel
+.. automodule:: csml_data.schema.datamodel
    :members:
    :undoc-members:
    :show-inheritance:

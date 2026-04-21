@@ -8,7 +8,7 @@ sketch of where the schema layer could evolve.
 
 Motivation
 ----------
-The active schema (:mod:`csml_data.schema._datamodel` and
+The active schema (:mod:`csml_data.schema.datamodel` and
 :mod:`csml_data.schema.normative_types`) models EPICS Normative Types as
 ``Struct`` subclasses where metadata fields (``Alarm``, ``Time``, ``Display``,
 ``Control``, …) are defined inline on each NT class. This prototype instead
@@ -54,7 +54,7 @@ separates three concerns:
 
 Relationship to the active schema
 ---------------------------------
-This file re-uses primitives from :mod:`csml_data.schema._datamodel`
+This file re-uses primitives from :mod:`csml_data.schema.datamodel`
 (``Struct``, ``Scalar``, ``Array``, ``DataWrapperT``,
 ``ScalarBaseT``) but defines its own ``ScalarT`` TypeVar and introduces a
 parallel type hierarchy on top. There is currently no converter, no
@@ -161,7 +161,7 @@ __all__ = [
     "NTURI",
 ]
 
-from csml_data.schema._datamodel import (
+from csml_data.schema.datamodel import (
     Array,
     DataWrapperT,
     Scalar,

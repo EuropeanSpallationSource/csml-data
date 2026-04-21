@@ -4,7 +4,7 @@ from typing import Optional
 
 import pyarrow as pa  # type: ignore
 
-from csml_data.schema._datamodel import Array, Struct, Variant
+from csml_data.schema.datamodel import Array, Struct, Variant
 from csml_data.schema.data_type import (
     ArrayField,
     ArrayType,

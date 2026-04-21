@@ -170,7 +170,7 @@ class TestUtils(ut.TestCase):
 
     def test_type_is_generic(self):
         """Generic types with matching parameters match."""
-        from csml_data.schema._datamodel import Array
+        from csml_data.schema.datamodel import Array
         self.assertTrue(type_is(Array[Int], Array[Int]))
         self.assertFalse(type_is(Array[Int], Array[Boolean]))
 

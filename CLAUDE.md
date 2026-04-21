@@ -62,7 +62,7 @@ src/csml_data/
 ├── py.typed
 ├── schema/                  # Layer 1: Type system
 │   ├── __init__.py
-│   ├── _datamodel.py        # Base classes (Wrapper, Scalar, Array, Struct, Variant)
+│   ├── datamodel.py         # Base classes (Wrapper, Scalar, Array, Struct, Variant)
 │   ├── _utils.py            # Type introspection helpers
 │   ├── data_type.py         # DataType introspection & singleton cache
 │   └── normative_types.py   # EPICS Normative Types (NTScalar, NTNDArray, etc.)
@@ -140,4 +140,4 @@ Google style docstrings. All modules include `doctest.testmod()` at the bottom �
 
 ## Notes
 
-- `src/future/` (untracked) contains experimental code (`_new_schema.py`) exploring an alternative ABC-based schema design. Not part of the active codebase.
+- `src/future/` (untracked) contains experimental code (`new_schema.py`) exploring an alternative ABC-based schema design. Not part of the active codebase.

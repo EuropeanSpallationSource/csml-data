@@ -4,7 +4,7 @@ from typing import Any, Literal, TypeAlias, TypeGuard, TypeVar, get_args
 
 import p4p  # type: ignore
 
-from csml_data.schema._datamodel import Array, Scalar, Struct, Variant
+from csml_data.schema.datamodel import Array, Scalar, Struct, Variant
 from csml_data.schema.data_type import (
     ArrayField,
     ArrayType,

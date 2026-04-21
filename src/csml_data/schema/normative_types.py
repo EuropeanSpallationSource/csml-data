@@ -3,7 +3,7 @@
 
 from typing import Generic, Optional, TypeVar
 
-from csml_data.schema._datamodel import Array, Scalar, ScalarBase, Struct, Variant
+from csml_data.schema.datamodel import Array, Scalar, ScalarBase, Struct, Variant
 from csml_data.schema.data_type import type_variant
 
 # TODO: subclass scalar to numerical and str
@@ -160,7 +160,7 @@ class AlarmLimit(Struct, Generic[ScalarT]):
 
     TODO: Separate sub-fields for each of the four limits
     TODO: Add description, operator instruction and potential risk for each alarm limit.
-    TODO: Replace AnyBasic with any numeric.
+    TODO: Replace AnyScalar with any numeric.
     TODO: Rename to AlarmLimits
     TODO: Change datatype of hysteris to T
     """

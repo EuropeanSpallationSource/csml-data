@@ -19,7 +19,7 @@ from typing import (
 from typing_extensions import override
 
 from csml_data.schema import _utils
-from csml_data.schema._datamodel import (
+from csml_data.schema.datamodel import (
     Array,
     DataWrapper,
     Scalar,

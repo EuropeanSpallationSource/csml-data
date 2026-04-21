@@ -5,7 +5,7 @@ import unittest as ut
 from typing import Generic, Optional, TypeVar
 
 from csml_data.schema import _utils
-from csml_data.schema._datamodel import (
+from csml_data.schema.datamodel import (
     Array,
     DataWrapper,
     Scalar,

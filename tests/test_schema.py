@@ -5,7 +5,7 @@ import unittest as ut
 from p4p import nt  # type: ignore
 
 from csml_data.convert import _p4p_types
-from csml_data.schema._datamodel import Array, Scalar, Struct, Variant
+from csml_data.schema.datamodel import Array, Scalar, Struct, Variant
 from csml_data.schema._utils import get_subclasses
 from csml_data.schema.data_type import (
     ArrayType,

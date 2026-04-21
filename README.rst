@@ -16,7 +16,7 @@ Intended use
       For example, ``NTNDArray[Array[Long]]``. Schemas are based on Python type hinting, Generic classes
       and wrapper classes, that carry all information needed for creation of p4p or Arrow data types.
 
-   b. Alternatively, use the module ``schema._datamodel`` to create customised data schema for scalar,
+   b. Alternatively, use the module ``schema.datamodel`` to create customised data schema for scalar,
       array, structured and variant data. The base classes ``Struct``, ``Variant`` and ``Scalar`` need
       to be subclassed, see module ``schema.normative_types`` for examples. A subclass of the base class
       ``Variant`` is defined by one class parameter of type ``TypeVar``. Functions ``type_variant`` and
@@ -27,7 +27,7 @@ Intended use
 
    a. Use the ``convert.p4p2arrow`` module to automatically identify or generate p4p and PyArrow data
       types from the data schema. Then, convert the actual data in between. In this case, the wrapper
-      classes defined in module ``schema._datamodel`` are used for conversion between data types only
+      classes defined in module ``schema.datamodel`` are used for conversion between data types only
       and are not used to wrap the data.
 
    b. Alternatively, use the module ``convert.p4p2pandas`` to convert a list of p4p values of the same
@@ -36,7 +36,7 @@ Intended use
       of p4p values. See example in ``notebooks/p4p2dataframe.ipynb``.
 
    c. Alternatively, use customised ``Array``, ``Scalar``, ``Variant`` and ``Struct`` classes defined in
-      the ``schema._datamodel`` module to wrap data. The ``Array`` and ``Struct`` classes implement the
+      the ``schema.datamodel`` module to wrap data. The ``Array`` and ``Struct`` classes implement the
       Python protocols ``Sequence`` and ``Mapping``, respectively.
 
 3. Resample data in pandas, using time integrals. The result is a pandas DataFrame that can be converted
@@ -61,7 +61,7 @@ Intended use
 
 Todo
 ----
-1. Develop the normative types or create a new schema. (See TODOs in the module ``schema`` and ``future._new_schema``).
+1. Develop the normative types or create a new schema. (See TODOs in the module ``schema`` and ``future.new_schema``).
 
 Installation for users
 ----------------------

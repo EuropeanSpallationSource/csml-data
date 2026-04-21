@@ -4,7 +4,7 @@ Schema Roadmap
 The current normative type schema in ``csml_data.schema.normative_types``
 provides a working foundation for bidirectional conversion between p4p,
 PyArrow, and pandas.  However, several design limitations motivate further
-development.  An experimental prototype in ``future._new_schema`` explores
+development.  An experimental prototype in ``future.new_schema`` explores
 an alternative approach.
 
 Current Limitations
@@ -52,10 +52,10 @@ Composability Issues
 * **AlarmLimit granularity.**
   ``AlarmLimit`` needs separate sub-fields for each limit boundary.
 
-Proposed Design (``future._new_schema``)
+Proposed Design (``future.new_schema``)
 -----------------------------------------
 
-The experimental prototype in ``src/future/_new_schema.py`` addresses the
+The experimental prototype in ``src/future/new_schema.py`` addresses the
 above issues with three key changes.
 
 Closed Numeric Type Hierarchy
@@ -111,7 +111,7 @@ Additional improvements:
 Status
 ------
 
-The prototype in ``future._new_schema`` is experimental.  It has no
+The prototype in ``future.new_schema`` is experimental.  It has no
 converter implementation, no p4p or PyArrow mapping, and no production
 integration.  It is intentionally uncoupled from the active codebase to
 allow free exploration of the design space.

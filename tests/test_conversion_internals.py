@@ -1,4 +1,4 @@
-"""Tests for conversion internals: _arrow_types, _p4p_types, p4p2arrow, _datamodel."""
+"""Tests for conversion internals: _arrow_types, _p4p_types, p4p2arrow, datamodel."""
 
 import typing as tp
 import unittest as ut
@@ -10,7 +10,7 @@ import p4p.nt  # type: ignore
 import pyarrow as pa
 
 from csml_data.convert import _arrow_types, _p4p_types, p4p2arrow
-from csml_data.schema._datamodel import (
+from csml_data.schema.datamodel import (
     Array,
     DataWrapper,
     Scalar,
@@ -313,7 +313,7 @@ class TestConverterFactory(ut.TestCase):
             p4p2arrow.converter.default(fake)
 
 
-# ── _datamodel ────────────────────────────────────────────────────────
+# ── datamodel ─────────────────────────────────────────────────────────
 
 
 class TestDataWrapper(ut.TestCase):
