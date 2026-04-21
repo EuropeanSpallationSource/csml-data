@@ -67,7 +67,9 @@ Type Safety Gaps
 Incomplete Type Coverage
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-* Missing half-precision float type.
+* Missing half-precision (FP16) and emerging low-precision float formats
+  (BFloat16, FP8 E4M3/E5M2, FP4 E2M1) commonly used in modern machine
+  learning training and inference.
 * ``NTMatrix`` is hardcoded to ``Double`` and two-dimensional arrays only.
 * ``Time.nanoseconds`` and ``Time.userTag`` should be optional but are
   required.
@@ -98,12 +100,25 @@ above issues with three key changes.
 Closed Numeric Type Hierarchy
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The generic ``Scalar`` base is replaced with concrete primitive types
-(``Bool``, ``Int8``/``UInt8`` through ``Int64``/``UInt64``, ``Float32``,
-``Float64``, ``EnumIndex``), all inheriting from a ``Number`` base class.
+The generic ``Scalar`` base is replaced with concrete primitive types,
+all inheriting from a ``Number`` base class:
+
+* **Integers:** ``Int8`` / ``UInt8`` through ``Int64`` / ``UInt64``.
+* **Standard floats:** ``Float32`` and ``Float64`` (IEEE 754 single and
+  double precision).
+* **ML-oriented low-precision floats:** ``Float16`` (FP16),
+  ``BFloat16`` (brain float — FP32 exponent range with 7-bit mantissa,
+  widely used in deep-learning training on TPUs and modern GPUs),
+  ``Float8E4M3`` and ``Float8E5M2`` (OCP / IEEE P3109 FP8 formats for
+  weights/activations and gradients respectively), and ``Float4E2M1``
+  (the emerging FP4 format used by NVIDIA Blackwell and similar
+  hardware).
+* **Boolean / enum index:** ``Bool`` and ``EnumIndex``.
+
 ``Str`` is a separate marker subclass.  This enables type-safe dispatch:
 numeric metadata can be constrained to ``Number`` subtypes at the type
-level.
+level, and the expanded float hierarchy makes the schema usable for
+machine-learning workloads where low-precision formats dominate.
 
 Metadata Segregation
 ~~~~~~~~~~~~~~~~~~~~

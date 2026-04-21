@@ -110,7 +110,11 @@ __all__ = [
     "UInt32",
     "Int64",
     "UInt64",
+    "Float4E2M1",
+    "Float8E4M3",
+    "Float8E5M2",
     "Float16",
+    "BFloat16",
     "Float32",
     "Float64",
     # Enums
@@ -244,7 +248,48 @@ class UInt64(Number):
 
 
 class Float16(Number):
-    """Half-precision IEEE 754 floating point."""
+    """Half-precision IEEE 754 floating point (FP16).
+
+    1 sign bit, 5 exponent bits, 10 mantissa bits. Common in machine-learning
+    inference and mixed-precision training on GPUs.
+    """
+
+
+class BFloat16(Number):
+    """Brain floating point (bfloat16, BF16).
+
+    1 sign bit, 8 exponent bits, 7 mantissa bits. Shares Float32's exponent
+    range but with reduced precision; widely used in deep-learning training
+    on TPUs and modern GPUs where the larger dynamic range avoids overflow
+    issues that FP16 suffers from.
+    """
+
+
+class Float8E4M3(Number):
+    """8-bit float with 4-bit exponent and 3-bit mantissa (FP8 E4M3).
+
+    Higher precision, lower range. Typically used for weights and
+    activations in FP8-quantised ML models. Follows the OCP / IEEE P3109
+    "E4M3" convention.
+    """
+
+
+class Float8E5M2(Number):
+    """8-bit float with 5-bit exponent and 2-bit mantissa (FP8 E5M2).
+
+    Larger dynamic range, lower precision than E4M3. Typically used for
+    gradients in FP8 training. Follows the OCP / IEEE P3109 "E5M2"
+    convention.
+    """
+
+
+class Float4E2M1(Number):
+    """4-bit float with 2-bit exponent and 1-bit mantissa (FP4 E2M1).
+
+    Emerging format used by NVIDIA Blackwell and similar hardware for
+    extreme-low-precision inference and training. Follows the OCP
+    microscaling (MX) "E2M1" convention.
+    """
 
 
 class Float32(Number):
