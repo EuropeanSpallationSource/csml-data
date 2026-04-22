@@ -27,12 +27,13 @@ differs in the following ways:
   as a ``dict`` (see :meth:`ArchiveChunk.dynamic_metadata`) rather than a
   list of sub-messages.
 
-* **PayloadInfo unused slots.** Upstream reserves tag numbers 5–14 with
-  placeholder ``unused00..unused08`` ``double`` fields and ``unused09``
-  ``string`` for backwards compatibility. The local schema comments these
-  out. Wire compatibility is preserved because those slots are never
-  populated by current archivers, but the local definition will silently
-  accept (and ignore) any data on those tags.
+* **PayloadInfo unused slots.** Upstream keeps tag numbers 5–14 occupied
+  by placeholder ``unused00..unused08`` ``double`` fields and ``unused09``
+  ``string`` for backwards compatibility. The local schema omits those
+  field declarations entirely and uses ``reserved 5 to 14;`` instead —
+  wire compatibility is preserved (unknown tags are silently ignored by
+  proto3 decoders), and the ``reserved`` clause makes accidentally
+  re-assigning those tag numbers to a new field a compile-time error.
 
 * **V4 userTag.** Present on :class:`V4GenericBytes` in both versions; no
   divergence.

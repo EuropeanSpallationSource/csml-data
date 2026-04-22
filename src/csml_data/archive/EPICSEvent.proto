@@ -209,19 +209,8 @@ message PayloadInfo {
   string pvname = 2;
   int32 year = 3;
   int32 elementCount = 4;
-// Items from 5 to 14 are no longer to be used.
-//  double unused00 = 5;
-//  double unused01 = 6;
-//  double unused02 = 7;
-//  double unused03 = 8;
-//  double unused04 = 9;
-//  double unused05 = 10;
-//  double unused06 = 11;
-//  double unused07 = 12;
-//  double unused08 = 13;
-//  string unused09 = 14;
-// Stick these into the headers using the field names
+// Items from 5 to 14 are no longer to be used. Stick these into the headers using the field names.
 // For example, units comes in as EGU in the headers.
-// End of unused elements
+  reserved 5 to 14;
   map<string,string> headers = 15;
 }
