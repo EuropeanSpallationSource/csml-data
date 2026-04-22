@@ -3,6 +3,45 @@
 This module handles the full pipeline from raw archiver bytes to p4p-compliant
 DataFrames: protobuf unescaping, record batch decoding via ptars, timestamp
 reconstruction, and mapping of EPICS metadata fields to normative type columns.
+
+Proto schema notes
+------------------
+Wire format decoding uses :mod:`csml_data.archive.EPICSEvent_pb2`, which is
+generated from the local :file:`EPICSEvent.proto`. That local schema is a
+proto3 port of the archiver's upstream proto2 definition at
+http://archiver.slac.stanford.edu:17665/mgmt/ui/help/EPICSEvent.proto and
+differs in the following ways:
+
+* **Syntax.** Local file declares ``syntax = "proto3"``; upstream is proto2.
+  As a consequence ``required`` / ``optional`` keywords are dropped locally
+  (all scalar fields become implicitly optional with type-specific defaults)
+  and the ``[default = 0]`` annotations on ``severity`` / ``status`` are
+  elided — proto3 already defaults numeric scalars to ``0``.
+
+* **Field-value collections.** Upstream defines a ``FieldValue { name, val }``
+  message and uses ``repeated FieldValue fieldvalues`` on every event
+  message and ``repeated FieldValue headers`` on :class:`PayloadInfo`. The
+  local schema replaces both with ``map<string, string>`` fields, which wire-
+  encode identically to a list of ``FieldValue`` entries but decode directly
+  into Python ``dict``. Code in this module therefore reads ``fieldvalues``
+  as a ``dict`` (see :meth:`ArchiveChunk.dynamic_metadata`) rather than a
+  list of sub-messages.
+
+* **PayloadInfo unused slots.** Upstream reserves tag numbers 5–14 with
+  placeholder ``unused00..unused08`` ``double`` fields and ``unused09``
+  ``string`` for backwards compatibility. The local schema comments these
+  out. Wire compatibility is preserved because those slots are never
+  populated by current archivers, but the local definition will silently
+  accept (and ignore) any data on those tags.
+
+* **V4 userTag.** Present on :class:`V4GenericBytes` in both versions; no
+  divergence.
+
+Because ``map<string, string>`` and ``repeated FieldValue`` share the same
+wire format, the generated ``_pb2`` module can decode messages produced by
+an upstream proto2 server without modification. If the upstream schema
+gains new fields at tags ≥ 15 or on existing messages, the local schema
+must be updated to keep parity.
 """
 
 from functools import cached_property
@@ -149,7 +188,10 @@ class ArchiveChunk:
 
     @classmethod
     def from_record_batch(
-        cls, batch: pa.RecordBatch, payloadinfo: pa.StructArray, name: str,
+        cls,
+        batch: pa.RecordBatch,
+        payloadinfo: pa.StructArray,
+        name: str,
     ):
         """Create an ArchiveChunk from a decoded protobuf RecordBatch.
 
@@ -462,7 +504,9 @@ def _decode_raw_response(
             ).DESCRIPTOR
             decoded = _decode_protobuf(records, descriptor)
             batch = ArchiveChunk.from_record_batch(
-                decoded, payloadinfo, descriptor.name,
+                decoded,
+                payloadinfo,
+                descriptor.name,
             )
             if include_metadata:
                 batch.apply_normative_metadata()

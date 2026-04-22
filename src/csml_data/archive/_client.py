@@ -21,8 +21,8 @@ def fix_json_incomplete_loads(item: str) -> PyScalar: ...
 def fix_json_incomplete_loads(item):
     """Recursively coerce string leaves that still hold JSON-encoded scalars.
 
-    The EPICS Archiver Appliance JSON responses leave some scalar fields as
-    JSON-encoded strings (e.g. ``"42"``, ``"true"``, ``"[1, 2, 3]"``) instead
+    The EPICS Archiver Appliance JSON responses leave some fields as
+    JSON-encoded strings (e.g. ``["1", "2", "false"]``) instead
     of decoding them into native JSON numbers, booleans, or arrays. This
     helper walks nested ``list`` / ``dict`` structures and attempts a second
     ``json.loads`` on each string leaf, returning the parsed value on
