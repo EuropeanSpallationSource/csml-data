@@ -43,6 +43,51 @@ wire format, the generated ``_pb2`` module can decode messages produced by
 an upstream proto2 server without modification. If the upstream schema
 gains new fields at tags ≥ 15 or on existing messages, the local schema
 must be updated to keep parity.
+
+TODO: decode V4 PVs into their specific normative types (``NTScalar``,
+``NTScalarArray``, ``NTNDArray``, ``NTEnum``, ``NTTable``, ``NTMatrix``,
+``NTMultiChannel``, ``NTAttribute``, ``NTAggregate``, ``NTURI``) instead of
+treating them as opaque bytes. The archiver stores v4 data as a serialised
+pvData structure inside ``V4GenericBytes.val``; decoding it requires p4p to
+reconstruct the ``Value``, then routing through the existing p4p → pandas
+pipeline in :mod:`csml_data.convert.p4p2pandas`.
+
+TODO: investigate the ``sint32`` vs ``int16`` ambiguity in ``ScalarShort``
+and ``VectorShort`` (see inline notes in ``EPICSEvent.proto``). The proto
+declares ``val`` as ``sint32`` for these messages, but EPICS DBR_SHORT is
+16-bit — so the wire payload carries 32-bit-encoded integers whose
+meaningful range is ``int16``. It's unclear whether the extra width is a
+deliberate Java-side choice (protobuf lacks a native 16-bit type), archiver
+legacy, or a bug that silently widens values on write-back. ``ArchiveChunk``
+currently raises :exc:`NotImplementedError` for these payload types until
+this is resolved.
+
+TODO: support ``VectorEnum``. A waveform-of-enum value is a sequence of
+enum indices with a shared set of choices, but numpy arrays can't hold
+pandas ``Categorical`` values and pandas ``Categorical`` is 1-D only — so
+there's no direct ``object``-free storage for a per-row array of
+categoricals. ``ArchiveChunk`` currently raises :exc:`NotImplementedError`
+for this payload type. Options to explore: (a) store as an ``Array[Int]``
+column of indices plus a separate ``choices`` column, paralleling how
+:class:`~csml_data.schema.normative_types.Enum` works in the normative
+type system; (b) use a PyArrow ``list_<dictionary<string>>`` backing and
+expose it as ``object``-dtype pandas; (c) defer until the v4 ``NTEnum``
+waveform path exists (see above TODO) and route v3 enum waveforms through
+the same machinery.
+
+TODO: make optional metadata fields actually optional in the normative
+type schema and p4p mapping, so absent values can be omitted from decoder
+output rather than padded with nulls. For example
+:class:`~csml_data.schema.normative_types.Time` declares ``userTag`` as a
+required ``Int``, which forces every decoded row to carry a
+``timeStamp.userTag`` column filled with ``0`` even when the archiver never
+populated it; the same problem exists for other "rarely used" fields like
+``Alarm.status`` sub-codes and the optional ``Display`` / ``Control``
+blocks. The fix involves marking these fields ``Optional[T]`` in
+:mod:`csml_data.schema.normative_types`, teaching
+:mod:`csml_data.convert._p4p_types` to omit unset fields when building p4p
+values, and updating the decoder to skip columns whose source field is
+absent instead of materialising a null-only column.
 """
 
 from functools import cached_property
