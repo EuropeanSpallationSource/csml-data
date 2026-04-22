@@ -356,7 +356,7 @@ class ArchiveChunk:
                 "display.limitHigh": self.scalar_type(metadata.get("HOPR", 0)),
                 "display.description": metadata.get("DESC", ""),
                 "display.units": metadata.get("EGU", ""),
-                "display.precision": np.int32(metadata.get("PREC", 0)),
+                "display.precision": np.int32(metadata.get("PREC", 0)),  # type: ignore
                 "display.form": self.DISPLAY_FORM_TYPE.categories[0],
             }
             return display
@@ -418,7 +418,7 @@ class ArchiveChunk:
         return metadata
 
     @cached_property
-    def lost_connections(self):
+    def lost_connections(self) -> pd.DataFrame | None:
         """Connection loss/regain timestamps extracted from dynamic metadata.
 
         Returns:
@@ -428,10 +428,14 @@ class ArchiveChunk:
         """
         title = "lost_connection"
         series: list[pd.Series] = []
+        # Chained astype beats pd.to_datetime here: int64 is reinterpreted as
+        # datetime64[s,UTC] in-place, then a single pass scales to ns and
+        # shifts tz. pandas-stubs only type DatetimeTZDtype's first arg as
+        # "ns", so the "s"/"us"/"ms" literals need a type: ignore.
         if "cnxlostepsecs" in self.dynamic_metadata:
             start = (
                 self.dynamic_metadata["cnxlostepsecs"]
-                .astype(pd.DatetimeTZDtype("s", tz="UTC"))
+                .astype(pd.DatetimeTZDtype("s", tz="UTC"))  # type: ignore[arg-type]
                 .astype(env.TIMEZONE_DATATYPE)
             )
             start = start.rename(".".join([title, "from"]))
@@ -440,7 +444,7 @@ class ArchiveChunk:
         if "cnxregainedepsecs" in self.dynamic_metadata:
             stop = (
                 self.dynamic_metadata["cnxregainedepsecs"]
-                .astype(pd.DatetimeTZDtype("s", tz="UTC"))
+                .astype(pd.DatetimeTZDtype("s", tz="UTC"))  # type: ignore[arg-type]
                 .astype(env.TIMEZONE_DATATYPE)
             )
             stop = stop.rename(".".join([title, "to"]))

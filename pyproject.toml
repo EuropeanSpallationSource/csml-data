@@ -47,7 +47,26 @@ select = [
 "src/csml_data/archive/EPICSEvent_pb2.py" = ["E501"]
 "src/csml_data/archive/EPICSEvent_pb2.pyi" = ["E501", "I001"]
 
+[tool.pylint.main]
+# Skip auto-generated protobuf code — it's regenerated from the .proto file
+# and intentionally uses internal protobuf APIs / non-snake_case names.
+ignore = ["EPICSEvent_pb2.py", "EPICSEvent_pb2.pyi"]
+
 [tool.pylint.format]
 # Allow long lines that are essentially a single URL (e.g. Javadoc: http://…)
 # — URLs can't be wrapped without breaking them.
 ignore-long-lines = '^\s*(#|")?.*https?://\S+$'
+
+[tool.pylint.typecheck]
+# EPICSEvent_pb2 message classes (PayloadInfo, ScalarDouble, …) are added to
+# the module dynamically by protobuf's builder at runtime, so pylint's static
+# analysis can't see them. The .pyi stub declares them for pyright/pylance.
+generated-members = ["EPICSEvent_pb2.*"]
+
+[tool.pylint.design]
+# Default max-args is 5; ArchiveChunk holds 5 essential fields (data,
+# fieldvalues, payloadinfo, name, scalar_type) and get_archived_data takes
+# (pv, start, stop, include_metadata, include_lost_connection, host) — six
+# parameters is a fair ceiling for this project.
+max-args = 6
+max-positional-arguments = 6
