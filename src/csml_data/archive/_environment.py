@@ -13,6 +13,12 @@ ARCHIVER_HOSTS: list[str] | None = (
 
 
 def get_archiver(pv_or_host: str) -> ArchiveReader:
+    """Return an ArchiveReader for a given PV or archiver hostname.
+
+    If ``pv_or_host`` is a known host in ``ARCHIVER_HOSTS`` it is used
+    directly; otherwise each host is queried until one reports ownership
+    of the PV.
+    """
     if pv_or_host in ARCHIVER_MAPPING:
         return ARCHIVER_MAPPING[pv_or_host]
     if ARCHIVER_HOSTS is None or (pv_or_host in ARCHIVER_HOSTS):

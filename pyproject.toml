@@ -52,6 +52,11 @@ select = [
 # and intentionally uses internal protobuf APIs / non-snake_case names.
 ignore = ["EPICSEvent_pb2.py", "EPICSEvent_pb2.pyi"]
 
+# pyarrow.lib is a C extension; pylint can't introspect it statically without
+# this hint, which otherwise produces I1101 and drops the score below 10.0
+# (GitLab CI fails pylint on anything under --fail-under=10.0).
+extension-pkg-allow-list = ["pyarrow.lib"]
+
 [tool.pylint.format]
 # Allow long lines that are essentially a single URL (e.g. Javadoc: http://…)
 # — URLs can't be wrapped without breaking them.

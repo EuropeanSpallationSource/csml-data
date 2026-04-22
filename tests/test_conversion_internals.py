@@ -10,6 +10,7 @@ import p4p.nt  # type: ignore
 import pyarrow as pa
 
 from csml_data.convert import _arrow_types, _p4p_types, p4p2arrow
+from csml_data.schema.data_type import DataType
 from csml_data.schema.datamodel import (
     Array,
     DataWrapper,
@@ -18,7 +19,6 @@ from csml_data.schema.datamodel import (
     Variant,
     _StructField,
 )
-from csml_data.schema.data_type import DataType
 from csml_data.schema.normative_types import (
     AnyScalar,
     Double,

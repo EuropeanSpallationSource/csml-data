@@ -41,6 +41,7 @@ def timestamp(arg: None | str | int | _pd.Timestamp = None) -> _pd.Timestamp:
 
 
 def seconds_to_timestamp(seconds: _pd.Series):
+    """Convert a Series of epoch seconds into project-timezone timestamps."""
     result = (
         seconds.astype(int)
         .astype(_pd.DatetimeTZDtype("s", tz="utc"))  # type: ignore[arg-type]

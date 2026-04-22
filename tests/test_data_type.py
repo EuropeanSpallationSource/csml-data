@@ -5,13 +5,6 @@ import unittest as ut
 from typing import Generic, Optional, TypeVar
 
 from csml_data.schema import _utils
-from csml_data.schema.datamodel import (
-    Array,
-    DataWrapper,
-    Scalar,
-    Struct,
-    Variant,
-)
 from csml_data.schema.data_type import (
     DataType,
     match_schema,
@@ -20,6 +13,13 @@ from csml_data.schema.data_type import (
     typevar_fields,
     unwrap_schema,
     variant_from_typevar,
+)
+from csml_data.schema.datamodel import (
+    Array,
+    DataWrapper,
+    Scalar,
+    Struct,
+    Variant,
 )
 
 
