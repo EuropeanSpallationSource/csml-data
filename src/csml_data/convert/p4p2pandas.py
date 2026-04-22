@@ -62,7 +62,11 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     p4p_type = __value[0].type()
     data_type = _p4p_types.from_p4p_type(p4p_type)
     struct_convertor = p4p2arrow.converter[data_type]
-    assert isinstance(struct_convertor, p4p2arrow.StructConverter)
+    if not isinstance(struct_convertor, p4p2arrow.StructConverter):
+        raise TypeError(
+            f"expected a struct-typed p4p.Value (e.g. a Normative Type); "
+            f"got {p4p_type.getID()!r}"
+        )
     arrow_array = struct_convertor.p4p_list_to_arrow(__value)
     # Flatten nested structs to dot-separated columns at the Arrow level,
     # avoiding per-row dict creation.
@@ -80,9 +84,9 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
 def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
     """Convert flattened pandas dataframe to p4p values.
 
-    :param dataframe: pandas dataframe to be converted
-    :type dataframe: _pd.DataFrame
-    :return: A process variable maching the dataframe dtypes.
+    :param __df: pandas dataframe to be converted
+    :type __df: _pd.DataFrame
+    :return: A process variable matching the dataframe dtypes.
     :rtype: list[p4p.Value]
     """
     dataframe = _reset_index(__df)
@@ -95,7 +99,11 @@ def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
     unflat_array = _unflatten_struct_array(struct_array)
     data_type = _arrow_types.from_arrow_type(unflat_array.type)
     convertor = p4p2arrow.converter[data_type]
-    assert isinstance(convertor, p4p2arrow.StructConverter)
+    if not isinstance(convertor, p4p2arrow.StructConverter):
+        raise TypeError(
+            f"dataframe columns must describe a struct-typed value; "
+            f"got {data_type!r}"
+        )
     return convertor.arrow_list_to_p4p(unflat_array)
 
 
@@ -286,93 +294,3 @@ def _unflatten_struct_array(struct_array: _pa.StructArray) -> _pa.StructArray:
         top_fields.append(_pa.field(prefix, sub_struct.type, nullable=False))
 
     return _pa.StructArray.from_arrays(top_arrays, fields=top_fields)
-
-
-# ---------------------------------------------------------------------------
-# Per-scalar helpers (kept for tests and external use)
-# ---------------------------------------------------------------------------
-
-
-def _flat_name_value_pair(name: str, value: _pa.Scalar):
-    if isinstance(value, _pa.StructScalar):
-        for n, v in _flat_name_value_pair_from_value(value):
-            yield (".".join((name, n)), v)
-    else:
-        yield (name, value)
-
-
-def _flat_name_value_pair_from_value(value: _pa.StructScalar):
-    for n, v in value.items():
-        yield from _flat_name_value_pair(n, v)
-
-
-def _flat_value(data: _pa.Scalar):
-    if isinstance(data, _pa.StructScalar):
-        value = dict(_flat_name_value_pair_from_value(data))
-        return value
-    return data
-
-
-def _unflat_value(__value: dict):
-    mapping: dict[str, dict] = {}
-    result = {}
-    for name, value in __value.items():
-        s = name.split(".", maxsplit=1)
-        if len(s) == 1:
-            result[name] = value
-        else:
-            prefix, name = s
-            mapping.setdefault(prefix, {})[name] = value
-
-    for prefix, value in mapping.items():
-        unflat_value = _unflat_value(value)
-        result[prefix] = unflat_value
-    return result
-
-
-# Keep old type helpers for backward compatibility
-
-def _flat_fields(field: _pa.Field):
-    if isinstance(field.type, _pa.StructType):
-        name = field.name
-        for f in _flat_fields_from_type(field.type):
-            subfield = _pa.field(
-                ".".join((name, f.name)), f.type, (f.nullable or field.nullable)
-            )
-            yield subfield
-    else:
-        yield field
-
-
-def _flat_fields_from_type(dtype: _pa.StructType):
-    for field in dtype.fields:
-        yield from _flat_fields(field)
-
-
-def _flat_type(dtype: _pa.DataType):
-    if isinstance(dtype, _pa.StructType):
-        fields = list(_flat_fields_from_type(dtype))
-        flat_type = _pa.struct(fields)
-        return flat_type
-    return dtype
-
-
-def _unflat_type(dtype: _pa.DataType):
-    field_map: dict[str, list[_pa.Field]] = {}
-    result = []
-    for field in dtype.fields:
-        s = field.name.split(".", maxsplit=1)
-        if len(s) == 1:
-            f = f = _pa.field(field.name, field.type, nullable=False)
-            result.append(f)
-        else:
-            prefix, name = s
-            f = _pa.field(name, field.type, nullable=False)
-            field_map.setdefault(prefix, []).append(f)
-
-    for prefix, fields in field_map.items():
-        type_ = _pa.struct(fields)
-        unflat_type = _unflat_type(type_)
-        result.append(_pa.field(prefix, unflat_type, nullable=False))
-    struct_type = _pa.struct(result)
-    return struct_type

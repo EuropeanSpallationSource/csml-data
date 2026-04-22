@@ -37,7 +37,7 @@ def _inner_aggregate(df: _pd.DataFrame, period: _pd.Timedelta) -> _pd.Series:
 
 
 def aggregate(time_series: _pd.Series, period: _pd.Timedelta) -> _pd.DataFrame:
-    """Calculate time integraged mean and standard deviation.
+    """Calculate time integrated mean and standard deviation.
 
 
     Args:
