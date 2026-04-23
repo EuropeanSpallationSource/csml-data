@@ -8,6 +8,11 @@ It bridges the gap between p4p and Python packages for data analysis and machine
 The initial purpose of this project was to investigate if the PyArrow data classes could be used directly,
 without the p4p classes. The package has been designed not to exclude other frameworks than PyArrow.
 
+Documentation
+-------------
+The full API documentation and user guides are published at
+https://ics-csml.pages.ess.eu/ctrl-data/csml-data/index.html.
+
 Intended use
 ------------
 1. Select or create data type
