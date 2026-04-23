@@ -8,6 +8,8 @@ variables:
 
 default:
   image: python:3.10
+  tags:
+    - docker
   cache:
     paths:
       - .cache/pip
