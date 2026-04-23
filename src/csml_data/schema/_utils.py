@@ -100,8 +100,7 @@ def union_type2union(__type: type[T]) -> type[T]:
         origin = tp.Union
     new_args = tuple(union_type2union(a) for a in args)
     if len(new_args) == 1:
-        result = origin[new_args[0]]  # type: ignore
-        return result
+        return origin[new_args[0]]  # type: ignore
     return origin[new_args]  # type: ignore
 
 
