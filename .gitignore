@@ -71,6 +71,9 @@ instance/
 # Sphinx documentation
 docs/build/
 
+# ICALEPCS conference paper drafts (LaTeX build artifacts + slides)
+docs/icalepcs/
+
 # PyBuilder
 .pybuilder/
 target/

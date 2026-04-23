@@ -65,8 +65,30 @@ Todo
 
 Installation for users
 ----------------------
-This package has not yet been released. For use in other projects you will have to create a local archive
-to install the package:
+The package is published to the internal ESS Artifactory PyPI index. Install it from any
+project's virtual environment with:
+
+.. code-block:: console
+
+   pip install csml_data --index-url https://artifactory.esss.lu.se/artifactory/api/pypi/ics-pypi/simple/
+
+If your project uses the public PyPI for other dependencies, point pip there as a fallback
+with ``--extra-index-url`` instead:
+
+.. code-block:: console
+
+   pip install csml_data \
+       --extra-index-url https://artifactory.esss.lu.se/artifactory/api/pypi/ics-pypi/simple/
+
+To pin a specific version (recommended for reproducible environments):
+
+.. code-block:: console
+
+   pip install "csml_data==1.0.0" --index-url https://artifactory.esss.lu.se/artifactory/api/pypi/ics-pypi/simple/
+
+Installing from a local build
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+If you cannot reach the Artifactory index, build an sdist locally and install that:
 
 1. Follow steps 1-5 under "Installation for developers" below.
 2. Build the package:
@@ -75,12 +97,11 @@ to install the package:
 
       python -m build --sdist
 
-3. The created archive file ``./dist/csml_data-0.1.0.tar.gz`` can now be installed in other projects
-   and virtual environments:
+3. Install the resulting archive into the target environment:
 
    .. code-block:: console
 
-      python -m pip install <path>/dist/csml_data-0.1.0.tar.gz
+      python -m pip install <path>/dist/csml_data-1.0.0.tar.gz
 
 Installation for developers
 ----------------------------
