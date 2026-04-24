@@ -70,12 +70,15 @@ Todo
 
 Installation for users
 ----------------------
-The package is published to the internal ESS Artifactory PyPI index. Install it from any
-project's virtual environment with:
+The package is published to this project's GitLab Package Registry. The index URL requires
+the numeric GitLab project ID, which is shown on the project's overview page in GitLab
+(``Settings → General`` or under the project title). Replace ``<PROJECT_ID>`` below with
+that number.
 
 .. code-block:: console
 
-   pip install csml_data --index-url https://artifactory.esss.lu.se/artifactory/api/pypi/ics-pypi/simple/
+   pip install csml_data \
+       --index-url https://gitlab.esss.lu.se/api/v4/projects/<PROJECT_ID>/packages/pypi/simple
 
 If your project uses the public PyPI for other dependencies, point pip there as a fallback
 with ``--extra-index-url`` instead:
@@ -83,17 +86,33 @@ with ``--extra-index-url`` instead:
 .. code-block:: console
 
    pip install csml_data \
-       --extra-index-url https://artifactory.esss.lu.se/artifactory/api/pypi/ics-pypi/simple/
+       --extra-index-url https://gitlab.esss.lu.se/api/v4/projects/<PROJECT_ID>/packages/pypi/simple
 
 To pin a specific version (recommended for reproducible environments):
 
 .. code-block:: console
 
-   pip install "csml_data==1.0.0" --index-url https://artifactory.esss.lu.se/artifactory/api/pypi/ics-pypi/simple/
+   pip install "csml_data==1.0.0" \
+       --index-url https://gitlab.esss.lu.se/api/v4/projects/<PROJECT_ID>/packages/pypi/simple
+
+Authentication
+~~~~~~~~~~~~~~
+If the GitLab project is private (or its Package Registry visibility is not public), pip
+needs credentials. Use a personal access token or a project deploy token with the
+``read_package_registry`` scope and pass it via HTTP basic auth in the URL:
+
+.. code-block:: console
+
+   pip install csml_data \
+       --index-url https://<username>:<token>@gitlab.esss.lu.se/api/v4/projects/<PROJECT_ID>/packages/pypi/simple
+
+For ``<username>``, use your GitLab username with a personal access token, or the deploy
+token username. Prefer storing the URL (including the token) in ``~/.config/pip/pip.conf``
+or an environment variable rather than shell history.
 
 Installing from a local build
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-If you cannot reach the Artifactory index, build an sdist locally and install that:
+If you cannot reach the GitLab Package Registry, build an sdist locally and install that:
 
 1. Follow steps 1-5 under "Installation for developers" below.
 2. Build the package:

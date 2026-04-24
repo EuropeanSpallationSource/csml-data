@@ -83,9 +83,11 @@ release-pypi-package:
   stage: release
   needs: []
   variables:
-    TWINE_REPOSITORY_URL: https://artifactory.esss.lu.se/artifactory/api/pypi/ics-pypi
-    TWINE_USERNAME: gitlab
-    # TWINE_PASSWORD comes from a masked CI/CD variable, never the YAML
+    # Publish to this project's GitLab Package Registry (PyPI).
+    # https://docs.gitlab.com/user/packages/pypi_repository/
+    TWINE_REPOSITORY_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi"
+    TWINE_USERNAME: gitlab-ci-token
+    TWINE_PASSWORD: "${CI_JOB_TOKEN}"
   before_script:
     - pip install build twine
   script:
