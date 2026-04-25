@@ -70,15 +70,13 @@ Todo
 
 Installation for users
 ----------------------
-The package is published to this project's GitLab Package Registry. The index URL requires
-the numeric GitLab project ID, which is shown on the project's overview page in GitLab
-(``Settings → General`` or under the project title). Replace ``<PROJECT_ID>`` below with
-that number.
+The package is published to this project's GitLab Package Registry (project ID ``15333``).
+Install it from any project's virtual environment with:
 
 .. code-block:: console
 
    pip install csml_data \
-       --index-url https://gitlab.esss.lu.se/api/v4/projects/<PROJECT_ID>/packages/pypi/simple
+       --index-url https://gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
 
 If your project uses the public PyPI for other dependencies, point pip there as a fallback
 with ``--extra-index-url`` instead:
@@ -86,14 +84,14 @@ with ``--extra-index-url`` instead:
 .. code-block:: console
 
    pip install csml_data \
-       --extra-index-url https://gitlab.esss.lu.se/api/v4/projects/<PROJECT_ID>/packages/pypi/simple
+       --extra-index-url https://gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
 
 To pin a specific version (recommended for reproducible environments):
 
 .. code-block:: console
 
    pip install "csml_data==1.0.0" \
-       --index-url https://gitlab.esss.lu.se/api/v4/projects/<PROJECT_ID>/packages/pypi/simple
+       --index-url https://gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
 
 Authentication
 ~~~~~~~~~~~~~~
@@ -104,7 +102,7 @@ needs credentials. Use a personal access token or a project deploy token with th
 .. code-block:: console
 
    pip install csml_data \
-       --index-url https://<username>:<token>@gitlab.esss.lu.se/api/v4/projects/<PROJECT_ID>/packages/pypi/simple
+       --index-url https://<username>:<token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
 
 For ``<username>``, use your GitLab username with a personal access token, or the deploy
 token username. Prefer storing the URL (including the token) in ``~/.config/pip/pip.conf``
@@ -129,7 +127,13 @@ If you cannot reach the GitLab Package Registry, build an sdist locally and inst
 
 Installation for developers
 ----------------------------
-1. Clone the repository and navigate to the folder where ``pyproject.toml`` is located.
+1. Clone the repository and navigate to the folder where ``pyproject.toml`` is located:
+
+   .. code-block:: console
+
+      git clone https://gitlab.esss.lu.se/ics-csml/ctrl-data/csml-data.git
+      cd csml-data
+
 2. Create a virtual environment:
 
    .. code-block:: console

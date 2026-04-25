@@ -14,6 +14,9 @@ classifiers = [
 
 dynamic = ["dependencies", "optional-dependencies"]
 
+[project.urls]
+Repository = "https://gitlab.esss.lu.se/ics-csml/ctrl-data/csml-data.git"
+
 [build-system]
 requires = ["setuptools >= 66.1.0"]
 build-backend = "setuptools.build_meta"
