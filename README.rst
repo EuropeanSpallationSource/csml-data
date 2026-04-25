@@ -90,7 +90,7 @@ To pin a specific version (recommended for reproducible environments):
 
 .. code-block:: console
 
-   pip install "csml_data==1.0.0" \
+   pip install "csml_data==0.1.0" \
        --index-url https://gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
 
 Authentication
@@ -123,7 +123,7 @@ If you cannot reach the GitLab Package Registry, build an sdist locally and inst
 
    .. code-block:: console
 
-      python -m pip install <path>/dist/csml_data-1.0.0.tar.gz
+      python -m pip install <path>/dist/csml_data-0.1.0.tar.gz
 
 Installation for developers
 ----------------------------
