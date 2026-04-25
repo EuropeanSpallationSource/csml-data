@@ -1,0 +1,42 @@
+# Pre-commit hooks mirroring the GitLab CI lint stage.
+#
+# Setup (run once after `pip install -r dev-requirements.txt`):
+#     pre-commit install
+#
+# Hooks marked `language: system` use the tool from the active virtualenv
+# (where the package is editable-installed and dev-requirements.txt is met),
+# which keeps mypy/pylint versions in lockstep with the CI image.
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-added-large-files
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+        args: [src, --exclude, src/future]
+
+      - id: pylint
+        name: pylint
+        entry: pylint
+        language: system
+        types: [python]
+        pass_filenames: false
+        args: [src]

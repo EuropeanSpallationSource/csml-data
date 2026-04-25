@@ -12,3 +12,4 @@ pydata-sphinx-theme
 sphinx_autodoc_typehints
 myst_nb
 toml
+pre-commit
