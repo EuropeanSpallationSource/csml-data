@@ -90,27 +90,21 @@ A maintainer creates the read-only deploy token once:
    via the same channel you'd use for any read-only credential).
 
 Users then install the package by passing those credentials to pip via HTTP basic auth in
-the URL:
-
-.. code-block:: console
-
-   pip install csml_data \
-       --index-url https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
-
-If your project uses the public PyPI for other dependencies, point pip there as a fallback
-with ``--extra-index-url`` instead:
-
-.. code-block:: console
-
-   pip install csml_data \
-       --extra-index-url https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
-
-To pin a specific version (recommended for reproducible environments):
+the URL. Use ``--index-url`` (which replaces public PyPI as pip's index) rather than
+``--extra-index-url`` (which keeps PyPI alongside it); the latter is more exposed to
+dependency-confusion attacks where a malicious package with the same name on public PyPI
+can shadow this one. See the GitLab docs on
+`security implications
+<https://docs.gitlab.com/user/packages/pypi_repository/#security-implications>`_.
 
 .. code-block:: console
 
    pip install "csml_data==0.1.0" \
        --index-url https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
+
+(GitLab's docs also suggest pairing ``--index-url`` with ``--no-index``, but in pip
+``--no-index`` overrides ``--index-url`` and disables the registry too, so the
+combination doesn't actually install anything. Use ``--index-url`` alone.)
 
 Avoid leaving the token in shell history. Either prefix the command with a space (if your
 shell is configured to skip space-prefixed entries), or store the index URL in
@@ -119,7 +113,7 @@ shell is configured to skip space-prefixed entries), or store the index URL in
 .. code-block:: ini
 
    [global]
-   extra-index-url = https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
+   index-url = https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
 
 A user-specific personal access token (User Settings → Access Tokens, scope ``read_api``)
 also works in place of the deploy token if you'd rather not share credentials.
