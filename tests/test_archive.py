@@ -301,3 +301,37 @@ class TestGetArchivedData(ut.TestCase):
 
         self.assertIn("display.units", df.columns)
         self.assertEqual(df["display.units"].iloc[0], "V")
+
+    @patch("csml_data.archive._decoder.archive_env")
+    def test_operator_wraps_pv_name(self, mock_archive_env):
+        """operator='mean_3600' wraps the PV as 'mean_3600(TEST:PV)' in the request."""
+        from csml_data import get_archived_data
+
+        mock_archiver = MagicMock()
+        mock_archiver.get_data_raw.return_value = b""
+        mock_archive_env.get_archiver.return_value = mock_archiver
+
+        get_archived_data(
+            "TEST:PV", "2024-01-01T00:00:00Z", "2024-01-01T03:00:00Z",
+            operator="mean_3600", host="fake-host",
+        )
+
+        args, _ = mock_archiver.get_data_raw.call_args
+        self.assertEqual(args[0], "mean_3600(TEST:PV)")
+
+    @patch("csml_data.archive._decoder.archive_env")
+    def test_no_operator_leaves_pv_name_unchanged(self, mock_archive_env):
+        """Without operator, the PV passes through to get_data_raw verbatim."""
+        from csml_data import get_archived_data
+
+        mock_archiver = MagicMock()
+        mock_archiver.get_data_raw.return_value = b""
+        mock_archive_env.get_archiver.return_value = mock_archiver
+
+        get_archived_data(
+            "TEST:PV", "2024-01-01T00:00:00Z", "2024-01-01T03:00:00Z",
+            host="fake-host",
+        )
+
+        args, _ = mock_archiver.get_data_raw.call_args
+        self.assertEqual(args[0], "TEST:PV")

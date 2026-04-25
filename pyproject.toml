@@ -74,7 +74,7 @@ generated-members = ["EPICSEvent_pb2.*"]
 [tool.pylint.design]
 # Default max-args is 5; ArchiveChunk holds 5 essential fields (data,
 # fieldvalues, payloadinfo, name, scalar_type) and get_archived_data takes
-# (pv, start, stop, include_metadata, include_lost_connection, host) — six
-# parameters is a fair ceiling for this project.
-max-args = 6
-max-positional-arguments = 6
+# (pv, start, stop, include_metadata, include_lost_connection, host,
+# operator) — seven parameters is a fair ceiling for this project.
+max-args = 7
+max-positional-arguments = 7

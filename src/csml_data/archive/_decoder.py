@@ -573,6 +573,7 @@ def _fetch_and_decode(
     include_metadata=False,
     include_lost_connection=False,
     host: str | None = None,
+    operator: str | None = None,
 ):
     """Fetch raw data from the archiver and decode it into ArchiveChunks.
 
@@ -583,6 +584,9 @@ def _fetch_and_decode(
         include_metadata: If True, apply normative type metadata.
         include_lost_connection: If True, apply connection loss columns.
         host: Archiver hostname override. If None, auto-discovered from PV.
+        operator: Archiver-side processing operator (e.g. ``"mean_3600"``).
+            When set, the PV is wrapped as ``"<operator>(<pv>)"`` so the
+            archiver applies the operator before returning data.
 
     Returns:
         List of decoded ``ArchiveChunk`` objects.
@@ -591,6 +595,8 @@ def _fetch_and_decode(
     end = env.timestamp(stop).isoformat()
     archiver = archive_env.get_archiver(host or pv)
 
+    if operator:
+        pv = f"{operator}({pv})"
     raw_data = archiver.get_data_raw(
         pv, begin, end, fetchLatestMetadata="true", stream="true"
     )
@@ -606,6 +612,7 @@ def get_archived_data(
     include_metadata=False,
     include_lost_connection=False,
     host: str | None = None,
+    operator: str | None = None,
 ):
     """Retrieve archived data from an EPICS Archiver Appliance as a DataFrame.
 
@@ -623,13 +630,30 @@ def get_archived_data(
             loss/regain timestamps and IOC startup events.
         host: Archiver hostname. If None, the archiver is auto-discovered
             by querying hosts in the ``ARCHIVER_HOSTS`` environment variable.
+        operator: Optional Archiver Appliance processing operator. When set,
+            the PV is wrapped as ``"<operator>(<pv>)"`` so the archiver
+            performs the operation server-side before returning data.
+            Statistical operators bin samples by epoch-seconds integer
+            division; the bin width defaults to 900 seconds (15 minutes) and
+            can be overridden with an ``_<seconds>`` suffix (e.g.
+            ``"mean_3600"`` bins by hour). Supported operators include:
+
+            * sparsification — ``firstSample``, ``lastSample``,
+              ``firstFill``, ``lastFill``, ``nth``;
+            * summary statistics — ``mean``, ``median``, ``min``, ``max``,
+              ``std``, ``variance``, ``popvariance``, ``count``, ``ncount``;
+            * distribution shape — ``jitter``, ``kurtosis``, ``skewness``;
+            * outlier handling — ``ignoreflyers``, ``flyers``.
+
+            See the EPICS Archiver Appliance userguide section "Processing
+            of data" for the full list and exact semantics.
 
     Returns:
         A pandas DataFrame with value, alarm, and timestamp columns.
         Returns an empty DataFrame if no data is available.
     """
     batches = _fetch_and_decode(
-        pv, start, stop, include_metadata, include_lost_connection, host
+        pv, start, stop, include_metadata, include_lost_connection, host, operator
     )
 
     if not batches:
