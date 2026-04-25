@@ -75,7 +75,9 @@ Key Differences
      - No
      - Yes (``epicsarchiver get``, ``epicsarchiver search``)
    * - Server-side processing
-     - Not yet implemented
+     - Pass-through via ``operator=`` parameter — any archiver operator
+       (``mean``, ``min``, ``max``, ``std``, ``median``, ``count``, …)
+       and bin width (e.g. ``mean_3600``)
      - 15+ preprocessors (MEAN, MAX, MIN, STD, etc.)
    * - Management API
      - ``ArchiveReader`` with ~17 methods
@@ -106,17 +108,9 @@ data is retrieved from the archiver while inference data comes from the live
 machine via the p4p interface, and both follow the same DataFrame schema.
 
 **py-epicsarchiver** is a more complete standalone client with async support,
-a CLI, server-side preprocessors, and disk file reading, but it returns flat
-event data without normative type structure.
+a CLI, and disk file reading, but it returns flat event data without normative
+type structure.
 
 They are complementary rather than competing: py-epicsarchiver is better suited
 for ad-hoc data exploration, while csml_data.archive is designed for pipelines
 where archived data must be interchangeable with live data.
-
-Todo
-----
-
-* Add support for server-side preprocessors (MEAN, MAX, MIN, MEDIAN, STD,
-  etc.) matching the set available in py-epicsarchiver.  Check whether the
-  current retrieval URL format already supports the ``processingFunction``
-  parameter expected by the Archiver Appliance.

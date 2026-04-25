@@ -9,6 +9,32 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.2.0 — 2026-04-25
+------------------
+
+Added
+~~~~~
+
+- ``operator`` keyword on ``get_archived_data()`` for server-side
+  processing on the EPICS Archiver Appliance — wraps the PV as
+  ``"<operator>(<pv>)"`` so the archiver returns time-binned statistics
+  (``mean``, ``min``, ``max``, ``std``, ``median``, ``count``, …) instead
+  of raw samples. Bin width defaults to 900 s and can be overridden with
+  an ``_<seconds>`` suffix (e.g. ``mean_3600``).
+- ``.pre-commit-config.yaml`` mirroring the GitLab CI lint stage
+  (``ruff``, ``mypy``, ``pylint``) plus standard hygiene hooks. Setup:
+  ``pip install -r dev-requirements.txt && pre-commit install``.
+
+Changed
+~~~~~~~
+
+- Documentation: install instructions clarified that GitLab API auth
+  requires a token (not a login password); ``--no-index`` is *not*
+  paired with ``--index-url`` because pip's ``--no-index`` overrides
+  ``--index-url`` and disables the registry.
+- Documentation: ``archiver_comparison`` updated — ``csml_data.archive``
+  now matches ``py-epicsarchiver``'s server-side processing surface.
+
 0.1.0 — 2026-04-25
 ------------------
 

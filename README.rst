@@ -59,6 +59,11 @@ Intended use
    are simplified: training data is retrieved from the archiver while inference data comes
    from the live machine via the p4p interface.
 
+   Server-side processing operators are available via the ``operator`` keyword argument
+   of ``get_archived_data`` — for example, ``operator="mean_3600"`` instructs the archiver
+   to return one-hour-binned means instead of raw samples. See the function's docstring
+   for the full operator catalogue.
+
    Set the environment variables ``ARCHIVER_HOSTS`` (JSON list of hostnames) and optionally
    ``TIMEZONE`` (defaults to UTC) before importing the module.
 
@@ -99,7 +104,7 @@ can shadow this one. See the GitLab docs on
 
 .. code-block:: console
 
-   pip install "csml_data==0.1.0" \
+   pip install "csml_data==0.2.0" \
        --index-url https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
 
 (GitLab's docs also suggest pairing ``--index-url`` with ``--no-index``, but in pip
@@ -133,7 +138,7 @@ If you cannot reach the GitLab Package Registry, build an sdist locally and inst
 
    .. code-block:: console
 
-      python -m pip install <path>/dist/csml_data-0.1.0.tar.gz
+      python -m pip install <path>/dist/csml_data-0.2.0.tar.gz
 
 Installation for developers
 ----------------------------
