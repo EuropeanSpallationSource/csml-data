@@ -90,11 +90,16 @@ Key Differences
      - No
      - Can read ``.pb`` files directly
    * - Distribution
-     - Part of csml_data
+     - Bundled with csml_data (ESS GitLab Package Registry)
      - ESS internal Artifactory (not public PyPI)
    * - Timestamp precision
      - Nanosecond (via Arrow int64 to DatetimeTZ)
      - Nanosecond (via ``pd_timestamp``)
+   * - Datetime string normalisation
+     - Management-API datetime strings (e.g. ``Mar/08/2023 13:20:02 CET``)
+       auto-normalised to ISO 8601, with named-zone abbreviations resolved
+       via ``dateutil.tz`` so pandas can parse them
+     - Not documented in upstream README
 
 Summary
 -------
