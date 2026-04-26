@@ -9,6 +9,35 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.2.1 — 2026-04-26
+------------------
+
+Fixed
+~~~~~
+
+- Archiver management-API responses contained timestamp strings such as
+  ``"Mar/08/2023 13:20:02 CET"`` that pandas could not parse. Such
+  strings are now converted to ISO 8601 (named timezones resolved via
+  ``dateutil.tz.gettz``) inside ``normalize_archiver_response``.
+
+Changed
+~~~~~~~
+
+- Renamed the internal ``fix_json_incomplete_loads`` helper to
+  ``normalize_archiver_response`` to reflect that it now handles both
+  JSON-scalar coercion and datetime normalisation.
+- ``python-dateutil`` is now a declared runtime dependency (it was
+  transitively available via pandas).
+
+Documented
+~~~~~~~~~~
+
+- TODOs on ``get_archived_data`` for two open questions when statistical
+  operators (``mean``, ``std``, …) are used: how the archiver populates
+  ``alarm.severity`` / ``alarm.status`` for synthesised bin records,
+  and how operator-induced value-type changes (e.g. ``mean(enum_pv)``
+  yielding ``float64``) interact with the schema's ``CategoricalDtype``.
+
 0.2.0 — 2026-04-25
 ------------------
 
