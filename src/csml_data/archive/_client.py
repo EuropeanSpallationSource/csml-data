@@ -233,7 +233,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def _get_all_aliases_action(self) -> dict[str, str]:
         """Get all the aliases in the cluster and the PV names they are mapped to.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetAllAliasesAction.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetAllAliasesAction.html
         """
         return self._json_fixed_request("/getAllAliasesAction")
 
@@ -244,7 +244,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
 
         WARNING: this call can return millions of PVs.
 
-        Javadoc:http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetAllPVs.html
+        Javadoc:https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetAllPVs.html
 
         Args:
             pv_name (str, optional): PV name that can contain a glob wildcard.
@@ -268,7 +268,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_appliance_info(self) -> dict[str, str]:
         """Get the appliance information.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetApplianceInfo.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetApplianceInfo.html
 
         Returns:
             dict[str, str]: EPICS Archiver Appliance information.
@@ -292,7 +292,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_appliances_in_cluster(self) -> list[dict[str, str]]:
         """Get information for all active appliances in the cluster.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetAppliancesInCluster.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetAppliancesInCluster.html
 
         Returns:
             list[dict]: Information for all active appliances in the cluster.
@@ -322,7 +322,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_archived_waveforms(self) -> list[dict[str, PyScalar]]:
         """Get all waveform PVs that are currently being archived.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/WaveformPVsAction.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/WaveformPVsAction.html
 
         Returns:
             list[dict]: Waveform PVs that are currently being archived.
@@ -442,7 +442,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         """Get PVs that are currently disconnected.
 
         Javadoc:
-            http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/CurrentlyDisconnectedPVs.html
+            https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/CurrentlyDisconnectedPVs.html
 
         Returns:
             list[dict]: PVs that are currently disconnected.
@@ -467,7 +467,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_event_rate_report(self, limit: int = 500) -> list:
         """Get PVs sorted by descending event rate.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/EventRateReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/EventRateReport.html
 
         Args:
             limit (int, optional): Limit this report to this many PVs per
@@ -493,7 +493,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_lost_connections_report(self, limit: int = 500) -> list[dict]:
         """Get number of times PVs lost/reestablished connections.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/LostConnectionsReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/LostConnectionsReport.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
@@ -526,7 +526,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     ) -> list[str]:
         """Get matching PVs for this appliance.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetMatchingPVsForAppliance.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetMatchingPVsForAppliance.html
 
         Note this call can return millions of PV names.
 
@@ -560,7 +560,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_meta_gets(self) -> list:
         """Get PVs that are currently in METAINFO_REQUESTED state.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/MetaGetsAction.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/MetaGetsAction.html
 
         Returns:
             list: PVs currently in METAINFO_REQUESTED state in the archive
@@ -578,7 +578,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_never_connected_pvs(self) -> list:
         """Get a list of PVs that have never connected.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/NeverConnectedPVsAction.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/NeverConnectedPVsAction.html
 
         Returns:
             list: PVs that have never connected.
@@ -595,7 +595,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def _get_paused_pvs_report(self, limit: int = 500) -> list:
         """Get PVs that are currently paused.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/PausedPVsReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/PausedPVsReport.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
@@ -616,7 +616,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_pv_details(self, pv_name: str) -> list[dict[str, str]]:
         """Get detailed information about a PV.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/PVDetails.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/PVDetails.html
 
         Args:
             pv_name (str): The name of the PV.
@@ -690,7 +690,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_pv_type_info(self, pv_name: str) -> dict[str, PyScalar]:
         """Get the various archiving parameters for a PV.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetPVTypeInfo.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetPVTypeInfo.html
 
         Args:
             pv_name (str): Name of the PV.
@@ -754,7 +754,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_pvs_by_dropped_events_buffer(self, limit: int = 500) -> list:
         """Get number of times events were lost for PVs because of buffer overflow.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsBufferOverflowReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsBufferOverflowReport.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
@@ -781,7 +781,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_pvs_by_dropped_events_timestamp(self, limit: int = 500) -> list:
         """Get number of times events were lost for PVs because of incorrect timestamps.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTimestampReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTimestampReport.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
@@ -806,7 +806,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_dropped_events_type_change(self, limit: int = 500) -> list:
         """Get number of lost events for PVs due to type changes.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTypeChangeReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTypeChangeReport.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
@@ -831,7 +831,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_recently_added_pvs(self, limit: int = 500) -> list[dict[str, PyScalar]]:
         """Get PVs sorted by descending PVTypeInfo creation timestamp.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/RecentlyAddedPVs.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/RecentlyAddedPVs.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
@@ -856,7 +856,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_recently_modified_pvs(self, limit: int = 500) -> list[dict[str, str]]:
         """Get PVs sorted by descending PVTypeInfo modification timestamp.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/RecentlyChangedPVs.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/RecentlyChangedPVs.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
@@ -883,7 +883,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_silent_pvs(self, limit: int = 500) -> list[dict[str, PyScalar]]:
         """Get timestamp of the last event received of PVs.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/SilentPVReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/SilentPVReport.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance
@@ -910,7 +910,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_storage_rate_report(self, limit: int = 500) -> list[dict[str, PyScalar]]:
         """Get PVs sorted by descending storage rate.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/StorageRateReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/StorageRateReport.html
 
         Args:
             limit (int, optional): Maximum number of PVs reported per appliance.
@@ -940,7 +940,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_stores_for_pv(self, pv_name: str) -> list[str]:
         """Get the names and definitions of the data stores for this PV.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetStoresForPV.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetStoresForPV.html
 
         Every store in a PV's typeinfo is expected to have a name - this is
         typically "name=STS" or something similar.
@@ -962,7 +962,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def _get_time_span(self) -> dict:
         """Get archiving time span.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/reports/TimeSpanReport.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/TimeSpanReport.html
 
         Returns:
             dict: Time span between first added PV to last known timestamp
@@ -979,7 +979,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
     def get_versions(self, appliance_id: str) -> dict[str, str]:
         """Get the versions of the various components for this appliance.
 
-        Javadoc: http://archiver.slac.stanford.edu:17665/mgmt/ui/help/api/org/epics/archiverappliance/mgmt/bpl/GetVersions.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetVersions.html
 
         Args:
             appliance_id (str): The identity of the appliance. This is the same
