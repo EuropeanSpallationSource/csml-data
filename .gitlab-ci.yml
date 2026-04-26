@@ -28,7 +28,7 @@ mypy:
   stage: lint
   before_script:
     - pip install -e .
-    - pip install mypy pandas-stubs types-requests types-protobuf
+    - pip install mypy pandas-stubs types-requests types-protobuf types-python-dateutil
   script:
     - mypy src --exclude 'src/future'
 

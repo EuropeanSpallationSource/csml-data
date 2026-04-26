@@ -48,30 +48,66 @@ PyScalar = str | bool | int | float
 _ARCHIVER_DATETIME_RE = re.compile(r"^[A-Z][a-z]{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}\b")
 
 
+# Fixed-offset fallback for DST abbreviations that aren't standalone IANA
+# zones (the IANA database stores them as DST adjustments on a base zone,
+# e.g. ``Europe/Berlin`` observes CEST in summer, so ``tz.gettz('CEST')``
+# returns ``None``). Conflicting abbreviations (``CST``: US Central /
+# China Standard; ``IST``: India/Ireland/Israel; ``BST``: British Summer /
+# Bangladesh Standard) resolve to the US/European interpretation by
+# convention — extend this mapping if the archiver lives in a region the
+# defaults misrepresent.
+_TZ_ABBREV_FALLBACK = {
+    "CEST": 2 * 3600,
+    "BST": 1 * 3600,
+    "EDT": -4 * 3600,
+    "PDT": -7 * 3600,
+}
+
+
+def _resolve_tz(name, offset):
+    """``tzinfos`` callback for :func:`dateutil.parser.parse`.
+
+    * Numeric offsets (``name is None``) are passed through unchanged so
+      dateutil builds a fixed-offset tzinfo natively.
+    * Named zones are looked up in the IANA tz database via
+      ``dateutil.tz.gettz``.
+    * DST abbreviations missing from IANA fall back to
+      :data:`_TZ_ABBREV_FALLBACK`.
+    """
+    if name is None:
+        return offset
+    zone = _date_tz.gettz(name)
+    if zone is not None:
+        return zone
+    return _TZ_ABBREV_FALLBACK.get(name)
+
+
 def to_iso(s: str) -> str:
     """Parse a datetime string with a named timezone and return it in ISO 8601.
 
-    Timezone abbreviations are resolved through ``dateutil.tz.gettz``, which
-    consults the IANA tz database. The resulting timestamp keeps its original
-    offset (no UTC normalisation).
+    Named zones are resolved via ``dateutil.tz.gettz`` (IANA tz database),
+    with a small fallback for DST abbreviations that aren't standalone IANA
+    zones — see :data:`_TZ_ABBREV_FALLBACK`. Numeric offsets pass through
+    unchanged. The resulting timestamp keeps its original offset (no UTC
+    normalisation).
 
     Caveat:
         Timezone abbreviations are inherently ambiguous — ``CST`` could mean
         US Central Standard (UTC-6) or China Standard Time (UTC+8); ``IST``
         could mean India, Ireland, or Israel; ``BST`` British Summer or
-        Bangladesh Standard. ``tz.gettz`` resolves each abbreviation to a
-        single zone (typically the US/European interpretation). If the input
-        may carry the other meaning, disambiguate from context before calling.
+        Bangladesh Standard. The fallback table picks one interpretation per
+        abbreviation (typically US/European). If the input may carry the
+        other meaning, disambiguate from context before calling.
 
     Example:
         >>> to_iso("Mar/08/2023 13:20:02 CET")
         '2023-03-08T13:20:02+01:00'
         >>> to_iso("Jan/12/2022 11:07:08 +01:00")
         '2022-01-12T11:07:08+01:00'
+        >>> to_iso("Apr/26/2026 10:04:17 CEST")
+        '2026-04-26T10:04:17+02:00'
     """
-    return _date_parser.parse(
-        s, tzinfos=lambda name, offset: _date_tz.gettz(name)
-    ).isoformat()
+    return _date_parser.parse(s, tzinfos=_resolve_tz).isoformat()
 
 
 def _maybe_to_iso(s: str) -> str:
