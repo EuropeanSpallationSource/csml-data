@@ -374,3 +374,22 @@ class TestArchiverDatetimeConversion(ut.TestCase):
         )
         self.assertEqual(result["noConnectionAsOfEpochSecs"], 1641982028)
         self.assertTrue(result["flag"])
+
+    def test_pv_details_real_world_values(self):
+        """Coverage for representative values from a real get_pv_details response.
+
+        Sourced from a py-epicsarchiver query that exposed both CET and CEST
+        timestamps and the ``'Never'`` / ``'None so far'`` sentinel strings.
+        Locks in that the regex guard accepts both DST forms and that the
+        sentinels stay as opaque strings (callers compare them by equality).
+        """
+        cases = [
+            ("Mar/08/2023 13:20:02 CET", "2023-03-08T13:20:02+01:00"),
+            ("Apr/26/2026 10:04:17 CEST", "2026-04-26T10:04:17+02:00"),
+            ("Never", "Never"),
+            ("None so far", "None so far"),
+        ]
+        for input_value, expected in cases:
+            with self.subTest(value=input_value):
+                result = normalize_archiver_response({"v": input_value})
+                self.assertEqual(result["v"], expected)
