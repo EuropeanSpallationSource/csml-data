@@ -1,24 +1,99 @@
-"""read data and meta data from EPICS Archiver Appliance."""
+"""read data and meta data from EPICS Archiver Appliance.
+
+Datetime normalisation
+----------------------
+The Archiver Appliance returns timestamps in management-API JSON responses
+as human-readable strings such as ``"Mar/08/2023 13:20:02 CET"`` or
+``"Jan/12/2022 11:07:08 +01:00"``. pandas (and most Python tooling) can't
+parse the named-zone form, so :func:`normalize_archiver_response` rewrites
+matching string leaves in place to ISO 8601 via :func:`to_iso`.
+
+Caveat: timezone abbreviations are inherently ambiguous (``CST`` could
+mean US Central or China Standard, ``IST`` India / Ireland / Israel,
+``BST`` British Summer or Bangladesh Standard). The conversion uses
+``dateutil.tz.gettz``, which picks one canonical zone per abbreviation —
+typically the US/European interpretation. For an archiver hosted in a
+non-EU/US site this could resolve incorrectly; callers should disambiguate
+from context if the input may carry the other meaning.
+
+TODO: this is a client-side workaround for an archiver-appliance design
+choice that pre-dates ISO 8601 being the obvious wire format. The proper
+fix is upstream — have the appliance emit ISO 8601 with a numeric offset
+in the management-API JSON responses (the protobuf retrieval path
+already uses epoch-seconds + nanos, so this only affects the JSON
+endpoints). Filing an upstream issue at the EPICS Archiver Appliance
+project would let us drop ``to_iso`` / the regex guard once that lands.
+"""
 
 from __future__ import annotations
 
 import doctest
 import json
+import re
 from typing import Any, overload
 from urllib import parse
 
 import requests
+from dateutil import parser as _date_parser
+from dateutil import tz as _date_tz
 
 PyScalar = str | bool | int | float
 
 
+# Matches the archiver's datetime serialisation, e.g. "Mar/08/2023 13:20:02 CET"
+# or "Jan/12/2022 11:07:08 +01:00". Scoped to leading-month-abbrev/dd/yyyy
+# HH:MM:SS to avoid converting unrelated strings that happen to be
+# date-parseable by ``dateutil`` (which is permissive enough to accept e.g.
+# "12-3-456" as a year).
+_ARCHIVER_DATETIME_RE = re.compile(r"^[A-Z][a-z]{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}\b")
+
+
+def to_iso(s: str) -> str:
+    """Parse a datetime string with a named timezone and return it in ISO 8601.
+
+    Timezone abbreviations are resolved through ``dateutil.tz.gettz``, which
+    consults the IANA tz database. The resulting timestamp keeps its original
+    offset (no UTC normalisation).
+
+    Caveat:
+        Timezone abbreviations are inherently ambiguous — ``CST`` could mean
+        US Central Standard (UTC-6) or China Standard Time (UTC+8); ``IST``
+        could mean India, Ireland, or Israel; ``BST`` British Summer or
+        Bangladesh Standard. ``tz.gettz`` resolves each abbreviation to a
+        single zone (typically the US/European interpretation). If the input
+        may carry the other meaning, disambiguate from context before calling.
+
+    Example:
+        >>> to_iso("Mar/08/2023 13:20:02 CET")
+        '2023-03-08T13:20:02+01:00'
+        >>> to_iso("Jan/12/2022 11:07:08 +01:00")
+        '2022-01-12T11:07:08+01:00'
+    """
+    return _date_parser.parse(
+        s, tzinfos=lambda name, offset: _date_tz.gettz(name)
+    ).isoformat()
+
+
+def _maybe_to_iso(s: str) -> str:
+    """Convert ``s`` to ISO 8601 if it looks like an archiver datetime string.
+
+    Falls back to returning ``s`` unchanged on regex miss or parse failure.
+    """
+    if _ARCHIVER_DATETIME_RE.match(s):
+        try:
+            return to_iso(s)
+        except (ValueError, TypeError):
+            return s
+    return s
+
+
 @overload
-def fix_json_incomplete_loads(item: list) -> list[PyScalar]: ...
+def normalize_archiver_response(item: list) -> list[PyScalar]: ...
 @overload
-def fix_json_incomplete_loads(item: dict) -> dict[str, PyScalar]: ...
+def normalize_archiver_response(item: dict) -> dict[str, PyScalar]: ...
 @overload
-def fix_json_incomplete_loads(item: str) -> PyScalar: ...
-def fix_json_incomplete_loads(item):
+def normalize_archiver_response(item: str) -> PyScalar: ...
+def normalize_archiver_response(item):
     """Recursively coerce string leaves that still hold JSON-encoded scalars.
 
     The EPICS Archiver Appliance JSON responses leave some fields as
@@ -27,6 +102,11 @@ def fix_json_incomplete_loads(item):
     helper walks nested ``list`` / ``dict`` structures and attempts a second
     ``json.loads`` on each string leaf, returning the parsed value on
     success and the original string otherwise.
+
+    String leaves that fail JSON decoding but match the archiver's
+    ``Mmm/dd/yyyy HH:MM:SS <tz>`` datetime format (e.g.
+    ``"Mar/08/2023 13:20:02 CET"``) are converted to ISO 8601 via
+    :func:`to_iso` so downstream consumers (notably pandas) can parse them.
 
     Any ``%`` characters in string leaves are escaped as ``\\%`` before
     parsing, to sidestep a known archiver quirk where bare ``%`` confuses
@@ -42,19 +122,23 @@ def fix_json_incomplete_loads(item):
         decoded Python values where decoding succeeded.
 
     Example:
-        >>> fix_json_incomplete_loads({"n": "42", "flag": "true", "name": "pv1"})
+        >>> normalize_archiver_response({"n": "42", "flag": "true", "name": "pv1"})
         {'n': 42, 'flag': True, 'name': 'pv1'}
-        >>> fix_json_incomplete_loads(["1", "2.5", "not json"])
+        >>> normalize_archiver_response(["1", "2.5", "not json"])
         [1, 2.5, 'not json']
+        >>> normalize_archiver_response(
+        ...     {"connectionLostAt": "Mar/08/2023 13:20:02 CET"}
+        ... )
+        {'connectionLostAt': '2023-03-08T13:20:02+01:00'}
     """
     if isinstance(item, list):
-        return [fix_json_incomplete_loads(i) for i in item]
+        return [normalize_archiver_response(i) for i in item]
     if isinstance(item, dict):
-        return {k: fix_json_incomplete_loads(v) for k, v in item.items()}
+        return {k: normalize_archiver_response(v) for k, v in item.items()}
     try:
         return json.loads(item.replace("%", r"\%"))
     except json.JSONDecodeError:
-        return item
+        return _maybe_to_iso(item)
 
 
 class ArchiveReader:  # pylint: disable=too-many-public-methods
@@ -114,7 +198,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
 
     def _json_fixed_request(self, endpoint: str, **kwargs) -> Any:
         result = self._json_request(endpoint, **kwargs)
-        fixed_result = fix_json_incomplete_loads(result)
+        fixed_result = normalize_archiver_response(result)
         return fixed_result
 
     def _json_request(self, endpoint: str, **kwargs) -> Any:
@@ -370,12 +454,12 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         70301
         >>> pprint(pvs[0]) # doctest: +SKIP
         {'commandThreadID': '0',
-         'connectionLostAt': 'Jan/12/2022 11:07:08 +01:00',
+         'connectionLostAt': '2022-01-12T11:07:08+01:00',
          'hostName': 'ioc01.example.org',
          'instance': 'archiver-01',
          'internalState': 'Disconnected Searches: 9370',
-         'lastKnownEvent': 'Jan/11/2022 15:44:56 +01:00',
-         'noConnectionAsOfEpochSecs': '1641982028',
+         'lastKnownEvent': '2022-01-11T15:44:56+01:00',
+         'noConnectionAsOfEpochSecs': 1641982028,
          'pvName': 'MEBT-010:PBI-BPM-007:BM-TR2-FirmwareVersion_RBV'}
         """
         return self._json_fixed_request("/getCurrentlyDisconnectedPVs")

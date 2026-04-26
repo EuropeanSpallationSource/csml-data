@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from csml_data.archive import EPICSEvent_pb2
+from csml_data.archive._client import normalize_archiver_response, to_iso
 from csml_data.archive._decoder import (
     _CARRIAGE_RETURN,
     _ESCAPE,
@@ -335,3 +336,41 @@ class TestGetArchivedData(ut.TestCase):
 
         args, _ = mock_archiver.get_data_raw.call_args
         self.assertEqual(args[0], "TEST:PV")
+
+
+class TestArchiverDatetimeConversion(ut.TestCase):
+    """Archiver-datetime → ISO 8601 normalisation in ``normalize_archiver_response``."""
+
+    def test_to_iso_named_zone(self):
+        """Named timezone abbreviations resolve via the IANA tz database."""
+        self.assertEqual(
+            to_iso("Mar/08/2023 13:20:02 CET"), "2023-03-08T13:20:02+01:00"
+        )
+
+    def test_to_iso_numeric_offset(self):
+        """Numeric offsets pass through unchanged."""
+        self.assertEqual(
+            to_iso("Jan/12/2022 11:07:08 +01:00"), "2022-01-12T11:07:08+01:00"
+        )
+
+    def test_fix_json_converts_archiver_datetime(self):
+        """Archiver-format datetimes nested in dicts are converted to ISO 8601."""
+        result = normalize_archiver_response(
+            {"connectionLostAt": "Mar/08/2023 13:20:02 CET"}
+        )
+        self.assertEqual(result["connectionLostAt"], "2023-03-08T13:20:02+01:00")
+
+    def test_fix_json_leaves_non_datetime_strings_alone(self):
+        """Strings that don't match the archiver datetime regex are unchanged."""
+        result = normalize_archiver_response(
+            {"hostName": "ioc01.example.org"}
+        )
+        self.assertEqual(result["hostName"], "ioc01.example.org")
+
+    def test_fix_json_still_decodes_json_scalars(self):
+        """JSON-encoded scalars still decode (datetime path is fallback only)."""
+        result = normalize_archiver_response(
+            {"noConnectionAsOfEpochSecs": "1641982028", "flag": "true"}
+        )
+        self.assertEqual(result["noConnectionAsOfEpochSecs"], 1641982028)
+        self.assertTrue(result["flag"])

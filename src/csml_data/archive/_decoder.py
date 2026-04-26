@@ -138,7 +138,7 @@ from ptars import HandlerPool
 from csml_data import _environment as env
 from csml_data.archive import EPICSEvent_pb2
 from csml_data.archive import _environment as archive_env
-from csml_data.archive._client import fix_json_incomplete_loads
+from csml_data.archive._client import normalize_archiver_response
 
 _PAYLOAD_TYPE_NAMES = [
     "ScalarString",
@@ -367,7 +367,9 @@ class ArchiveChunk:
     @cached_property
     def static_metadata(self) -> dict[str, MetadataValue]:
         """Metadata from the ``PayloadInfo`` headers (constant for the chunk)."""
-        return {k: fix_json_incomplete_loads(v) for k, v in self.payloadinfo["headers"]}
+        return {
+            k: normalize_archiver_response(v) for k, v in self.payloadinfo["headers"]
+        }
 
     @cached_property
     def dynamic_metadata(self) -> pd.DataFrame:
@@ -385,7 +387,7 @@ class ArchiveChunk:
                     # First time seeing this key — backfill with None
                     col = [None] * i
                     columns[k] = col
-                col.append(fix_json_incomplete_loads(v))
+                col.append(normalize_archiver_response(v))
             # Pad columns that didn't appear in this row
             for col in columns.values():
                 if len(col) == i:

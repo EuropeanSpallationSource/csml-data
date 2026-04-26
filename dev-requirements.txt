@@ -6,6 +6,7 @@ mypy
 pandas-stubs
 types-requests
 types-protobuf
+types-python-dateutil
 coverage
 Sphinx
 pydata-sphinx-theme

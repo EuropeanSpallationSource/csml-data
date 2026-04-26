@@ -78,3 +78,9 @@ generated-members = ["EPICSEvent_pb2.*"]
 # operator) — seven parameters is a fair ceiling for this project.
 max-args = 7
 max-positional-arguments = 7
+
+[tool.pylint.refactoring]
+# Default max-module-lines is 1000. archive/_client.py crosses this because
+# the ArchiveReader class wraps ~17 management-API endpoints, each carrying
+# its own docstring example, plus the response-normalisation helpers.
+max-module-lines = 1100
