@@ -99,7 +99,8 @@ Key Differences
      - Management-API datetime strings (e.g. ``Mar/08/2023 13:20:02 CET``)
        auto-normalised to ISO 8601, with named-zone abbreviations resolved
        via ``dateutil.tz`` so pandas can parse them
-     - Not documented in upstream README
+     - Passes archiver strings through unchanged
+       (e.g. ``Apr/26/2026 10:05:00 CEST``); pandas cannot parse them
 
 Summary
 -------
