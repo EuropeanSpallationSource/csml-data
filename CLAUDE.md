@@ -41,7 +41,7 @@ mypy src
 pylint src
 
 # Generate API docs
-sphinx-apidoc -f -o docs/source src/csml_data
+sphinx-apidoc -f -o docs/source src/csml_data src/csml_data/archive/EPICSEvent_pb2.py
 
 # Build docs
 (cd docs/ && make clean html)
