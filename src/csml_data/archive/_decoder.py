@@ -88,6 +88,44 @@ blocks. The fix involves marking these fields ``Optional[T]`` in
 :mod:`csml_data.convert._p4p_types` to omit unset fields when building p4p
 values, and updating the decoder to skip columns whose source field is
 absent instead of materialising a null-only column.
+
+TODO: verify how the archiver populates ``severity`` and ``status`` on
+records returned by statistical processing operators (``mean``, ``std``,
+``min``, ``max``, ``median``, ``variance``, ``count``, …) on
+:func:`get_archived_data`. For sample-based operators (``firstSample``,
+``lastSample``, ``nth``) the bin record corresponds to a real sample so
+its alarm fields are meaningful. For statistical operators the emitted
+record is a synthesised value with no natural alarm state, and the
+archiver userguide does not document what it places in these fields.
+The most likely behaviour is ``severity = status = 0`` (NO_ALARM /
+NO_STATUS), but this needs empirical verification (call
+``get_archived_data(..., operator="mean_600")`` over a window known to
+contain alarm events and inspect ``alarm.severity``) or a read of the
+upstream Archiver Appliance post-processor source
+(``org.epics.archiverappliance.retrieval.postprocessors``). Until
+verified, the decoder passes whatever the archiver returns straight
+through to the DataFrame, so callers should not rely on
+``alarm.severity`` / ``alarm.status`` for aggregated bins.
+
+TODO: handle value-type changes induced by processing operators on
+:func:`get_archived_data`. The archiver picks the protobuf payload
+type to match the operator's output rather than the source PV — e.g.
+``mean(enum_pv)`` returns ``ScalarDouble`` because the mean of enum
+indices is a float, and ``min(int_pv)`` / ``max(int_pv)`` may also be
+widened. The decoder maps the payload type to the ``value`` column
+dtype and to ``self.value_type``, so an operator-induced type change
+silently changes the DataFrame schema: enum PVs aggregated with
+``mean`` lose their ``CategoricalDtype`` mapping, and the
+``ENUM_*`` headers in :attr:`ArchiveChunk.static_metadata` are no
+longer consulted because :attr:`ArchiveChunk.name` is no longer
+``"ScalarEnum"``. The fix likely needs (a) per-operator semantic
+classification (sample-preserving vs aggregating-numeric vs
+counting-int) and (b) a way to either re-attach the original
+categories on top of the returned numeric values where it makes
+sense (``firstSample`` / ``lastSample`` / ``nth`` / ``min`` / ``max``
+on an enum should plausibly stay categorical) or to surface a
+warning when the type silently changes. Empirical verification
+against a real archiver is needed first.
 """
 
 from functools import cached_property
@@ -647,6 +685,27 @@ def get_archived_data(
 
             See the EPICS Archiver Appliance userguide section "Processing
             of data" for the full list and exact semantics.
+
+            .. note::
+
+               The ``alarm.severity`` and ``alarm.status`` columns are
+               populated from the archiver's response verbatim. For
+               sample-based operators (``firstSample``, ``lastSample``,
+               ``nth``) they reflect the actual sample's alarm state; for
+               statistical operators (``mean``, ``std``, …) the archiver
+               returns synthesised records and the meaning of these
+               fields is not currently verified.
+
+               Aggregating operators may also change the value's dtype
+               relative to the underlying PV — e.g. ``mean(enum_pv)``
+               returns ``float64`` rather than the enum's
+               ``CategoricalDtype``, because the archiver picks the
+               payload type to match the operator's output. The
+               decoder preserves whatever type the archiver sends.
+
+               See the module-level TODOs in
+               :mod:`csml_data.archive._decoder` for the open
+               investigation on both points.
 
     Returns:
         A pandas DataFrame with value, alarm, and timestamp columns.
