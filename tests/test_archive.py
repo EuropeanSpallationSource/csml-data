@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pandas as pd
 
-from csml_data.archive import EPICSEvent_pb2
+from csml_data.archive import _EPICSEvent_pb2
 from csml_data.archive._client import normalize_archiver_response, to_iso
 from csml_data.archive._decoder import (
     _CARRIAGE_RETURN,
@@ -39,7 +39,7 @@ def _build_raw_response(payload_type, year, pvname, events, headers=None):
     Returns:
         Raw bytes mimicking an Archiver Appliance getData.raw response.
     """
-    pi = EPICSEvent_pb2.PayloadInfo()
+    pi = _EPICSEvent_pb2.PayloadInfo()
     pi.type = payload_type
     pi.pvname = pvname
     pi.year = year
@@ -89,7 +89,7 @@ class TestDecodeRawResponse(ut.TestCase):
         """Create serialised ScalarDouble events."""
         events = []
         for i, val in enumerate(values):
-            ev = EPICSEvent_pb2.ScalarDouble()
+            ev = _EPICSEvent_pb2.ScalarDouble()
             ev.secondsintoyear = (i + 1) * 100
             ev.nano = 0
             ev.val = val
@@ -142,7 +142,7 @@ class TestArchiveChunk(ut.TestCase):
         """Helper to create an ArchiveChunk from synthetic data."""
         events = []
         for i, val in enumerate(values):
-            ev = EPICSEvent_pb2.ScalarDouble()
+            ev = _EPICSEvent_pb2.ScalarDouble()
             ev.secondsintoyear = (i + 1) * 3600
             ev.nano = 0
             ev.val = val
@@ -237,8 +237,8 @@ class TestGetArchivedData(ut.TestCase):
 
     def _make_raw_bytes(self):
         """Create synthetic raw archiver response bytes."""
-        ev1 = EPICSEvent_pb2.ScalarDouble(secondsintoyear=3600, val=42.0)
-        ev2 = EPICSEvent_pb2.ScalarDouble(secondsintoyear=7200, val=43.0)
+        ev1 = _EPICSEvent_pb2.ScalarDouble(secondsintoyear=3600, val=42.0)
+        ev2 = _EPICSEvent_pb2.ScalarDouble(secondsintoyear=7200, val=43.0)
         return _build_raw_response(
             6, 2024, "TEST:PV",
             [ev1.SerializeToString(), ev2.SerializeToString()],
@@ -286,7 +286,7 @@ class TestGetArchivedData(ut.TestCase):
         """include_metadata=True adds display columns."""
         from csml_data import get_archived_data
 
-        ev = EPICSEvent_pb2.ScalarDouble(secondsintoyear=3600, val=1.0)
+        ev = _EPICSEvent_pb2.ScalarDouble(secondsintoyear=3600, val=1.0)
         raw = _build_raw_response(
             6, 2024, "TEST:PV", [ev.SerializeToString()],
             {"EGU": "V", "PREC": "2", "LOPR": "0", "HOPR": "10"},

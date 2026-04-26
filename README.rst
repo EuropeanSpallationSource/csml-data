@@ -240,7 +240,7 @@ Generate documentation
    .. code-block:: console
 
       sphinx-apidoc -f -o docs/source src/csml_data \
-          src/csml_data/archive/EPICSEvent_pb2.py
+          src/csml_data/archive/_EPICSEvent_pb2.py
 
 2. Build the documentation:
 

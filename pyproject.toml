@@ -47,13 +47,13 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 # Generated protobuf code
-"src/csml_data/archive/EPICSEvent_pb2.py" = ["E501"]
-"src/csml_data/archive/EPICSEvent_pb2.pyi" = ["E501", "I001"]
+"src/csml_data/archive/_EPICSEvent_pb2.py" = ["E501"]
+"src/csml_data/archive/_EPICSEvent_pb2.pyi" = ["E501", "I001"]
 
 [tool.pylint.main]
 # Skip auto-generated protobuf code — it's regenerated from the .proto file
 # and intentionally uses internal protobuf APIs / non-snake_case names.
-ignore = ["EPICSEvent_pb2.py", "EPICSEvent_pb2.pyi"]
+ignore = ["_EPICSEvent_pb2.py", "_EPICSEvent_pb2.pyi"]
 
 # pyarrow.lib is a C extension; pylint can't introspect it statically without
 # this hint, which otherwise produces I1101 and drops the score below 10.0
@@ -66,10 +66,10 @@ extension-pkg-allow-list = ["pyarrow.lib"]
 ignore-long-lines = '^\s*(#|")?.*https?://\S+$'
 
 [tool.pylint.typecheck]
-# EPICSEvent_pb2 message classes (PayloadInfo, ScalarDouble, …) are added to
+# _EPICSEvent_pb2 message classes (PayloadInfo, ScalarDouble, …) are added to
 # the module dynamically by protobuf's builder at runtime, so pylint's static
 # analysis can't see them. The .pyi stub declares them for pyright/pylance.
-generated-members = ["EPICSEvent_pb2.*"]
+generated-members = ["_EPICSEvent_pb2.*"]
 
 [tool.pylint.design]
 # Default max-args is 5; ArchiveChunk holds 5 essential fields (data,

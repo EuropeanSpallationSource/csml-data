@@ -6,8 +6,8 @@ reconstruction, and mapping of EPICS metadata fields to normative type columns.
 
 Proto schema notes
 ------------------
-Wire format decoding uses :mod:`csml_data.archive.EPICSEvent_pb2`, which is
-generated from the local :file:`EPICSEvent.proto`. That local schema is a
+Wire format decoding uses :mod:`csml_data.archive._EPICSEvent_pb2`, which is
+generated from the local :file:`_EPICSEvent.proto`. That local schema is a
 proto3 port of the archiver's upstream proto2 definition at
 http://archiver.slac.stanford.edu:17665/mgmt/ui/help/EPICSEvent.proto and
 differs in the following ways:
@@ -53,7 +53,7 @@ reconstruct the ``Value``, then routing through the existing p4p → pandas
 pipeline in :mod:`csml_data.convert.p4p2pandas`.
 
 TODO: investigate the ``sint32`` vs ``int16`` ambiguity in ``ScalarShort``
-and ``VectorShort`` (see inline notes in ``EPICSEvent.proto``). The proto
+and ``VectorShort`` (see inline notes in ``_EPICSEvent.proto``). The proto
 declares ``val`` as ``sint32`` for these messages, but EPICS DBR_SHORT is
 16-bit — so the wire payload carries 32-bit-encoded integers whose
 meaningful range is ``int16``. It's unclear whether the extra width is a
@@ -136,8 +136,8 @@ import pyarrow as pa  # type: ignore
 from ptars import HandlerPool
 
 from csml_data import _environment as env
-from csml_data.archive import EPICSEvent_pb2
 from csml_data.archive import _environment as archive_env
+from csml_data.archive import _EPICSEvent_pb2
 from csml_data.archive._client import normalize_archiver_response
 
 _PAYLOAD_TYPE_NAMES = [
@@ -587,10 +587,10 @@ def _decode_raw_response(
         payloadinfo_record = records.pop(0)
         if records:
             payloadinfo = _decode_protobuf(
-                [payloadinfo_record], EPICSEvent_pb2.PayloadInfo.DESCRIPTOR
+                [payloadinfo_record], _EPICSEvent_pb2.PayloadInfo.DESCRIPTOR
             ).to_struct_array()[0]
             descriptor = getattr(
-                EPICSEvent_pb2, _PAYLOAD_TYPE_NAMES[payloadinfo["type"]]
+                _EPICSEvent_pb2, _PAYLOAD_TYPE_NAMES[payloadinfo["type"]]
             ).DESCRIPTOR
             decoded = _decode_protobuf(records, descriptor)
             batch = ArchiveChunk.from_record_batch(
