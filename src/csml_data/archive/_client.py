@@ -283,19 +283,18 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetAllPVs.html
 
         Args:
-            pv_name (str, optional): PV name that can contain a glob wildcard.
-            regex (str, optional): Java regex wildcard. Defaults to None.
-            limit (int, optional): Maximum number of matched PV names returned.
-                Defaults to 500.
+            pv_name: PV name that can contain a glob wildcard.
+            regex: Java regex wildcard. Defaults to None.
+            limit: Maximum number of matched PV names returned. Defaults to 500.
 
         Returns:
             list[str]: All PV names in the cluster that match ``pv_name`` or
-                ``regex``.
+            ``regex``.
 
-        >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
-        >>> archiver.get_all_pvs(pv_name = "RFQ*", limit=3) # doctest: +SKIP
-        ['RFQ-010:AF-CONN', 'RFQ-010:CPU-CONN', 'RFQ-010:Ctrl-IOC-01:ACCESS']
-
+        Example:
+            >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
+            >>> archiver.get_all_pvs(pv_name = "RFQ*", limit=3) # doctest: +SKIP
+            ['RFQ-010:AF-CONN', 'RFQ-010:CPU-CONN', 'RFQ-010:Ctrl-IOC-01:ACCESS']
         """
         return self._json_fixed_request(
             "/getAllPVs", params={"pv": pv_name, "regex": regex, "limit": limit}
@@ -363,17 +362,17 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Returns:
             list[dict]: Waveform PVs that are currently being archived.
 
-        >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
-        >>> from pprint import pprint # doctest: +SKIP
-        >>> waveforms = archiver.get_archived_waveforms() # doctest: +SKIP
-        >>> len(waveforms) # doctest: +SKIP
-        9971
-        >>> pprint(waveforms[0]) # doctest: +SKIP
-        {'elementCount': 256,
-         'pvName': 'MEBT-010:PBI-BPM-007:SA-HDF1-FileTemplate_RBV',
-         'samplingmethod': 'MONITOR',
-         'samplingperiod': 1.0}
-
+        Example:
+            >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
+            >>> from pprint import pprint # doctest: +SKIP
+            >>> waveforms = archiver.get_archived_waveforms() # doctest: +SKIP
+            >>> len(waveforms) # doctest: +SKIP
+            9971
+            >>> pprint(waveforms[0]) # doctest: +SKIP
+            {'elementCount': 256,
+             'pvName': 'MEBT-010:PBI-BPM-007:SA-HDF1-FileTemplate_RBV',
+             'samplingmethod': 'MONITOR',
+             'samplingperiod': 1.0}
         """
         return self._json_fixed_request("/getArchivedWaveforms")
 
@@ -383,45 +382,45 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         """Get archived data.
 
         Args:
-            pv_name (str): Name of the PV.
-            begin (str): Start time in ISO format ``yyyy-mm-ddTHH:MM:SS±HH:MM``
-                for non-UTC and ``yyyy-mm-ddTHH:MM:SSZ`` for UTC.
-            end (str): End time in the same format as begin.
+            pv_name: Name of the PV.
+            begin: Start time, ISO 8601 (``yyyy-mm-ddTHH:MM:SS+HH:MM``,
+                ``yyyy-mm-ddTHH:MM:SS-HH:MM``, or ``yyyy-mm-ddTHH:MM:SSZ``).
+            end: End time in the same format as begin.
 
         Keyword Args:
-            fetchLatestMetadata (str): If ``"true"``, an extra call is made to
-                the engine to get the latest values of the various fields
-                (DESC, HIHI etc).
-            retiredPVTemplate (str): If specified, the PVTypeInfo for the PV
-                specified in this parameter is used as a template for PVs that
-                do not exist in the system. Intended for legacy PVs.
-            timeranges (str): Get data for a sequence of time ranges, specified
-                as a comma-separated list of ISO 8601 strings.
-            donotchunk (str): Skip HTTP chunking of the response.
-            ca_count (str): Passed to an external ChannelArchiver as the count
+            fetchLatestMetadata: If ``"true"``, an extra call is made to the
+                engine to get the latest values of the various fields (DESC,
+                HIHI etc).
+            retiredPVTemplate: If specified, the PVTypeInfo for the PV
+                specified in this parameter is used as a template for PVs
+                that do not exist in the system. Intended for legacy PVs.
+            timeranges: Get data for a sequence of time ranges, specified as
+                a comma-separated list of ISO 8601 strings.
+            donotchunk: Skip HTTP chunking of the response.
+            ca_count: Passed to an external ChannelArchiver as the count
                 parameter. Defaults to ``"100000"``.
-            ca_how (str): Passed to an external ChannelArchiver as the how
+            ca_how: Passed to an external ChannelArchiver as the how
                 parameter. Defaults to ``"0"`` (raw data).
 
         Returns:
             list[dict[str, dict]]: List of dicts with ``"data"`` and ``"meta"`` keys.
 
-        >>> archiver = ArchiveReader('archiver.slac.stanford.edu') # doctest: +SKIP
-        >>> from pprint import pprint # doctest: +SKIP
-        >>> data = archiver.get_data_json( # doctest: +SKIP
-        ... 'CWM-CWS03:WtrC-TT-020:Tmp',
-        ... begin='2021-11-01T09:00:00+01:00',
-        ... end='2021-11-01T09:05:00+01:00',
-        ... fetchLatestMetadata = 'true')
-        >>> pprint(data[0]["data"]) # doctest: +SKIP
-        [{'nanos': 187731174,
+        Example:
+            >>> archiver = ArchiveReader('archiver.slac.stanford.edu') # doctest: +SKIP
+            >>> from pprint import pprint # doctest: +SKIP
+            >>> data = archiver.get_data_json( # doctest: +SKIP
+            ... 'CWM-CWS03:WtrC-TT-020:Tmp',
+            ... begin='2021-11-01T09:00:00+01:00',
+            ... end='2021-11-01T09:05:00+01:00',
+            ... fetchLatestMetadata = 'true')
+            >>> pprint(data[0]["data"]) # doctest: +SKIP
+            [{'nanos': 187731174,
               'secs': 1614157068,
               'severity': 0,
               'status': 0,
               'val': 25.476707458496094}]
-        >>> pprint(data[0]["meta"]) # doctest: +SKIP
-        {'PREC': '0', 'name': 'CWM-CWS03:WtrC-TT-020:Tmp'}
-
+            >>> pprint(data[0]["meta"]) # doctest: +SKIP
+            {'PREC': '0', 'name': 'CWM-CWS03:WtrC-TT-020:Tmp'}
         """
         params = {
             "pv": pv_name,
@@ -437,29 +436,28 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         """Get archived data in bytes.
 
         Args:
-            pv_name (str): Name of the PV.
-            begin (str): Start time in ISO format ``yyyy-mm-ddTHH:MM:SS±HH:MM``
-                for non-UTC and ``yyyy-mm-ddTHH:MM:SSZ`` for UTC.
-            end (str): End time in the same format as begin.
+            pv_name: Name of the PV.
+            begin: Start time, ISO 8601 (``yyyy-mm-ddTHH:MM:SS+HH:MM``,
+                ``yyyy-mm-ddTHH:MM:SS-HH:MM``, or ``yyyy-mm-ddTHH:MM:SSZ``).
+            end: End time in the same format as begin.
 
         Keyword Args:
-            fetchLatestMetadata (str): If ``"true"``, an extra call is made to
-                the engine to get the latest values of the various fields
-                (DESC, HIHI etc).
-            retiredPVTemplate (str): If specified, the PVTypeInfo for the PV
-                specified in this parameter is used as a template for PVs that
-                do not exist in the system. Intended for legacy PVs.
-            timeranges (str): Get data for a sequence of time ranges, specified
-                as a comma-separated list of ISO 8601 strings.
-            donotchunk (str): Skip HTTP chunking of the response.
-            ca_count (str): Passed to an external ChannelArchiver as the count
+            fetchLatestMetadata: If ``"true"``, an extra call is made to the
+                engine to get the latest values of the various fields (DESC,
+                HIHI etc).
+            retiredPVTemplate: If specified, the PVTypeInfo for the PV
+                specified in this parameter is used as a template for PVs
+                that do not exist in the system. Intended for legacy PVs.
+            timeranges: Get data for a sequence of time ranges, specified as
+                a comma-separated list of ISO 8601 strings.
+            donotchunk: Skip HTTP chunking of the response.
+            ca_count: Passed to an external ChannelArchiver as the count
                 parameter. Defaults to ``"100000"``.
-            ca_how (str): Passed to an external ChannelArchiver as the how
+            ca_how: Passed to an external ChannelArchiver as the how
                 parameter. Defaults to ``"0"`` (raw data).
 
         Returns:
             bytes: The raw data from the data retrieval endpoint.
-
         """
 
         params = {
@@ -483,20 +481,21 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Returns:
             list[dict]: PVs that are currently disconnected.
 
-        >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
-        >>> from pprint import pprint # doctest: +SKIP
-        >>> pvs = archiver.get_currently_disconnected_pvs() # doctest: +SKIP
-        >>> len(pvs) # doctest: +SKIP
-        70301
-        >>> pprint(pvs[0]) # doctest: +SKIP
-        {'commandThreadID': '0',
-         'connectionLostAt': '2022-01-12T11:07:08+01:00',
-         'hostName': 'ioc01.example.org',
-         'instance': 'archiver-01',
-         'internalState': 'Disconnected Searches: 9370',
-         'lastKnownEvent': '2022-01-11T15:44:56+01:00',
-         'noConnectionAsOfEpochSecs': 1641982028,
-         'pvName': 'MEBT-010:PBI-BPM-007:BM-TR2-FirmwareVersion_RBV'}
+        Example:
+            >>> archiver = ArchiveReader("archiver.slac.stanford.edu") # doctest: +SKIP
+            >>> from pprint import pprint # doctest: +SKIP
+            >>> pvs = archiver.get_currently_disconnected_pvs() # doctest: +SKIP
+            >>> len(pvs) # doctest: +SKIP
+            70301
+            >>> pprint(pvs[0]) # doctest: +SKIP
+            {'commandThreadID': '0',
+             'connectionLostAt': '2022-01-12T11:07:08+01:00',
+             'hostName': 'ioc01.example.org',
+             'instance': 'archiver-01',
+             'internalState': 'Disconnected Searches: 9370',
+             'lastKnownEvent': '2022-01-11T15:44:56+01:00',
+             'noConnectionAsOfEpochSecs': 1641982028,
+             'pvName': 'MEBT-010:PBI-BPM-007:BM-TR2-FirmwareVersion_RBV'}
         """
         return self._json_fixed_request("/getCurrentlyDisconnectedPVs")
 

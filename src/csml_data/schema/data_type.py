@@ -673,7 +673,8 @@ class Fields(list[ArrayField | StructField | VariantField]):
         Generic structure classes are parameterized if substitutions are found.
         If no matching subclass is found.
 
-        Example: Find matcing class
+        Example: Find matching class.
+
         >>> from csml_data.schema import *
         >>> # Define fields and find the matching class:
         >>> fields = Fields([
@@ -758,8 +759,10 @@ def type_variant(
         name (str): class name
         type_ (TypeVar): type variable
         tags (tuple[str, ...] | None): names of constraints, defaults to None
+
     Raises:
         ValueError: If class could neither be found nor created.
+
     Returns:
         type[Variant]: An existing or new subclass of Variant.
 
@@ -807,10 +810,15 @@ def type_struct(
     Args:
         name (str): class name
         fields (dict[str,StructFieldSchema]): Field types
+
     Returns:
         type[Struct]: An existing or new subclass of Struct.
+
     Raises:
         ValueError: If class could neither be found nor created.
+
+    Example:
+
     >>> from csml_data.schema import Int,String,Array
     >>> MyStruct = type_struct('MyStruct',fields={'a':Array[Int],'s':String})
     >>> assert issubclass(MyStruct,Struct)

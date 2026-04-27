@@ -33,7 +33,7 @@ re-expressing the same structures as Python classes with type hints,
   downstream conversions to PyArrow or pandas can be driven by introspection
   instead of string tags.
 * **Single source of truth.** The same class declarations drive p4p type-code
-  generation, PyArrow schema generation, and doctring / Sphinx API docs —
+  generation, PyArrow schema generation, and docstring / Sphinx API docs —
   keeping code, schema, and documentation in sync.
 * **Structural subtyping.** :mod:`csml_data.schema.data_type` uses these
   annotations to compute :class:`Fields` objects, which in turn power
@@ -162,10 +162,10 @@ class Time(Struct):
     TODO: Make nanoseconds and usertag optional (Optional[Int]).
     """
 
-    #: Seconds since Jan 1, 1970 00:00:00 UTC.
+    #: Seconds since the UTC Unix epoch (1970-01-01 midnight UTC).
     secondsPastEpoch: Long
 
-    #: Nanoseconds relative to the secondsPastEpoch field.
+    #: Nanoseconds relative to the ``secondsPastEpoch`` field.
     nanoseconds: Int
 
     #: Interpretation is deliberately undefined.
@@ -182,7 +182,7 @@ class Alarm(Struct):
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#alarm-t
 
     TODO: Use enumeration for severity and status.
-    TODO: Check intepretation of status enumerations.
+    TODO: Check interpretation of status enumerations.
     TODO: Remove severity undefinedAlarm. (It is not a severity)
     """
 

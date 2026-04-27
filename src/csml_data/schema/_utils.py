@@ -11,6 +11,7 @@ def get_origin(__type: T) -> T:
     """Return the origin of a type.
 
     similar to the get_origin() from typing, but returns the argument instead of None.
+
     Args:
         __type (T): The type
 
@@ -81,6 +82,7 @@ def union_type2union(__type: type[T]) -> type[T]:
 
     Args:
         __type (type[T]): argument potentially parameterized with UnionType
+
     Returns:
         type[T]: The same type or a type parameterized with Union instead of UnionType
 
@@ -187,6 +189,7 @@ def _get_subscripted_mro(__class: tp.Any, /) -> list[type]:
 
     Args:
         __class: the class
+
     Returns:
         list[type]: mro with substituted type hints
 
@@ -274,8 +277,10 @@ def get_data_fields(__class: type) -> dict[str, type]:
     """Get data fields of a generic class with substituded type variables.
 
     This is the same as get_type_hints(obj) with ClassVar types excluded.
+
     Args:
         __class type: The class
+
     Returns:
         dict[str, type]: Data fields of *__class* with substituted type variables.
 

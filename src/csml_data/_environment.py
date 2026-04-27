@@ -12,13 +12,14 @@ def timestamp(arg: None | str | int | _pd.Timestamp = None) -> _pd.Timestamp:
     """Parse time since unix epoch and localize or convert to environment timezone.
 
     Args:
-        arg (arg: None | str | int | pandas.Timestamp): time to be parsed. Integer are
-        interpreted as nanoseconds past epoch, strings and pandas.Timestamps as
-        environment time zone if no zone information is given. Defaults to the current
-        time.
-    Retuns:
-    pandas.Timestamp: time in timezone of the environment variable TIMEZONE, if any,
-    else UTC.
+        arg: Time to be parsed. Integers are interpreted as nanoseconds past
+            epoch; strings and ``pandas.Timestamp`` values are localized to the
+            environment time zone if no zone information is given. Defaults to
+            the current time.
+
+    Returns:
+        pandas.Timestamp: Time in the timezone of the ``TIMEZONE`` environment
+        variable if set, else UTC.
     """
 
     if arg is None:

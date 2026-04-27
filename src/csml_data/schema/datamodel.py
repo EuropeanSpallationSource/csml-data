@@ -20,6 +20,7 @@ class DataWrapper:
     :type __data: Any
 
     Example:
+
     >>> DataWrapper(0.78)
     DataWrapper(0.78)
     >>> assert DataWrapper('a').unwrap() == 'a'
@@ -67,6 +68,7 @@ class Array(DataWrapper, Sequence[ScalarBaseT], Generic[ScalarBaseT]):
     """Data wrapper for Sequences of items.
 
     Example:
+
     >>> from csml_data.schema.normative_types import String
     >>> ArrayString = Array[String]
     >>> arr = ArrayString(['a', 'b', 'c'])
@@ -170,6 +172,7 @@ class Struct(ScalarBase, metaclass=_StructMetaclass):  # pylint: disable=too-few
     """Base wrapper for structured data.
 
     Example:
+
     >>> T = TypeVar('T', bound=Scalar)
     >>> class AnyScalar(Variant,Scalar):
     ...     _type_var=T
