@@ -7,6 +7,7 @@ https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 import datetime
 import sys
+import typing
 from pathlib import Path
 
 import toml  # type: ignore
@@ -36,6 +37,11 @@ extensions: list[str] = [
 exclude_patterns: list[str] = []
 autodoc_member_order = "bysource"
 
+# typehints_formatter (defined below) is a function and Sphinx's config-cache
+# pickler can't serialise it. The warning is harmless -- Sphinx just rebuilds
+# from scratch instead of using the cached config.
+suppress_warnings = ["config.cache"]
+
 # -- Options for myst-nb (notebook execution) --------------------------------
 nb_execution_mode = "auto"
 nb_execution_raise_on_error = False
@@ -64,6 +70,20 @@ autodoc_class_signature = "separated"
 # subsequent ``:param`` body wrapped onto a continuation line beginning with
 # an inline literal (see :meth:`ArchiveReader.get_data_json`).
 typehints_document_rtype = False
+
+
+def typehints_formatter(annotation, _config):
+    """Render TypeVars as their bare name instead of the full constructor.
+
+    By default ``sphinx_autodoc_typehints`` expands every TypeVar inline as
+    ``TypeVar('ScalarT', bound=Scalar)``, which clutters parameter
+    annotations like ``lowAlarmLimit: ScalarT``. The TypeVars themselves
+    are documented where they are defined; rendering the bare name keeps
+    function signatures readable.
+    """
+    if isinstance(annotation, typing.TypeVar):
+        return f"``{annotation.__name__}``"
+    return None
 
 # -- Options for intersphinx -------------------------------------------------
 intersphinx_mapping = {
