@@ -138,26 +138,21 @@ Public surface
    :members:
    :show-inheritance:
 
-Protobuf Decoding
-~~~~~~~~~~~~~~~~~
+Implementation notes and known issues
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The two module-level docstrings below document the local protobuf
+schema's divergence from the upstream archiver definition, the
+workaround for non-ISO datetime strings in JSON responses, and the
+open TODOs for known limitations in archived-data decoding. The
+private helpers themselves are intentionally omitted — read the source
+under :file:`src/csml_data/archive/` for implementation details.
 
 .. automodule:: csml_data.archive._decoder
-   :members:
-   :show-inheritance:
-
-HTTP Client
-~~~~~~~~~~~
+   :no-members:
 
 .. automodule:: csml_data.archive._client
-   :members:
-   :show-inheritance:
-
-Archive Host Discovery
-~~~~~~~~~~~~~~~~~~~~~~
-
-.. automodule:: csml_data.archive._environment
-   :members:
-   :show-inheritance:
+   :no-members:
 
 csml\_data — Environment Configuration
 ---------------------------------------
