@@ -40,9 +40,6 @@ mypy src
 # Static analysis
 pylint src
 
-# Generate API docs
-sphinx-apidoc -f -o docs/source src/csml_data src/csml_data/archive/_EPICSEvent_pb2.py
-
 # Build docs
 (cd docs/ && make clean html)
 ```

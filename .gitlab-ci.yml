@@ -68,8 +68,6 @@ pages:
     - pip install -e .
     - pip install -r dev-requirements.txt
   script:
-    # Exclude generated protobuf module from auto-generated API pages
-    - sphinx-apidoc -f -o docs/source src/csml_data src/csml_data/archive/_EPICSEvent_pb2.py
     - cd docs && make clean html
     - mv build/html ../public
   artifacts:

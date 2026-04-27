@@ -13,11 +13,11 @@ retrieval of historical data from EPICS Archiver Appliances.
    :caption: Contents:
 
    readme.rst
+   csml_data.rst
    epics_comparison.rst
    archiver_comparison.rst
    schema_roadmap.rst
    notebooks.rst
-   modules.rst
 
 
 Indices and tables
