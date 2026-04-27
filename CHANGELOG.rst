@@ -9,6 +9,49 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.3.0 — 2026-04-26
+------------------
+
+Added
+~~~~~
+
+- ``ArchiveReader`` is now re-exported from ``csml_data.archive``, giving
+  it a stable public import path (``from csml_data.archive import
+  ArchiveReader``) for direct access to the management-API endpoints.
+- ``get_archiver`` is now re-exported from ``csml_data.archive`` so
+  callers can resolve the appliance hosting a given PV without reaching
+  into the underscored ``_environment`` module.
+- ``to_iso`` ships with a small fallback table
+  (``_TZ_ABBREV_FALLBACK``) covering DST abbreviations that aren't
+  standalone IANA zones (``CEST``, ``BST``, ``EDT``, ``PDT``).
+
+Fixed
+~~~~~
+
+- ``to_iso`` now works under any system timezone. Previously the
+  ``tzinfos`` callback called ``dateutil.tz.gettz(None)`` for numeric
+  offsets like ``+01:00``, which silently returned the local zone (UTC
+  on most CI containers) and dropped the actual offset. Numeric offsets
+  pass through unchanged; ``CEST``-style abbreviations resolve via the
+  new fallback table.
+- Updated Javadoc URLs in ``ArchiveReader`` docstrings to point at the
+  upstream EPICS Archiver Appliance docs on Read the Docs (the previous
+  URLs targeted ESS's internal mgmt UI and were unreachable from outside
+  the network).
+
+Changed
+~~~~~~~
+
+- The local protobuf source/output trio
+  (``EPICSEvent.proto`` / ``EPICSEvent_pb2.py`` / ``.pyi``) is now
+  prefixed with an underscore for visibility consistency with the rest
+  of ``archive/``. The descriptor metadata inside the generated module
+  was patched to keep ``DESCRIPTOR.name`` and class ``__module__`` in
+  sync with the new filename.
+- ``EPICSEvent_pb2`` is excluded from sphinx-apidoc API generation so
+  protoc-generated message classes no longer appear in the published
+  docs.
+
 0.2.1 — 2026-04-26
 ------------------
 
