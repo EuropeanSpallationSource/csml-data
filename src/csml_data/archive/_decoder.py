@@ -660,6 +660,20 @@ def get_archived_data(
     and returns a pandas DataFrame with p4p-compliant column names indexed by
     ``timeStamp.value``.
 
+    Two environment variables, read at import time, configure connectivity
+    and timestamp handling:
+
+    * ``ARCHIVER_HOSTS`` -- JSON-encoded list of Archiver Appliance hostnames
+      to query when ``host`` is not set. Without it, callers must pass
+      ``host=`` explicitly. Example::
+
+          ARCHIVER_HOSTS='["archiver-01.slac.stanford.edu", "archiver.slac.stanford.edu"]'
+
+    * ``TIMEZONE`` -- IANA timezone name used when localising returned
+      timestamps (defaults to ``UTC``). Set this to your site's timezone
+      (e.g. ``Europe/Stockholm``) so DataFrame timestamps render in local
+      time.
+
     Args:
         pv: PV name to retrieve.
         start: Start time as ISO 8601 string or pandas Timestamp.
