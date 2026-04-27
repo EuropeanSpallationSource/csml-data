@@ -9,6 +9,75 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.3.1 — 2026-04-27
+------------------
+
+Added
+~~~~~
+
+- ``ArchiveReader`` and ``get_archiver`` are now also re-exported at the
+  top level (``from csml_data import ArchiveReader, get_archiver``).
+  They remain available at ``csml_data.archive.*``.
+
+Documented
+~~~~~~~~~~
+
+- API Reference page now opens with a four-bullet architectural
+  overview (schema / DataType / convert / archive layers).
+- Notebooks index page describes each tutorial in one paragraph.
+- ``archived_data.ipynb`` carries a Setup cell that sets ``TIMEZONE``
+  and ``ARCHIVER_HOSTS`` before the first import, plus a prerequisites
+  callout in the intro markdown. Outputs re-recorded against the live
+  ESS archiver.
+- ``get_archived_data`` and ``get_archiver`` docstrings now document
+  the ``ARCHIVER_HOSTS`` and ``TIMEZONE`` environment variables with
+  format examples.
+- README's contributor sections (Installation for developers, Test,
+  Analyse, Python docstrings, Generate documentation) grouped under a
+  ``For contributors`` h2; stale single-bullet ``Todo`` section removed.
+
+Changed
+~~~~~~~
+
+- The ``csml_data.archive`` API page now renders only the public
+  surface plus a single "Implementation notes and known issues"
+  subsection drawn from the ``_decoder`` and ``_client`` module
+  docstrings. The previous full automodule listings exposed private
+  helpers (``to_iso``, ``normalize_archiver_response``,
+  ``ArchiveChunk``, ``MetadataValue``) and duplicated every public
+  symbol at its underscored origin path.
+- TypeVar annotations in parameter signatures render as the bare name
+  (``ScalarT``) instead of the full ``TypeVar('ScalarT', bound=Scalar)``
+  expansion.
+- ``modules.rst`` (the ``sphinx-apidoc`` wrapper page) dropped from the
+  toctree; ``csml_data.rst`` is referenced directly from
+  ``index.rst``. The ``sphinx-apidoc`` step is removed from the README,
+  CLAUDE.md, and the GitLab CI pages job.
+
+Fixed
+~~~~~
+
+- Numerous Google-style docstring misparses (Napoleon was treating
+  English wrap-text as type annotations) across ``p4p2dataframe``,
+  ``aggregate``, ``get_data_json`` / ``get_data_raw``, and the schema
+  helpers.
+- ``dataframe2p4p`` migrated from Sphinx-style ``:param:`` to
+  Google-style ``Args:`` for consistency.
+- ``(int, optional)`` Napoleon syntax stripped from 14
+  ``ArchiveReader`` methods that produced spurious ``optional``
+  cross-reference warnings.
+- ``Time.secondsPastEpoch`` field comment reworded so docutils stops
+  parsing the embedded date as type references.
+- ``sphinx_autodoc_typehints``' duplicate ``:rtype:`` injection
+  disabled (``typehints_document_rtype = False``); it confused the
+  field-list parser when a ``:param`` body wrapped onto a continuation
+  starting with an inline literal.
+- ``archived_data.ipynb`` excluded from notebook execution under
+  ``sphinx-build`` so a missing archiver no longer fails the build.
+
+Both default and nitpicky (``sphinx-build -n``) builds now produce
+zero warnings.
+
 0.3.0 — 2026-04-26
 ------------------
 
