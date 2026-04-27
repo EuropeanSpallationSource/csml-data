@@ -9,6 +9,18 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.3.2 — 2026-04-27
+------------------
+
+Fixed
+~~~~~
+
+- Single-line ``ARCHIVER_HOSTS='[...]'`` example in the
+  ``get_archived_data`` and ``get_archiver`` docstrings exceeded the
+  ruff E501 line length, breaking the lint stage on tag ``v0.3.1``.
+  Reflowed as a multi-line JSON literal (still valid as both bash and
+  JSON).
+
 0.3.1 — 2026-04-27
 ------------------
 
