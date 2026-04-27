@@ -72,10 +72,6 @@ Intended use
 
    See example in ``docs/source/notebooks/archived_data.ipynb``.
 
-Todo
-----
-1. Develop the normative types or create a new schema. (See TODOs in the module ``schema`` and ``future.new_schema``).
-
 Installation for users
 ----------------------
 The package is published to this project's GitLab Package Registry (project ID ``15333``).
