@@ -5,8 +5,8 @@ Datetime normalisation
 The Archiver Appliance returns timestamps in management-API JSON responses
 as human-readable strings such as ``"Mar/08/2023 13:20:02 CET"`` or
 ``"Jan/12/2022 11:07:08 +01:00"``. pandas (and most Python tooling) can't
-parse the named-zone form, so :func:`normalize_archiver_response` rewrites
-matching string leaves in place to ISO 8601 via :func:`to_iso`.
+parse the named-zone form, so ``normalize_archiver_response`` rewrites
+matching string leaves in place to ISO 8601 via ``to_iso``.
 
 Caveat: timezone abbreviations are inherently ambiguous (``CST`` could
 mean US Central or China Standard, ``IST`` India / Ireland / Israel,

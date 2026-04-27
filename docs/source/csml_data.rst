@@ -3,24 +3,24 @@ API Reference
 
 ``csml_data`` is organised into three layers plus an optional archive client:
 
-* **Schema** (:mod:`csml_data.schema`) -- Python classes built from generics
+* **Schema** (``csml_data.schema``) -- Python classes built from generics
   and type hints that mirror the EPICS Normative Types. Pure type-level
   declarations; no runtime data flows through them.
-* **DataType** (:mod:`csml_data.schema.data_type`) -- Introspection wrapper
+* **DataType** (``csml_data.schema.data_type``) -- Introspection wrapper
   that turns a schema into a :class:`~csml_data.schema.data_type.DataType`
   object with structural-subtype matching, schema discovery, and a singleton
   cache. Bridges the schema layer to the conversion layer.
-* **Convert** (:mod:`csml_data.convert`) -- Bidirectional mappings between
+* **Convert** (``csml_data.convert``) -- Bidirectional mappings between
   schemas, p4p type codes, and PyArrow types, plus the user-facing
   :func:`~csml_data.convert.p4p2pandas.p4p2dataframe` /
   :func:`~csml_data.convert.p4p2pandas.dataframe2p4p` round-trip and
   :func:`~csml_data.convert.timeaverage.aggregate`.
-* **Archive** (:mod:`csml_data.archive`) -- HTTP client and protobuf decoder
+* **Archive** (``csml_data.archive``) -- HTTP client and protobuf decoder
   for the EPICS Archiver Appliance. Returns the same DataFrame shape as
   live p4p data so archived and live data can flow through the same
   pipeline.
 
-Most users only need the public functions exported from :mod:`csml_data`;
+Most users only need the public functions exported from ``csml_data``;
 the remaining sections expose the building blocks for users who want to
 introspect or extend the type system.
 

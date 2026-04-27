@@ -6,7 +6,7 @@ reconstruction, and mapping of EPICS metadata fields to normative type columns.
 
 Proto schema notes
 ------------------
-Wire format decoding uses :mod:`csml_data.archive._EPICSEvent_pb2`, which is
+Wire format decoding uses ``csml_data.archive._EPICSEvent_pb2``, which is
 generated from the local :file:`_EPICSEvent.proto`. That local schema is a
 proto3 port of the archiver's upstream proto2 definition at
 http://archiver.slac.stanford.edu:17665/mgmt/ui/help/EPICSEvent.proto and
@@ -20,11 +20,11 @@ differs in the following ways:
 
 * **Field-value collections.** Upstream defines a ``FieldValue { name, val }``
   message and uses ``repeated FieldValue fieldvalues`` on every event
-  message and ``repeated FieldValue headers`` on :class:`PayloadInfo`. The
+  message and ``repeated FieldValue headers`` on ``PayloadInfo``. The
   local schema replaces both with ``map<string, string>`` fields, which wire-
   encode identically to a list of ``FieldValue`` entries but decode directly
   into Python ``dict``. Code in this module therefore reads ``fieldvalues``
-  as a ``dict`` (see :meth:`ArchiveChunk.dynamic_metadata`) rather than a
+  as a ``dict`` (see ``ArchiveChunk.dynamic_metadata``) rather than a
   list of sub-messages.
 
 * **PayloadInfo unused slots.** Upstream keeps tag numbers 5–14 occupied
@@ -35,7 +35,7 @@ differs in the following ways:
   proto3 decoders), and the ``reserved`` clause makes accidentally
   re-assigning those tag numbers to a new field a compile-time error.
 
-* **V4 userTag.** Present on :class:`V4GenericBytes` in both versions; no
+* **V4 userTag.** Present on ``V4GenericBytes`` in both versions; no
   divergence.
 
 Because ``map<string, string>`` and ``repeated FieldValue`` share the same
@@ -92,7 +92,7 @@ absent instead of materialising a null-only column.
 TODO: verify how the archiver populates ``severity`` and ``status`` on
 records returned by statistical processing operators (``mean``, ``std``,
 ``min``, ``max``, ``median``, ``variance``, ``count``, …) on
-:func:`get_archived_data`. For sample-based operators (``firstSample``,
+``get_archived_data``. For sample-based operators (``firstSample``,
 ``lastSample``, ``nth``) the bin record corresponds to a real sample so
 its alarm fields are meaningful. For statistical operators the emitted
 record is a synthesised value with no natural alarm state, and the
@@ -108,7 +108,7 @@ through to the DataFrame, so callers should not rely on
 ``alarm.severity`` / ``alarm.status`` for aggregated bins.
 
 TODO: handle value-type changes induced by processing operators on
-:func:`get_archived_data`. The archiver picks the protobuf payload
+``get_archived_data``. The archiver picks the protobuf payload
 type to match the operator's output rather than the source PV — e.g.
 ``mean(enum_pv)`` returns ``ScalarDouble`` because the mean of enum
 indices is a float, and ``min(int_pv)`` / ``max(int_pv)`` may also be
@@ -116,8 +116,8 @@ widened. The decoder maps the payload type to the ``value`` column
 dtype and to ``self.value_type``, so an operator-induced type change
 silently changes the DataFrame schema: enum PVs aggregated with
 ``mean`` lose their ``CategoricalDtype`` mapping, and the
-``ENUM_*`` headers in :attr:`ArchiveChunk.static_metadata` are no
-longer consulted because :attr:`ArchiveChunk.name` is no longer
+``ENUM_*`` headers in ``ArchiveChunk.static_metadata`` are no
+longer consulted because ``ArchiveChunk.name`` is no longer
 ``"ScalarEnum"``. The fix likely needs (a) per-operator semantic
 classification (sample-preserving vs aggregating-numeric vs
 counting-int) and (b) a way to either re-attach the original

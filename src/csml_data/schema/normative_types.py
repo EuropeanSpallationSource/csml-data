@@ -8,7 +8,8 @@ This module models the `EPICS V4 Normative Types
 as Python classes built on :mod:`csml_data.schema.datamodel`. Each Normative
 Type (``NTScalar``, ``NTScalarArray``, ``NTNDArray``, ``NTTable``, ``NTEnum``,
 ``NTMatrix``, ``NTMultiChannel``, ``NTAttribute``, ``NTURI``, ``NTAggregate``)
-is a :class:`Struct` subclass whose fields are declared as class-level type
+is a :class:`~csml_data.schema.datamodel.Struct` subclass whose fields are
+declared as class-level type
 annotations, and whose element type is parameterised through
 :class:`~typing.Generic`.
 
@@ -36,9 +37,10 @@ re-expressing the same structures as Python classes with type hints,
   generation, PyArrow schema generation, and docstring / Sphinx API docs —
   keeping code, schema, and documentation in sync.
 * **Structural subtyping.** :mod:`csml_data.schema.data_type` uses these
-  annotations to compute :class:`Fields` objects, which in turn power
-  schema-matching: a p4p ``Value`` is identified as an ``NTScalar[Double]`` by
-  checking that its fields are a superset of the declared ones.
+  annotations to compute :class:`~csml_data.schema.data_type.Fields`
+  objects, which in turn power schema-matching: a p4p ``Value`` is
+  identified as an ``NTScalar[Double]`` by checking that its fields are a
+  superset of the declared ones.
 
 Layout of this module
 ---------------------

@@ -83,13 +83,22 @@ nitpick_ignore_regex = [
     ("py:obj", r"p4p\..*"),
     ("py:class", r"tp\..*"),
     ("py:data", r"typing\..*"),
-    ("py:class", r"pandas\.core\..*"),
+    ("py:class", r"pandas\.(core|_libs)\..*"),
     ("py:class", r"_pd\..*"),
     ("py:class", r"_pa\..*"),
+    ("py:class", r"pa\..*"),
     ("py:class", r"_type_"),
     # TypeVars defined inside csml_data render as bare names that autodoc
     # cannot cross-reference (e.g. T, ScalarBaseT, NumberArrayT).
     ("py:class", r"[A-Z][A-Za-z]*T"),
+    ("py:class", r"^T$"),
     ("py:obj", r"csml_data\..*\.[A-Z][A-Za-z]*T"),
     ("py:class", r"csml_data\.schema\._utils\.T"),
+    ("py:class", r"csml_data\.convert\.p4p2arrow\.T"),
+    ("py:obj", r"csml_data\.convert\.p4p2arrow\.T"),
+    # Local TypeAliases not registered as autodoc targets:
+    # csml_data.schema.data_type.{Schema, ArrayFieldSchema, StructFieldSchema}
+    # csml_data.convert._p4p_types.{P4pTypeSpec, P4pTuple, P4pBasic, P4pBasicArray}
+    ("py:class", r"^(Schema|ArrayFieldSchema|StructFieldSchema)$"),
+    ("py:class", r"^P4p[A-Za-z]+$"),
 ]
