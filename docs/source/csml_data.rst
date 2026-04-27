@@ -104,6 +104,17 @@ Time-Weighted Aggregation
 csml\_data.archive — Archived Data Retrieval
 ---------------------------------------------
 
+Public surface
+~~~~~~~~~~~~~~
+
+.. autofunction:: csml_data.archive.get_archived_data
+
+.. autofunction:: csml_data.archive.get_archiver
+
+.. autoclass:: csml_data.archive.ArchiveReader
+   :members:
+   :show-inheritance:
+
 Protobuf Decoding
 ~~~~~~~~~~~~~~~~~
 
