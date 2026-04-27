@@ -39,24 +39,24 @@ def _inner_aggregate(df: _pd.DataFrame, period: _pd.Timedelta) -> _pd.Series:
 def aggregate(time_series: _pd.Series, period: _pd.Timedelta) -> _pd.DataFrame:
     """Calculate time integrated mean and standard deviation.
 
-
     Args:
-        time_series (_pd.Series): Time series with pd.DateTimeIndex as index and float
-        as data type.
-        period (_pd.Timedelta): Sample period.
+        time_series: Time series with ``pd.DateTimeIndex`` as index and float
+            as data type.
+        period: Sample period.
 
     Returns:
-        _pd.DataFrame: Table with aggregated data for each period.
-        Index: timestamp at the end of each period,
-        value: time averaged value,
-        N: number of changes,
-        dispersion: time averaged standard deviation,
-        first : first value in each period,
-        firstTimeStamp: timestamp for first value,
-        last: last value in each period,
-        lastTimeStamp: timestamp for last value
-        max: maximum value in each period,
-        min: minimum value in each period,
+        _pd.DataFrame: Table with aggregated data for each period. Indexed by
+        the timestamp at the end of each period, with the following columns:
+
+        * ``value`` -- time averaged value
+        * ``N`` -- number of changes
+        * ``dispersion`` -- time averaged standard deviation
+        * ``first`` -- first value in each period
+        * ``firstTimeStamp`` -- timestamp for first value
+        * ``last`` -- last value in each period
+        * ``lastTimeStamp`` -- timestamp for last value
+        * ``max`` -- maximum value in each period
+        * ``min`` -- minimum value in each period
 
     TODO: aggregate metadata (alarm, descriptor, etc.)
     """

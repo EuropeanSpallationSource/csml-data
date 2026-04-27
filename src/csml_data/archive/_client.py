@@ -185,7 +185,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
 
     Args:
         hostname (str): EPICS Archiver Appliance hostname.
-        port (int, optional): EPICS Archiver Appliance management port.
+        port: EPICS Archiver Appliance management port.
             Defaults to 17665.
 
     >>> archiver = ArchiveReader("archiver.slac.stanford.edu")
@@ -505,7 +505,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/EventRateReport.html
 
         Args:
-            limit (int, optional): Limit this report to this many PVs per
+            limit: Limit this report to this many PVs per
                 appliance in the cluster. Defaults to 500.
 
         Returns:
@@ -531,7 +531,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/LostConnectionsReport.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance
+            limit: Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
 
         Returns:
@@ -566,10 +566,10 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Note this call can return millions of PV names.
 
         Args:
-            pv_name (str, optional): Name of PV that can contain a glob wildcard.
+            pv_name: Name of PV that can contain a glob wildcard.
                 Defaults to ``""``.
-            regex (str, optional): Java regex wildcard. Defaults to ``""``.
-            limit (int, optional): Maximum number of matched pv_names returned.
+            regex: Java regex wildcard. Defaults to ``""``.
+            limit: Maximum number of matched pv_names returned.
                 Defaults to 500.
 
         Returns:
@@ -633,7 +633,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/PausedPVsReport.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance
+            limit: Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
 
         Returns:
@@ -792,7 +792,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsBufferOverflowReport.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance
+            limit: Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
 
         Returns:
@@ -819,7 +819,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTimestampReport.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance
+            limit: Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
 
         Returns:
@@ -844,7 +844,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/DroppedEventsTypeChangeReport.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance
+            limit: Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
 
         Returns:
@@ -869,7 +869,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/RecentlyAddedPVs.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance
+            limit: Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
 
         Returns:
@@ -894,7 +894,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/RecentlyChangedPVs.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance
+            limit: Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
 
         Returns:
@@ -921,7 +921,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/SilentPVReport.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance
+            limit: Maximum number of PVs reported per appliance
                 in the cluster. Defaults to 500.
 
         Returns:
@@ -948,7 +948,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
         Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/reports/StorageRateReport.html
 
         Args:
-            limit (int, optional): Maximum number of PVs reported per appliance.
+            limit: Maximum number of PVs reported per appliance.
                 Defaults to 500.
 
         Returns:

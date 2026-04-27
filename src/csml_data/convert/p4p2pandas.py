@@ -50,12 +50,11 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     """Convert a list of p4p values to dataframe.
 
     Args:
-        __value (list[p4p.Value]): list of pv values of the same type.
-        If there are multiple types, the first type will be chosen.
+        __value: List of pv values of the same type. If there are multiple
+            types, the first type will be chosen.
 
     Returns:
-       _pd.DataFrame: A flat dataframe, index by the timestamp.
-
+        _pd.DataFrame: A flat dataframe, indexed by the timestamp.
     """
     if not __value:
         raise ValueError("expected a non-empty list of p4p.Value")
@@ -84,10 +83,11 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
 def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
     """Convert flattened pandas dataframe to p4p values.
 
-    :param __df: pandas dataframe to be converted
-    :type __df: _pd.DataFrame
-    :return: A process variable matching the dataframe dtypes.
-    :rtype: list[p4p.Value]
+    Args:
+        __df: Pandas dataframe to be converted.
+
+    Returns:
+        list[p4p.Value]: A list of p4p Values matching the dataframe dtypes.
     """
     dataframe = _reset_index(__df)
     _from_categorical(dataframe)

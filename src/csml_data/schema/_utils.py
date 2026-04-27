@@ -279,7 +279,7 @@ def get_data_fields(__class: type) -> dict[str, type]:
     This is the same as get_type_hints(obj) with ClassVar types excluded.
 
     Args:
-        __class type: The class
+        __class (type): The class.
 
     Returns:
         dict[str, type]: Data fields of *__class* with substituted type variables.

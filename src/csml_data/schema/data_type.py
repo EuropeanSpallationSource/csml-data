@@ -89,11 +89,11 @@ def typevar_fields(
 
     Args:
         __type (TypeVar): The variant type.
-        tags (Optional[tuple[str, ...]]): names of the types,
-        defaults to the name of the constraints is tags is None.
+        tags (Optional[tuple[str, ...]]): Names of the types. Defaults to the
+            names of the constraints if ``tags`` is None.
 
     Raises:
-        ValueError: If any tag is not a sring.
+        ValueError: If any tag is not a string.
         ValueError: If length mismatch between constraints and tags.
 
     Returns:
@@ -231,7 +231,7 @@ class DataType:
             ValueError: If other_fields are not valid.
 
         Returns:
-            tuple[Unknown, ...]: The parameter substitutions
+            tuple: The parameter substitutions.
         """
         try:
             type_vars = _utils.get_parameter_substitutions(self.schema)
@@ -714,7 +714,7 @@ def match_schema(fields, wrapper):
 
     Args:
         fields (dict[str, Schema]): The fields
-        wrapper (ParentType, optional): Struct or Variant. Defaults to Struct.
+        wrapper: Struct or Variant. Defaults to Struct.
 
     Raises:
         ValueError: If schema was not found.
