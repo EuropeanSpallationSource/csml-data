@@ -143,8 +143,14 @@ If you cannot reach the GitLab Package Registry, build an sdist locally and inst
 
       python -m pip install <path>/dist/csml_data-0.3.0.tar.gz
 
+For contributors
+----------------
+The remaining sections cover the workflow for working on ``csml_data``
+itself — cloning the repository, running the test suite and linters,
+writing docstrings, and rebuilding the documentation.
+
 Installation for developers
-----------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 1. Clone the repository and navigate to the folder where ``pyproject.toml`` is located:
 
    .. code-block:: console
@@ -183,7 +189,7 @@ Installation for developers
       pip install -r dev-requirements.txt
 
 Test the Python code
---------------------
+~~~~~~~~~~~~~~~~~~~~
 Run the unit tests defined in ``./tests``
 (see https://docs.python.org/3/library/unittest.html):
 
@@ -192,7 +198,7 @@ Run the unit tests defined in ``./tests``
    python -m unittest
 
 Analyse the Python code
------------------------
+~~~~~~~~~~~~~~~~~~~~~~~
 1. Check Python code against the PEP 8 style guide with
    `ruff <https://docs.astral.sh/ruff/>`_:
 
@@ -215,7 +221,7 @@ Analyse the Python code
       mypy src
 
 Python docstrings
------------------
+~~~~~~~~~~~~~~~~~
 1. Test the docstrings by running a module directly:
 
    .. code-block:: console
@@ -236,7 +242,7 @@ Python docstrings
           doctest.testmod()
 
 Generate documentation
-----------------------
+~~~~~~~~~~~~~~~~~~~~~~
 1. Build the documentation:
 
    .. code-block:: console
