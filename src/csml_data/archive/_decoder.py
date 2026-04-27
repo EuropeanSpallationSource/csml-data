@@ -667,7 +667,10 @@ def get_archived_data(
       to query when ``host`` is not set. Without it, callers must pass
       ``host=`` explicitly. Example::
 
-          ARCHIVER_HOSTS='["archiver-01.slac.stanford.edu", "archiver.slac.stanford.edu"]'
+          ARCHIVER_HOSTS='[
+              "archiver-01.slac.stanford.edu",
+              "archiver.slac.stanford.edu"
+          ]'
 
     * ``TIMEZONE`` -- IANA timezone name used when localising returned
       timestamps (defaults to ``UTC``). Set this to your site's timezone

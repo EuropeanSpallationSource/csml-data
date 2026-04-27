@@ -19,7 +19,10 @@ def get_archiver(pv_or_host: str) -> ArchiveReader:
     a JSON-encoded list of Archiver Appliance hostnames to query when
     resolving a PV. Example::
 
-        ARCHIVER_HOSTS='["archiver-01.slac.stanford.edu", "archiver.slac.stanford.edu"]'
+        ARCHIVER_HOSTS='[
+            "archiver-01.slac.stanford.edu",
+            "archiver.slac.stanford.edu"
+        ]'
 
     If ``pv_or_host`` is itself one of the listed hosts (or ``ARCHIVER_HOSTS``
     is unset), an ``ArchiveReader`` is constructed directly. Otherwise each
