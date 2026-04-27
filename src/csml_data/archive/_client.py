@@ -280,7 +280,7 @@ class ArchiveReader:  # pylint: disable=too-many-public-methods
 
         WARNING: this call can return millions of PVs.
 
-        Javadoc:https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetAllPVs.html
+        Javadoc: https://epicsarchiver.readthedocs.io/en/latest/_static/javadoc/org/epics/archiverappliance/mgmt/bpl/GetAllPVs.html
 
         Args:
             pv_name (str, optional): PV name that can contain a glob wildcard.
