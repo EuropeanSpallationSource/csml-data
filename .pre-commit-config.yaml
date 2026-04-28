@@ -1,11 +1,18 @@
-# Pre-commit hooks mirroring the GitLab CI lint stage.
+# Pre-commit hooks mirroring the GitLab CI lint, test, and docs stages.
 #
 # Setup (run once after `pip install -r dev-requirements.txt`):
 #     pre-commit install
 #
+# `default_install_hook_types` covers both the pre-commit and pre-push git
+# hooks in a single ``pre-commit install`` invocation. Fast checks (lint)
+# run on commit; slower checks (unit tests, doctests, docs build) run on
+# push so they don't slow down every commit but still gate the pipeline.
+#
 # Hooks marked `language: system` use the tool from the active virtualenv
-# (where the package is editable-installed and dev-requirements.txt is met),
-# which keeps mypy/pylint versions in lockstep with the CI image.
+# (where the package is editable-installed and dev-requirements.txt is
+# met), which keeps mypy/pylint versions in lockstep with the CI image.
+
+default_install_hook_types: [pre-commit, pre-push]
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -16,15 +23,23 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: mixed-line-ending
 
+  # Keep this in lockstep with the CI ``ruff`` job. CI pins
+  # ``ruff==0.15.0`` in .gitlab-ci.yml; bump both at the same time when
+  # upgrading.
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.8.6
+    rev: v0.15.0
     hooks:
       - id: ruff
         args: [--fix]
 
   - repo: local
     hooks:
+      # === pre-commit stage (fast: mirrors CI lint stage) ===
+
       - id: mypy
         name: mypy
         entry: mypy
@@ -40,3 +55,26 @@ repos:
         types: [python]
         pass_filenames: false
         args: [src]
+
+      # === pre-push stage (slower: mirrors CI test + docs stages) ===
+
+      - id: unittest
+        name: unittest (CI test stage)
+        entry: python -m unittest discover -v
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: doctests
+        name: doctests (CI test stage)
+        entry: bash -c "find src/csml_data -name '*.py' -exec grep -l 'doctest.testmod' {} + | xargs -I{} python {}"
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: sphinx-build
+        name: sphinx-build (CI docs stage)
+        entry: bash -c "cd docs && make clean html"
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

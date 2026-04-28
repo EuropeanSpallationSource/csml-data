@@ -184,6 +184,44 @@ Installation for developers
 
       pip install -r dev-requirements.txt
 
+7. Install the pre-commit git hooks:
+
+   .. code-block:: console
+
+      pre-commit install
+
+   This registers both the ``pre-commit`` and ``pre-push`` hooks (see
+   :ref:`pre-commit-hooks` below). Without this step the hooks never
+   fire and CI is the only enforcement.
+
+.. _pre-commit-hooks:
+
+Pre-commit hooks
+~~~~~~~~~~~~~~~~
+The repo ships a ``.pre-commit-config.yaml`` that mirrors the GitLab CI
+pipeline so failures are caught locally before push.
+
+Two stages run:
+
+* **pre-commit** (on every ``git commit``, fast):
+  ``trailing-whitespace``, ``end-of-file-fixer``, YAML/TOML/large-file
+  checks, merge/case conflict detection, line-ending normalisation,
+  ``ruff --fix``, ``mypy``, ``pylint``.
+* **pre-push** (on every ``git push``, slower):
+  ``python -m unittest discover``, the module-level doctests, and
+  ``make clean html`` in ``./docs``. These mirror the CI ``test`` and
+  ``docs`` stages.
+
+To run the hooks manually without committing:
+
+.. code-block:: console
+
+   pre-commit run --all-files               # pre-commit stage
+   pre-commit run --hook-stage pre-push --all-files
+
+The pinned ``ruff`` version in ``.pre-commit-config.yaml`` matches the
+``ruff==`` pin in ``.gitlab-ci.yml``; bump both together when upgrading.
+
 Test the Python code
 ~~~~~~~~~~~~~~~~~~~~
 Run the unit tests defined in ``./tests``

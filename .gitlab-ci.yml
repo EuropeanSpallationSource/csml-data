@@ -20,7 +20,9 @@ default:
 ruff:
   stage: lint
   before_script:
-    - pip install ruff
+    # Pinned to keep CI and .pre-commit-config.yaml in sync. Bump both
+    # files at the same time when upgrading.
+    - pip install ruff==0.15.0
   script:
     - ruff check
 
