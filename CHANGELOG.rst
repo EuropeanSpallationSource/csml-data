@@ -9,6 +9,20 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.4.1 — 2026-05-07
+------------------
+
+Fixed
+~~~~~
+
+- ``README.rst`` used the Sphinx-only ``:ref:`` role, which broke
+  ``twine check`` (run via ``readme_renderer`` under plain docutils)
+  on the release stage of tag ``v0.4.0``. Replaced with the named
+  hyperlink target syntax ``pre-commit-hooks_`` -- valid in both
+  Sphinx and plain docutils. Tag ``v0.4.0`` published nothing to
+  the package registry; ``0.4.1`` is the first release on this
+  release line.
+
 0.4.0 — 2026-05-07
 ------------------
 
