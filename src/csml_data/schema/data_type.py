@@ -670,12 +670,6 @@ class Fields(list[ArrayField | StructField | VariantField]):
         """Return true if all fields are optional."""
         return all(f.optional for f in self)
 
-    # Kept commented for potential future use; remove in a follow-up if unused.
-    # def as_all_required(self) -> "Fields":
-    #     return Fields(
-    #         [_field(f.name, _utils.as_required(f.schema), f.parent) for f in self]
-    #     )
-
     def to_dict(self) -> dict[str | None, Schema | type[None]]:
         """Return a mapping of the fields."""
         return {f.name: f.schema for f in self}
@@ -894,47 +888,6 @@ def type_struct(
     if name != struct.__name__:
         raise ValueError(f"{struct=} exist but has conflicting name")
     return struct  # type: ignore
-
-
-# Kept commented for potential future use; remove in a follow-up if unused.
-# Depends on Fields.as_all_required (also commented out above).
-# def _resolve(tuple_fields: list[tuple[list[str], StructField]]):
-#     def get_schema(fields: Fields):
-#         if fields.all_optional():
-#             fields = fields.as_all_required()
-#             optional = True
-#         else:
-#             optional = False
-#         schema = tuple(fields.find_and_yield_schema())[0]
-#         if optional:
-#             schema = Optional[schema]
-#         return schema
-#
-#     items = [names for names, _field in tuple_fields]
-#     deep_items = max(items, key=len)
-#     if len(deep_items) == 0:
-#         fields = Fields([field for _names, field in tuple_fields])
-#         return get_schema(fields)
-#     key = items.index(deep_items)
-#     new_tuple_fields = [
-#         (items, field) for items, field in tuple_fields if items != deep_items
-#     ]
-#     new_fields = [field for items, field in tuple_fields if items == deep_items]
-#     new_schema = get_schema(Fields(new_fields))
-#     new_name = deep_items.pop()
-#     new_field = StructField(new_name, new_schema, Struct)
-#     new_tuple_fields.insert(key, (deep_items, new_field))
-#     return _resolve(new_tuple_fields)
-#
-#
-# def unflat(flat_fields: list[StructField], separator=".") -> StructFieldSchema:
-#     fields: list[tuple[list[str], StructField]] = []
-#     for field in flat_fields:
-#         names = field.name.split(separator)
-#         name = names.pop()
-#         fields.append((names, StructField(name, field.schema, Struct)))
-#
-#     return _resolve(fields)
 
 
 if __name__ == "__main__":

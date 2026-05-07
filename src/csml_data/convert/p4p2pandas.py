@@ -188,6 +188,11 @@ def _from_timestamp(df: _pd.DataFrame):
         df.insert(position, column=c_sec, value=seconds)
 
 
+# Enum is round-tripped via the explicit (index, choices) representation rather
+# than pa.DictionaryArray. pyarrow can renumber dictionary indices during chunk
+# unification (combine_chunks, unify_dictionaries), and EPICS enum indices are
+# wire-protocol values with semantic meaning (e.g. 0=OFF, 1=ON) -- any
+# renumbering would silently corrupt the data.
 def _to_categorical(df: _pd.DataFrame):
     dtypes = _enum_dtypes()
     choices: list[str]

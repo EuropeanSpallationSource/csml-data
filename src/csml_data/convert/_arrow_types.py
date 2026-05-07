@@ -45,7 +45,20 @@ class Nanoseconds(Scalar):
 
 
 class Index(Struct):
-    """Alternative structure to ``Time``"""
+    """Alternative structure to ``Time``.
+
+    Folds ``Time.secondsPastEpoch + Time.nanoseconds`` into a single
+    ``Nanoseconds`` ``value`` for the pandas/arrow representation. ``userTag``
+    is kept alongside because the current EPICS spec nests it inside ``Time``.
+
+    TODO: Revisit when the EPICS Normative Types spec makes
+    ``Time.nanoseconds`` and ``Time.userTag`` optional (and likely hoists
+    ``userTag`` to the parent struct, as explored in
+    ``src/future/new_schema.py``). With that change ``Time`` could be emitted
+    directly as ``pa.timestamp[s|ns]`` in the arrow layer, making
+    ``_to_timestamp`` / ``_from_timestamp`` in
+    ``csml_data.convert.p4p2pandas`` redundant.
+    """
 
     value: Nanoseconds
     userTag: Int
