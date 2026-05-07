@@ -14,11 +14,15 @@ you are new to the library.
     ``DatetimeTZ`` / ``Categorical`` dtypes.
 
 :doc:`notebooks/time_average`
-    Compute time-weighted mean, standard deviation, min, and max over
-    configurable periods with :func:`~csml_data.convert.timeaverage.aggregate`.
-    Time-weighting accounts for the irregular sample spacing typical of
-    EPICS PVs (a value is valid from when it was measured until the next
-    update). Output conforms to the EPICS ``NTAggregate`` schema.
+    Compute time-weighted mean, standard deviation, min, max, first/last
+    samples and per-period change counts with
+    :func:`~csml_data.convert.timeaverage.aggregate`. Time-weighting
+    accounts for the irregular sample spacing typical of EPICS PVs (a
+    value is valid from when it was measured until the next update).
+    Accepts either a ``Series`` of floats or a flattened
+    ``NTScalar``-shaped ``DataFrame``; in the latter case ``alarm.*`` and
+    ``display.description`` metadata are aggregated alongside the data.
+    Output conforms to the EPICS ``NTAggregate`` schema.
 
 :doc:`notebooks/archived_data`
     Pull historical data from an EPICS Archiver Appliance via

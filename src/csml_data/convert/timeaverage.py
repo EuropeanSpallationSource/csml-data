@@ -182,14 +182,16 @@ def aggregate(
       severity and status; raises ``ValueError`` if the message changed
 
     Args:
-        time_series: A ``DataFrame`` shaped like a flattened ``NTAggregate``
-            (columns ``value``, ``timeStamp.userTag``, optionally the
-            ``alarm.*`` and ``descriptor`` columns); or a ``Series`` of
-            floats, in which case ``userTag`` defaults to 0 and metadata is
-            not aggregated. **The index must be a timestamp index named
-            ``"timeStamp.value"``** -- the function does not rename it for
-            you, and the inner aggregation indexes by that exact column
-            name after a ``reset_index``.
+        time_series: A ``DataFrame`` shaped like a flattened ``NTScalar``
+            time series (columns ``value`` and ``timeStamp.userTag``,
+            optionally the ``alarm.*`` and ``display.description`` columns);
+            or a ``Series`` of floats, in which case ``timeStamp.userTag``
+            defaults to 0 and metadata is not aggregated. The output
+            ``descriptor`` column is reduced from the input
+            ``display.description``. **The index must be a timestamp index
+            named ``"timeStamp.value"``** -- the function does not rename
+            it for you, and the inner aggregation indexes by that exact
+            column name after a ``reset_index``.
         period: Aggregation period.
 
     Returns:

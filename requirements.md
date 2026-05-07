@@ -28,11 +28,19 @@
 
 ## FR3 — Time-Weighted Aggregation
 
-**FR3.1** The library shall compute time-weighted mean and standard deviation of a time series over regular periods.
+**FR3.1** The library shall compute time-weighted statistics of a time series over fixed-width periods, producing one row per period. Each output row shall include `value` (mean), `dispersion` (standard deviation), `N` (number of value changes), `first` / `last` (first and last sample values), `min` / `max` (per-period extremes), and the timestamps and user tags of the first and last samples (`firstTimeStamp.value`, `firstTimeStamp.userTag`, `lastTimeStamp.value`, `lastTimeStamp.userTag`).
 
-**FR3.2** Aggregation output shall conform to the EPICS `NTAggregate` schema and include: `value` (mean), `N` (number of changes), `dispersion` (std), `first`, `firstTimeStamp`, `last`, `lastTimeStamp`, `max`, `min`, and `timeStamp`.
+**FR3.2** The output shall conform to the EPICS `NTAggregate` schema, with `Time` substructs flattened to a single nanoseconds-since-epoch `value` and a `userTag`. The result shall be indexed by `timeStamp.value` at the end of each period; `timeStamp.userTag` shall be the time-weighted mean of the input's `userTag`.
 
-**FR3.3** Resampling shall use forward-fill to interpolate values at period boundaries.
+**FR3.3** Resampling shall use forward-fill at period boundaries so that values carried over from a previous period contribute to the current period's weights.
+
+**FR3.4** When `alarm.severity`, `alarm.status` and `alarm.message` columns are present in the input, the library shall aggregate them as: worst (maximum) `alarm.severity`; worst `alarm.status` among samples at the worst severity; and the unique `alarm.message` among samples at the worst severity and status (raising `ValueError` if the message changed during the period).
+
+**FR3.5** When a `display.description` column is present, the library shall require it to be unique within each period and raise `ValueError` otherwise. The aggregated value is emitted as the `descriptor` column on the output (matching the EPICS `NTAggregate` schema).
+
+**FR3.6** The aggregation function shall accept either (a) a `pandas.DataFrame` shaped like a flattened `NTScalar` time series (columns `value` and `timeStamp.userTag`, optionally `alarm.*` and `display.description`), or (b) a `pandas.Series` of floats (in which case `timeStamp.userTag` defaults to 0 and no metadata is aggregated).
+
+**FR3.7** The input's index shall be named `"timeStamp.value"`. The function shall not rename the caller's index.
 
 ## FR4 — EPICS Normative Type Support
 

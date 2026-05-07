@@ -5,7 +5,7 @@ import unittest as ut
 import numpy as np
 import pandas as pd
 
-from csml_data import aggregate
+from csml_data import aggregate, dataframe2p4p
 
 
 class TestAggregate(ut.TestCase):
@@ -15,6 +15,15 @@ class TestAggregate(ut.TestCase):
         """Helper to create a time series with DatetimeTZ index."""
         index = pd.DatetimeIndex(timestamps, tz="UTC", name="timeStamp.value")
         return pd.Series(values, index=index, name="value", dtype=float)
+
+    def _make_dataframe(self, timestamps, values, extra_columns=None):
+        """Helper to create an NTAggregate-shaped DataFrame."""
+        index = pd.DatetimeIndex(timestamps, tz="UTC", name="timeStamp.value")
+        df = pd.DataFrame({"value": values, "timeStamp.userTag": 0}, index=index)
+        if extra_columns:
+            for k, v in extra_columns.items():
+                df[k] = v
+        return df
 
     def test_constant_value(self):
         """Constant signal: mean equals constant, zero dispersion."""
@@ -116,3 +125,73 @@ class TestAggregate(ut.TestCase):
         # 4 data points in the period (plus the forward-filled boundary point)
         # N = len(value) - 1
         self.assertGreaterEqual(result["N"].iloc[0], 3)
+
+    def test_dataframe_with_metadata(self):
+        """DataFrame input aggregates alarm.* and display.description columns.
+
+        Input columns are NTScalar-shaped (``alarm.*`` and
+        ``display.description``); the aggregated output is NTAggregate-shaped
+        (``alarm.*`` unchanged, ``display.description`` reduced to
+        ``descriptor``).
+        """
+        df = self._make_dataframe(
+            ["2024-01-01 00:00:00", "2024-01-01 00:20:00", "2024-01-01 00:40:00"],
+            [1.0, 2.0, 3.0],
+            extra_columns={
+                "alarm.severity": [0, 1, 0],
+                "alarm.status": [0, 2, 0],
+                "alarm.message": ["ok", "warn", "ok"],
+                "display.description": ["sensor", "sensor", "sensor"],
+            },
+        )
+        result = aggregate(df, pd.Timedelta("1h"))
+
+        self.assertEqual(len(result), 1)
+        # Worst severity in the period
+        self.assertEqual(result["alarm.severity"].iloc[0], 1)
+        # Worst status among rows at the worst severity
+        self.assertEqual(result["alarm.status"].iloc[0], 2)
+        # Unique message at the worst severity and status
+        self.assertEqual(result["alarm.message"].iloc[0], "warn")
+        # Unique descriptor (NTAggregate's "descriptor" reduced from NTScalar's
+        # "display.description")
+        self.assertEqual(result["descriptor"].iloc[0], "sensor")
+
+    def test_descriptor_changed_raises(self):
+        """A display.description that changes during the period must raise."""
+        df = self._make_dataframe(
+            ["2024-01-01 00:00:00", "2024-01-01 00:30:00", "2024-01-01 00:59:59"],
+            [1.0, 2.0, 3.0],
+            extra_columns={"display.description": ["before", "after", "after"]},
+        )
+        with self.assertRaises(ValueError):
+            aggregate(df, pd.Timedelta("1h"))
+
+    def test_alarm_message_changed_raises(self):
+        """alarm.message must be unique within the worst severity+status group."""
+        df = self._make_dataframe(
+            ["2024-01-01 00:00:00", "2024-01-01 00:20:00", "2024-01-01 00:40:00"],
+            [1.0, 2.0, 3.0],
+            extra_columns={
+                "alarm.severity": [2, 2, 2],
+                "alarm.status": [1, 1, 1],
+                "alarm.message": ["a", "b", "c"],
+            },
+        )
+        with self.assertRaises(ValueError):
+            aggregate(df, pd.Timedelta("1h"))
+
+    def test_round_trip_aggregated_series_via_p4p(self):
+        """aggregate(Series) output round-trips via dataframe2p4p.
+
+        Regression test for the previously-required ``descriptor`` field on
+        ``NTAggregate`` -- a metadata-free aggregated Series otherwise failed
+        to match the ``NTAggregate`` schema.
+        """
+        series = self._make_series(
+            ["2024-01-01 00:00:00", "2024-01-01 00:30:00", "2024-01-01 01:00:00"],
+            [1.0, 2.0, 3.0],
+        )
+        aggregated = aggregate(series, pd.Timedelta("1h"))
+        p4p_values = dataframe2p4p(aggregated)
+        self.assertGreaterEqual(len(p4p_values), 1)
