@@ -13,7 +13,7 @@ class TestAggregate(ut.TestCase):
 
     def _make_series(self, timestamps, values):
         """Helper to create a time series with DatetimeTZ index."""
-        index = pd.DatetimeIndex(timestamps, tz="UTC")
+        index = pd.DatetimeIndex(timestamps, tz="UTC", name="timeStamp.value")
         return pd.Series(values, index=index, name="value", dtype=float)
 
     def test_constant_value(self):

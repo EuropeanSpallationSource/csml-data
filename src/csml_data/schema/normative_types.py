@@ -849,7 +849,7 @@ class NTAggregate(Struct):
     #: Lowest value in the N observations
     min: Optional[Double]
 
-    descriptor: String
+    descriptor: Optional[String]
     alarm: Optional[Alarm]
     timeStamp: Optional[Time]
 

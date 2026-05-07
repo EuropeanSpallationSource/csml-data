@@ -6,11 +6,17 @@ https://www.sphinx-doc.org/en/master/usage/configuration.html
 """
 
 import datetime
+import os
 import sys
 import typing
 from pathlib import Path
 
 import toml  # type: ignore
+
+# Pin TIMEZONE for the docs build. csml_data._environment reads it at
+# module-import time, so the dtype shown in notebook info() outputs would
+# otherwise reflect whatever TIMEZONE the build host has set.
+os.environ.setdefault("TIMEZONE", "UTC")
 
 path = Path("../../")
 pyproject_toml_file = path / "pyproject.toml"

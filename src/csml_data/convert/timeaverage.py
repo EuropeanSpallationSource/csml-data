@@ -53,11 +53,23 @@ ALARM = (SEVERITY, STATUS, MESSAGE)
 # Fail loudly if NTAggregate / NTScalar field names drift away from the
 # constants above. The conversion logic below indexes columns by these names.
 assert set(DTYPES) == {
-    VALUE, N, STD,
-    FIRST_VALUE, FIRST_TIME, FIRST_TAG,
-    LAST_VALUE, LAST_TIME, LAST_TAG,
-    MAX, MIN, DESCRIPTOR,
-    SEVERITY, STATUS, MESSAGE, TIME, TAG,
+    VALUE,
+    N,
+    STD,
+    FIRST_VALUE,
+    FIRST_TIME,
+    FIRST_TAG,
+    LAST_VALUE,
+    LAST_TIME,
+    LAST_TAG,
+    MAX,
+    MIN,
+    DESCRIPTOR,
+    SEVERITY,
+    STATUS,
+    MESSAGE,
+    TIME,
+    TAG,
 }, f"NTAggregate flat field names changed: {set(DTYPES)}"
 assert DESCRIPTION in SCALAR_DTYPES, (
     f"NTScalar no longer has {DESCRIPTION!r}: {set(SCALAR_DTYPES)}"
@@ -172,10 +184,12 @@ def aggregate(
     Args:
         time_series: A ``DataFrame`` shaped like a flattened ``NTAggregate``
             (columns ``value``, ``timeStamp.userTag``, optionally the
-            ``alarm.*`` and ``descriptor`` columns) indexed by the sample
-            timestamp; or a ``Series`` of floats indexed by timestamp, in
-            which case ``userTag`` defaults to 0 and metadata is not
-            aggregated.
+            ``alarm.*`` and ``descriptor`` columns); or a ``Series`` of
+            floats, in which case ``userTag`` defaults to 0 and metadata is
+            not aggregated. **The index must be a timestamp index named
+            ``"timeStamp.value"``** -- the function does not rename it for
+            you, and the inner aggregation indexes by that exact column
+            name after a ``reset_index``.
         period: Aggregation period.
 
     Returns:
@@ -193,7 +207,6 @@ def aggregate(
     else:
         df = time_series
 
-    df.index.name = TIME
     # Add datapoints at beginning of each period
     periodic_time_series = df.resample(period, closed="left").ffill().dropna()
     df = _pd.concat([periodic_time_series, df], axis=0).sort_index()
