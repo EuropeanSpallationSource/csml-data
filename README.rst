@@ -191,8 +191,8 @@ Installation for developers
       pre-commit install
 
    This registers both the ``pre-commit`` and ``pre-push`` hooks (see
-   :ref:`pre-commit-hooks` below). Without this step the hooks never
-   fire and CI is the only enforcement.
+   the pre-commit-hooks_ section below). Without this step the hooks
+   never fire and CI is the only enforcement.
 
 .. _pre-commit-hooks:
 
