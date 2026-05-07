@@ -1,6 +1,6 @@
 [project]
 name = "csml_data"
-version = "0.3.2"
+version = "0.4.0"
 description = "bridge between p4p values and pyarrow."
 authors = [{ name = "karinrathsman", email = "karin.rathsman@ess.eu" }]
 requires-python = ">=3.10"

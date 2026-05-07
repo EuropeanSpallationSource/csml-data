@@ -9,6 +9,95 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.4.0 — 2026-05-07
+------------------
+
+Added
+~~~~~
+
+- ``aggregate()`` now reduces metadata when present in the input:
+  ``alarm.severity`` (worst severity), ``alarm.status`` (worst status
+  among rows at the worst severity), ``alarm.message`` (unique-or-error
+  among rows at the worst severity and status), and the input's
+  ``display.description`` is reduced to the output's ``descriptor``
+  (unique-or-error). Inputs without these columns continue to work
+  unchanged.
+- ``aggregate()`` accepts a flat ``DataFrame`` shaped like a flattened
+  ``NTScalar`` time series in addition to the previous ``Series`` of
+  floats. A ``Series`` input now defaults ``timeStamp.userTag`` to 0.
+- ``flat_pandas_fields`` helper in ``csml_data.convert._arrow_types``
+  flattens a struct schema into pandas-friendly columns, recursively
+  substituting ``Time`` with the ``Index`` workaround (a single
+  ``Nanoseconds`` value plus ``userTag``).
+- ``StructType.flat_fields()`` method for a generic, type-agnostic
+  flatten of nested struct fields with a configurable separator.
+
+Changed
+~~~~~~~
+
+- **Breaking.** ``aggregate()``'s output column names now reflect the
+  flattened ``NTAggregate`` shape: ``firstTimeStamp`` becomes
+  ``firstTimeStamp.value`` and ``firstTimeStamp.userTag`` (likewise
+  ``lastTimeStamp``); the result's index is named ``timeStamp.value``
+  (was ``timeStamp``).
+- **Breaking.** ``aggregate()`` no longer renames the caller's index
+  in place. Callers must name their input index ``"timeStamp.value"``
+  -- otherwise ``aggregate()`` raises rather than silently coercing.
+
+Fixed
+~~~~~
+
+- ``NTAggregate.descriptor`` is now ``Optional[String]`` (was
+  ``String``). Without this, a ``Series`` aggregated with no metadata
+  could not round-trip via ``dataframe2p4p`` because no schema match
+  with a missing ``descriptor`` exists. Brings ``NTAggregate`` in line
+  with every other Normative Type in the codebase.
+- ``AnyValue._type_var`` now references ``ValueT`` (was ``StructT``, a
+  copy-paste error that made schema lookups for any value-typed variant
+  fail).
+- ``AnyNumberArray._type_var_tags`` now uses the correct attribute name
+  (was ``_tags``, which the ``Variant`` base class never read).
+
+Refactored
+~~~~~~~~~~
+
+- ``Index`` and ``Nanoseconds`` moved from
+  ``csml_data.schema.normative_types`` to
+  ``csml_data.convert._arrow_types``. They are pandas/arrow-specific
+  workarounds, not part of the EPICS Normative Types schema layer.
+- ``AnyStruct``, ``AnyValue`` and ``AnyNumberArray`` are declared
+  classes rather than runtime products of ``type_variant()``, removing
+  the ``schema -> normative_types -> schema`` circular import.
+- Dropped the unused ``Fields.as_all_required``, ``_resolve`` and
+  ``unflat`` helpers from ``csml_data.schema.data_type``.
+
+Documented
+~~~~~~~~~~
+
+- ``aggregate()`` docstring describes the time-weighting model, the
+  full set of output columns (data + metadata), the input shape
+  contract (NTScalar-shaped ``DataFrame`` or ``Series``), and the
+  ``"timeStamp.value"`` index naming requirement.
+- ``time_average`` notebook split into Series and DataFrame examples,
+  uses a seeded ``np.random`` and a fixed reference timestamp for
+  reproducible outputs, and pins ``TIMEZONE`` so rendered dtypes are
+  stable across machines.
+- New comment on ``_to_categorical`` in ``p4p2pandas`` explains why
+  ``pa.DictionaryArray`` is deliberately avoided: pyarrow can renumber
+  dictionary indices during chunk unification, and EPICS enum indices
+  are wire-protocol values with semantic meaning.
+- New TODO on ``Index`` pointing at ``src/future/new_schema.py``: when
+  the EPICS spec makes ``Time.nanoseconds`` and ``Time.userTag``
+  optional, the ``Time -> Index`` fold can be pushed into the arrow
+  layer and the ``_to_timestamp`` / ``_from_timestamp`` post-processing
+  in ``p4p2pandas.py`` becomes redundant.
+- ``requirements.md`` FR3 rewritten to cover the metadata aggregation,
+  the flattened output column shape, the input forms (DataFrame and
+  Series), and the index-naming contract.
+- ``docs/source/conf.py`` pins ``TIMEZONE=UTC`` for the docs build so
+  rendered notebook dtypes do not depend on the build host's shell
+  environment.
+
 0.3.2 — 2026-04-27
 ------------------
 
