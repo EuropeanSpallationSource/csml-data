@@ -1,15 +1,21 @@
 """Module for conversion to and from arrow types"""
 
+# Schema subclasses below are pure data wrappers (no methods) — same pattern
+# as the Scalar/Struct subclasses in csml_data.schema.normative_types.
+# pylint: disable=too-few-public-methods
+
 from typing import Optional
 
 import pyarrow as pa  # type: ignore
 
+from csml_data import _environment
 from csml_data.schema.data_type import (
     ArrayField,
     ArrayType,
     DataType,
     ScalarType,
     Schema,
+    StructField,
     StructFieldSchema,
     StructType,
     VariantType,
@@ -26,11 +32,24 @@ from csml_data.schema.normative_types import (
     Scalar,
     Short,
     String,
+    Time,
     UByte,
     UInt,
     ULong,
     UShort,
 )
+
+
+class Nanoseconds(Scalar):
+    """Integer representing nanoseconds past Epoch."""
+
+
+class Index(Struct):
+    """Alternative structure to ``Time``"""
+
+    value: Nanoseconds
+    userTag: Int
+
 
 scalar_to_arrow_type: dict[type[Scalar], pa.Scalar] = {
     String: pa.string(),
@@ -45,6 +64,7 @@ scalar_to_arrow_type: dict[type[Scalar], pa.Scalar] = {
     UByte: pa.uint8(),
     Byte: pa.int8(),
     Boolean: pa.bool_(),
+    Nanoseconds: pa.timestamp("ns", tz=_environment.TIMEZONE),
 }
 
 arrow_type_to_scalar = {v: k for k, v in scalar_to_arrow_type.items()}
@@ -123,6 +143,35 @@ def from_arrow_type(arrow_type: pa.DataType) -> DataType:
     else:
         raise ValueError(f"{arrow_type=} could not be parsed")
     return DataType(schema)
+
+
+def _yield_pandas_fields(data_type: DataType, prefix: list[str], optional: bool):
+    if data_type == DataType(Time):
+        data_type = DataType(Index)
+    if isinstance(data_type, StructType):
+        for field in data_type.fields:
+            yield from _yield_pandas_fields(
+                field.data_type,
+                prefix + [field.name],
+                optional or field.optional,
+            )
+    else:
+        yield prefix, Optional[data_type.schema] if optional else data_type.schema
+
+
+def flat_pandas_fields(schema: Schema, separator: str = ".") -> list[StructField]:
+    """Flatten a struct schema into pandas-friendly columns.
+
+    The EPICS ``Time`` struct is replaced with ``Index`` recursively, so
+    timestamps render as a single nanoseconds-since-epoch ``value`` plus a
+    ``userTag`` -- matching the arrow ``timestamp[ns]`` representation --
+    instead of the spec's three-field ``secondsPastEpoch + nanoseconds +
+    userTag`` layout.
+    """
+    return [
+        StructField(separator.join(prefix), leaf_schema, Struct)
+        for prefix, leaf_schema in _yield_pandas_fields(DataType(schema), [], False)
+    ]
 
 
 def schema_to_arrow_type(schema: Schema):

@@ -50,8 +50,12 @@ class TestAggregate(ut.TestCase):
         )
         result = aggregate(ts, pd.Timedelta("1h"))
 
-        expected_cols = {"value", "N", "dispersion", "first", "firstTimeStamp",
-                         "last", "lastTimeStamp", "max", "min"}
+        expected_cols = {
+            "value", "N", "dispersion",
+            "first", "firstTimeStamp.value", "firstTimeStamp.userTag",
+            "last", "lastTimeStamp.value", "lastTimeStamp.userTag",
+            "max", "min",
+        }
         self.assertTrue(expected_cols.issubset(set(result.columns)))
 
     def test_min_max(self):
@@ -97,7 +101,7 @@ class TestAggregate(ut.TestCase):
         )
         result = aggregate(ts, pd.Timedelta("1h"))
 
-        self.assertEqual(result.index.name, "timeStamp")
+        self.assertEqual(result.index.name, "timeStamp.value")
 
     def test_n_counts_changes(self):
         """N should count the number of value changes (len - 1) in the period."""

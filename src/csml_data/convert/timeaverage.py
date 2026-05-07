@@ -1,82 +1,221 @@
 """Module for time integrated averages."""
 
 import numpy as _np
-import pandas as _pd  # type: ignore
+import pandas as _pd
+
+from csml_data.convert._arrow_types import flat_pandas_fields, to_arrow_type
+from csml_data.schema.normative_types import (  # type: ignore
+    Double,
+    NTAggregate,
+    NTScalar,
+)
+
+SEPARATOR = "."
 
 
-def _inner_aggregate(df: _pd.DataFrame, period: _pd.Timedelta) -> _pd.Series:
-    period_start = df.index.min()
-    assert df.index.max() == period_start
+def dtypes(schema, separator):
+    """Map flattened ``schema`` field names to their pandas dtypes."""
+    return {
+        field.name: to_arrow_type(field.data_type).to_pandas_dtype()
+        for field in flat_pandas_fields(schema, separator)
+    }
+
+
+DTYPES = dtypes(NTAggregate, SEPARATOR)
+SCALAR_DTYPES = dtypes(NTScalar[Double], SEPARATOR)
+
+
+# Flattened NTAggregate column names. The trailing block (SEVERITY..TAG) is
+# common with NTScalar; DESCRIPTION is the NTScalar equivalent of DESCRIPTOR.
+VALUE = "value"
+N = "N"
+STD = "dispersion"
+FIRST_VALUE = "first"
+FIRST_TIME = "firstTimeStamp.value"
+FIRST_TAG = "firstTimeStamp.userTag"
+LAST_VALUE = "last"
+LAST_TIME = "lastTimeStamp.value"
+LAST_TAG = "lastTimeStamp.userTag"
+MAX = "max"
+MIN = "min"
+DESCRIPTOR = "descriptor"
+
+SEVERITY = "alarm.severity"
+STATUS = "alarm.status"
+MESSAGE = "alarm.message"
+TIME = "timeStamp.value"
+TAG = "timeStamp.userTag"
+
+DESCRIPTION = "display.description"
+
+ALARM = (SEVERITY, STATUS, MESSAGE)
+
+# Fail loudly if NTAggregate / NTScalar field names drift away from the
+# constants above. The conversion logic below indexes columns by these names.
+assert set(DTYPES) == {
+    VALUE, N, STD,
+    FIRST_VALUE, FIRST_TIME, FIRST_TAG,
+    LAST_VALUE, LAST_TIME, LAST_TAG,
+    MAX, MIN, DESCRIPTOR,
+    SEVERITY, STATUS, MESSAGE, TIME, TAG,
+}, f"NTAggregate flat field names changed: {set(DTYPES)}"
+assert DESCRIPTION in SCALAR_DTYPES, (
+    f"NTScalar no longer has {DESCRIPTION!r}: {set(SCALAR_DTYPES)}"
+)
+
+
+def _aggregate_static_metadata(__data: _pd.Series):
+    _set = set(__data.ffill().bfill())
+    if len(_set) > 1:
+        raise ValueError(f"{__data=} changed during the period")
+    [result] = _set
+    return result
+
+
+def _weight(__time: _pd.Series, period: _pd.Timedelta):
+    period_start = __time.index.min()
+    assert __time.index.max() == period_start
     period_end = period_start + period
-    timestamp = df.pop("timeStamp")
-    first_timestamp = timestamp.iloc[0]
+    first_timestamp = __time.iloc[0]
     if period_start < first_timestamp:
         period_start = first_timestamp
         period = period_end - period_start
-    x = (timestamp - period_start) / period
+    x = (__time - period_start) / period
     x.iloc[0] = 0
-    weight = x.diff().shift(-1).fillna(1 - x.iloc[-1])
+    result = x.diff().shift(-1).fillna(1 - x.iloc[-1])
+    return result
 
-    value = df.pop("value")
+
+def _inner_aggregate_with_time(
+    df: _pd.DataFrame, period: _pd.Timedelta, has_alarm: bool, has_description: bool
+) -> _pd.Series:
+    [index] = set(df.index)
+    value = df[VALUE]
+    time_ = df[TIME]
+    tag = df[TAG]
+    weight = _weight(time_, period)
+
     mean = _np.average(value, weights=weight)
-    std = _np.sqrt(_np.average((value - mean).pow(2), weights=weight))
 
     data = {
-        "value": mean,
-        "N": len(value) - 1,
-        "dispersion": std,
-        "first": value.iloc[0],
-        "firstTimeStamp": first_timestamp,
-        "last": value.iloc[-1],
-        "lastTimeStamp": timestamp.iloc[-1],
-        "max": value.max(),
-        "min": value.min(),
-        "timeStamp": period_end,
+        VALUE: mean,
+        N: len(value) - 1,
+        STD: _np.sqrt(_np.average((value - mean).pow(2), weights=weight)),
+        FIRST_VALUE: value.iloc[0],
+        FIRST_TIME: time_.iloc[0],
+        FIRST_TAG: tag.iloc[0],
+        LAST_VALUE: value.iloc[-1],
+        LAST_TIME: time_.iloc[-1],
+        LAST_TAG: tag.iloc[-1],
+        MAX: value.max(),
+        MIN: value.min(),
     }
+
+    if has_description:
+        data[DESCRIPTOR] = _aggregate_static_metadata(df[DESCRIPTION])
+
+    if has_alarm:
+        severity = df[SEVERITY].max()
+        data[SEVERITY] = severity
+        df_severity = df[df[SEVERITY] == severity]
+        status = df_severity[STATUS].max()
+        data[STATUS] = status
+        messages = df_severity.loc[df_severity[STATUS] == status, MESSAGE]
+        data[MESSAGE] = _aggregate_static_metadata(messages)
+
+    data[TIME] = index + period
+    data[TAG] = _np.average(tag, weights=weight)
+
     return _pd.Series(data)
 
 
-def aggregate(time_series: _pd.Series, period: _pd.Timedelta) -> _pd.DataFrame:
-    """Calculate time integrated mean and standard deviation.
+def aggregate(
+    time_series: _pd.DataFrame | _pd.Series, period: _pd.Timedelta
+) -> _pd.DataFrame:
+    """Aggregate a time series into fixed-width periods.
+
+    Each input row is treated as the value held from its timestamp until the
+    next change (zero-order hold). Before grouping, the series is resampled
+    so that every period starts with a forward-filled sample at its left
+    boundary; this ensures values carried over from a previous period
+    contribute to the current period's weights.
+
+    Within each period, samples are weighted by the fraction of the period
+    they were in effect for (the time until the next sample, or until the
+    period end for the last sample). Aggregations are then computed as
+    follows:
+
+    Data columns (always present):
+
+    * ``value`` -- time-weighted mean of ``value``
+    * ``N`` -- number of value changes in the period (``len(samples) - 1``)
+    * ``dispersion`` -- time-weighted standard deviation of ``value``
+    * ``first`` / ``last`` -- first and last ``value`` observed in the period
+    * ``firstTimeStamp.value`` / ``firstTimeStamp.userTag`` -- timestamp and
+      user tag of the first sample
+    * ``lastTimeStamp.value`` / ``lastTimeStamp.userTag`` -- timestamp and
+      user tag of the last sample
+    * ``max`` / ``min`` -- extremes of ``value`` in the period
+    * ``timeStamp.value`` (index) -- end of the period
+    * ``timeStamp.userTag`` -- time-weighted mean of ``userTag``
+
+    Metadata columns (aggregated only if present in the input):
+
+    * ``descriptor`` -- the unique value seen in the period; raises
+      ``ValueError`` if the descriptor changed
+    * ``alarm.severity`` -- the worst (maximum) severity in the period
+    * ``alarm.status`` -- the worst status among samples at the worst
+      severity
+    * ``alarm.message`` -- the unique message among samples at the worst
+      severity and status; raises ``ValueError`` if the message changed
 
     Args:
-        time_series: Time series with ``pd.DateTimeIndex`` as index and float
-            as data type.
-        period: Sample period.
+        time_series: A ``DataFrame`` shaped like a flattened ``NTAggregate``
+            (columns ``value``, ``timeStamp.userTag``, optionally the
+            ``alarm.*`` and ``descriptor`` columns) indexed by the sample
+            timestamp; or a ``Series`` of floats indexed by timestamp, in
+            which case ``userTag`` defaults to 0 and metadata is not
+            aggregated.
+        period: Aggregation period.
 
     Returns:
-        _pd.DataFrame: Table with aggregated data for each period. Indexed by
-        the timestamp at the end of each period, with the following columns:
+        _pd.DataFrame: One row per period, indexed by ``timeStamp.value``
+        at the end of each period.
 
-        * ``value`` -- time averaged value
-        * ``N`` -- number of changes
-        * ``dispersion`` -- time averaged standard deviation
-        * ``first`` -- first value in each period
-        * ``firstTimeStamp`` -- timestamp for first value
-        * ``last`` -- last value in each period
-        * ``lastTimeStamp`` -- timestamp for last value
-        * ``max`` -- maximum value in each period
-        * ``min`` -- minimum value in each period
-
-    TODO: aggregate metadata (alarm, descriptor, etc.)
+    TODO: Add datatype for value, first, last, max and min as parameter
+        instead of float64. Requires modification of NTAggregate.
     """
 
-    index = _pd.Index(time_series.index, name="index")
-    timestamp = index.to_series(name="timeStamp")
-    df = _pd.concat([time_series, timestamp], axis=1)
-    df.set_index(index, inplace=True)
+    if isinstance(time_series, _pd.Series):
+        df = time_series.to_frame(name="value")
+        df[TAG] = 0
 
+    else:
+        df = time_series
+
+    df.index.name = TIME
     # Add datapoints at beginning of each period
     periodic_time_series = df.resample(period, closed="left").ffill().dropna()
     df = _pd.concat([periodic_time_series, df], axis=0).sort_index()
 
     # Set index to beginning of periods
     floored_index = df.index.floor(period)  # type: ignore
+    floored_index.name = "index"
+    df.reset_index(inplace=True)
     df.set_index(floored_index, inplace=True)
 
+    has_alarm = set(ALARM).issubset(df.columns)
+    has_description = DESCRIPTION in df
+
     aggregated = df.groupby("index", observed=True).apply(
-        _inner_aggregate,
+        _inner_aggregate_with_time,
         period=period,  # type : ignore
+        has_alarm=has_alarm,
+        has_description=has_description,
     )
-    aggregated.set_index("timeStamp", inplace=True)
-    return aggregated  # type: ignore
+    aggregated.set_index(TIME, inplace=True)
+
+    output_dtypes = {
+        name: dtype for name, dtype in DTYPES.items() if name in aggregated
+    }
+    return aggregated.astype(output_dtypes)

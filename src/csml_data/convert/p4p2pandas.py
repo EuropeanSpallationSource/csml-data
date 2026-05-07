@@ -101,8 +101,7 @@ def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
     convertor = p4p2arrow.converter[data_type]
     if not isinstance(convertor, p4p2arrow.StructConverter):
         raise TypeError(
-            f"dataframe columns must describe a struct-typed value; "
-            f"got {data_type!r}"
+            f"dataframe columns must describe a struct-typed value; got {data_type!r}"
         )
     return convertor.arrow_list_to_p4p(unflat_array)
 

@@ -55,7 +55,6 @@ these building blocks into the full Normative Type definitions.
 
 from typing import Generic, Optional, TypeVar
 
-from csml_data.schema.data_type import type_variant
 from csml_data.schema.datamodel import Array, Scalar, ScalarBase, Struct, Variant
 
 # TODO: subclass scalar to numerical and str
@@ -70,15 +69,23 @@ class AnyScalar(Variant, Scalar):
     _type_var = ScalarT
 
 
-#: Any struct Type (structure)
 StructT = TypeVar("StructT", bound=Struct)
 
-AnyStruct = type_variant("AnyStruct", StructT)
 
-#: Any value type covering both scalars and structs (general variant union)
+class AnyStruct(Variant, Struct):
+    """Wrapper class for any struct type (structure)"""
+
+    _type_var = StructT
+
+
 ValueT = TypeVar("ValueT", bound=ScalarBase)
 
-AnyValue = type_variant("AnyValue", ValueT)
+
+class AnyValue(Variant, ScalarBase):
+    """Any value type covering both scalars and structs (general variant union)"""
+
+    _type_var = ValueT
+
 
 #: Scalar Normative Types
 #: https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#scalar-t
@@ -736,7 +743,14 @@ NumberArrayT = TypeVar(
 )
 
 
-AnyNumberArray = type_variant("AnyNumberArray", NumberArrayT, tags=_tags)
+class AnyNumberArray(Variant, Array):
+    """Wrapper class for number arrays
+
+    TODO: Define a type variant NumberT bound to Numbers Array[NumberT] instead
+    """
+
+    _type_var = NumberArrayT
+    _type_var_tags = _tags
 
 
 class NTNDArray(Struct, Generic[NumberArrayT]):
@@ -747,7 +761,7 @@ class NTNDArray(Struct, Generic[NumberArrayT]):
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntndarray
 
-    TODO: replace A with T and value:A with value:Array[T]
+    TODO: define NumberT and replace value:NumberArraayT with value:Array[NumberT]
 
     """
 
@@ -798,6 +812,14 @@ class NTAggregate(Struct):
     you do symmetrical distributions (no skewness or kurtosis),
     and it doesn't include any help for indicating the extent of dependency on another
     variable (correlation).
+
+    TODO: Use Generic number type (ScalarT) for value, dispersion, first, last, min, max
+
+    TODO: Use the same metadata as for NTScalar, (eg. display, control, valueAlarm)
+
+    TODO: Add skewness and kurtosis
+
+    TODO: Make secondsPastEpoch, nanoseconds and userTag optional in Time
     """
 
     #: The center point of the observations, nominally the mean.
