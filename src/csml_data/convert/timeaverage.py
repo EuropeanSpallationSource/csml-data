@@ -142,7 +142,10 @@ def _inner_aggregate_with_time(
 
 
 def aggregate(
-    time_series: _pd.DataFrame | _pd.Series, period: _pd.Timedelta
+    time_series: _pd.DataFrame | _pd.Series,
+    period: _pd.Timedelta,
+    begin: _pd.Timestamp | None = None,
+    end: _pd.Timestamp | None = None,
 ) -> _pd.DataFrame:
     """Aggregate a time series into fixed-width periods.
 
@@ -193,10 +196,33 @@ def aggregate(
             it for you, and the inner aggregation indexes by that exact
             column name after a ``reset_index``.
         period: Aggregation period.
+        begin: Optional left edge of the requested window. When given, the
+            result is half-open ``(begin, end]``: the leading partial bucket
+            -- the period whose left edge is strictly before ``begin`` and
+            whose right edge is the first period boundary after ``begin`` --
+            is dropped, because its time-weighted average would be incomplete.
+            When ``None`` (the default), no leading bucket is dropped and the
+            full input is aggregated.
+        end: Optional right edge of the requested window. When given and later
+            than the last sample, the input is extended to ``end`` with a copy
+            of the last row before bucketing. This follows EPICS sample
+            validity -- a sample is valid until the next one supersedes it, so
+            the last archived value remains the PV's current value through
+            ``end`` -- and ensures the final bucket covers the full window
+            even when the PV is in steady state across the window's tail.
+
+            .. warning::
+
+               When data is genuinely missing (the PV stopped reporting well
+               before ``end``), this synthetic constant segment from the last
+               sample to ``end`` biases the final time-weighted bucket toward
+               the last seen value. Until the Archiver Appliance exposes real
+               missing-value markers, this fill-forward is the least-bad
+               default.
 
     Returns:
         _pd.DataFrame: One row per period, indexed by ``timeStamp.value``
-        at the end of each period.
+        at the end of each period, with ``index.freq`` set to ``period``.
 
     TODO: Add datatype for value, first, last, max and min as parameter
         instead of float64. Requires modification of NTAggregate.
@@ -208,6 +234,14 @@ def aggregate(
 
     else:
         df = time_series
+
+    # Fill forward to `end`: an EPICS sample is valid until the next one
+    # supersedes it, so the last archived value holds through `end`. Extending
+    # the frame here makes the final bucket cover the full requested window.
+    # (See the docstring warning about genuinely missing data.)
+    if end is not None and end > df.index[-1]:
+        df = df.copy()
+        df.loc[end] = df.iloc[-1]
 
     # Add datapoints at beginning of each period
     periodic_time_series = df.resample(period, closed="left").ffill().dropna()
@@ -233,4 +267,15 @@ def aggregate(
     output_dtypes = {
         name: dtype for name, dtype in DTYPES.items() if name in aggregated
     }
-    return aggregated.astype(output_dtypes)
+    result = aggregated.astype(output_dtypes)
+
+    # Drop the leading partial bucket so the result is half-open (begin, end]:
+    # the output index holds period *ends*, so keeping ends >= begin + period
+    # discards any period whose left edge is strictly before `begin`.
+    if begin is not None:
+        result = result.loc[begin + period : end]
+
+    # Attach the period as the index frequency. Done last, since the slice
+    # above can drop freq metadata.
+    result.index.freq = period  # type: ignore[attr-defined]
+    return result

@@ -19,25 +19,27 @@ def timestamp(arg: None | str | int | _pd.Timestamp = None) -> _pd.Timestamp:
 
     Returns:
         pandas.Timestamp: Time in the timezone of the ``TIMEZONE`` environment
-        variable if set, else UTC.
+        variable if set, else UTC. The result is always nanosecond resolution
+        regardless of the input's unit, so callers can rely on
+        ``timestamp(x).value`` being a nanosecond count for every input type.
     """
 
     if arg is None:
-        return _pd.Timestamp.now(tz=TIMEZONE)
+        return _pd.Timestamp.now(tz=TIMEZONE).as_unit("ns")
 
     time = _pd.Timestamp(arg)
 
     if isinstance(arg, int):
         time = time.tz_localize("utc")
         time = time.tz_convert(TIMEZONE)
-        return time
+        return time.as_unit("ns")
 
     if isinstance(arg, (_pd.Timestamp, str)):
         try:
             time = time.tz_localize(TIMEZONE)
         except TypeError:
             time = time.tz_convert(TIMEZONE)
-        return time
+        return time.as_unit("ns")
     raise TypeError(f"argument {arg} has incorrect type")
 
 

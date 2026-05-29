@@ -181,6 +181,62 @@ class TestAggregate(ut.TestCase):
         with self.assertRaises(ValueError):
             aggregate(df, pd.Timedelta("1h"))
 
+    def test_freq_is_set(self):
+        """The result index carries the aggregation period as its freq."""
+        ts = self._make_series(
+            ["2024-01-01 00:00:00", "2024-01-01 00:30:00",
+             "2024-01-01 01:00:00", "2024-01-01 01:30:00",
+             "2024-01-01 01:59:59"],
+            [1.0, 2.0, 3.0, 4.0, 5.0],
+        )
+        result = aggregate(ts, pd.Timedelta("1h"))
+        self.assertEqual(result.index.freq, pd.tseries.frequencies.to_offset("1h"))
+
+    def test_no_window_matches_legacy(self):
+        """Without begin/end the result is unchanged bar the new freq."""
+        ts = self._make_series(
+            ["2024-01-01 00:00:00", "2024-01-01 00:30:00",
+             "2024-01-01 01:00:00", "2024-01-01 01:30:00",
+             "2024-01-01 01:59:59"],
+            [1.0, 2.0, 3.0, 4.0, 5.0],
+        )
+        result = aggregate(ts, pd.Timedelta("1h"))
+        # Same two buckets as before begin/end existed; nothing dropped.
+        self.assertEqual(len(result), 2)
+
+    def test_fill_forward_to_end(self):
+        """end beyond the last sample adds a final bucket holding the last value."""
+        ts = self._make_series(
+            ["2024-01-01 00:00:00", "2024-01-01 00:30:00", "2024-01-01 00:59:00"],
+            [1.0, 2.0, 7.0],
+        )
+        period = pd.Timedelta("1h")
+        end = pd.Timestamp("2024-01-01 02:30:00", tz="UTC")
+        result = aggregate(ts, period, end=end)
+
+        # Without fill-forward only the 00:00-01:00 bucket would exist; the
+        # held value of 7.0 must now carry through the 01:00-02:00 bucket.
+        held_bucket = pd.Timestamp("2024-01-01 02:00:00", tz="UTC")
+        self.assertIn(held_bucket, result.index)
+        np.testing.assert_allclose(result.loc[held_bucket, "value"], 7.0)
+
+    def test_drops_leading_partial_bucket(self):
+        """begin mid-period drops the leading partial bucket (half-open)."""
+        ts = self._make_series(
+            ["2024-01-01 00:00:00", "2024-01-01 00:30:00",
+             "2024-01-01 01:00:00", "2024-01-01 01:30:00",
+             "2024-01-01 01:59:59"],
+            [1.0, 2.0, 3.0, 4.0, 5.0],
+        )
+        period = pd.Timedelta("1h")
+        begin = pd.Timestamp("2024-01-01 00:30:00", tz="UTC")
+        result = aggregate(ts, period, begin=begin)
+
+        # The 00:00-01:00 bucket (left edge < begin) is dropped; the first row
+        # is the first period boundary strictly after begin.
+        self.assertTrue((result.index > begin).all())
+        self.assertEqual(result.index[0], pd.Timestamp("2024-01-01 02:00:00", tz="UTC"))
+
     def test_round_trip_aggregated_series_via_p4p(self):
         """aggregate(Series) output round-trips via dataframe2p4p.
 
