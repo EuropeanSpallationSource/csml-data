@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `csml_data` is a Python library that bridges EPICS control system data (via p4p) and Python data analysis tools (PyArrow, pandas). It defines a type system based on Python generics that models EPICS Normative Types, and provides bidirectional conversion between p4p, PyArrow, and pandas formats.
 
-The public API is four functions exported from `__init__.py`: `p4p2dataframe()`, `dataframe2p4p()`, `aggregate()`, and `get_archived_data()`.
+The public API is exported from `__init__.py`: `p4p2dataframe()`, `dataframe2p4p()`, `aggregate()`, `get_archived_data()`, `get_cached_data()`, `timestamp()`, and the `cache_layout` encoders (`timestamp2str`, `str2timestamp`, `interval2str`, `str2interval`, `period2str`, `str2period`, `pv2file`, `file2pv`).
 
 ## Build & Development Commands
 
@@ -54,8 +54,9 @@ The codebase is organized into three subpackages matching the architectural laye
 
 ```
 src/csml_data/
-├── __init__.py              # Public API: p4p2dataframe, dataframe2p4p, aggregate, get_archived_data
-├── _environment.py          # Timezone configuration (TIMEZONE, TIMEZONE_DATATYPE)
+├── __init__.py              # Public API: p4p2dataframe, dataframe2p4p, aggregate, get_archived_data, get_cached_data, timestamp, cache_layout encoders
+├── _environment.py          # Timezone configuration (TIMEZONE, TIMEZONE_DATATYPE, timestamp)
+├── cache_layout.py          # Pure encoders for the on-disk cache layout (timestamp/interval/period/pv <-> str)
 ├── py.typed
 ├── schema/                  # Layer 1: Type system
 │   ├── __init__.py
@@ -71,8 +72,9 @@ src/csml_data/
 │   ├── p4p2pandas.py        # p4p2dataframe / dataframe2p4p
 │   └── timeaverage.py       # aggregate()
 └── archive/                 # Layer 3: Archiver Appliance retrieval
-    ├── __init__.py          # Exports get_archived_data
+    ├── __init__.py          # Exports get_archived_data, get_cached_data
     ├── _environment.py      # Archiver host discovery & connection management
+    ├── _cache.py            # get_cached_data: time-windowed Feather cache (CSML_CACHE_PATH)
     ├── _client.py           # ArchiveReader HTTP client
     ├── _decoder.py          # Protobuf decode & ArchiveChunk class
     ├── _EPICSEvent_pb2.py   # Generated protobuf code
@@ -94,8 +96,9 @@ The core design is a three-layer type system that enables automatic conversion b
 
 - **p4p → pandas**: `p4p2dataframe()` in `convert/p4p2pandas.py` — identifies p4p type → converts to arrow struct array → flattens nested structs to dot-separated column names → converts Time fields to DatetimeTZ and Enum fields to pandas Categorical → sets timestamp index
 - **pandas → p4p**: `dataframe2p4p()` reverses the process — restores categoricals/timestamps → unflattens column names → converts back through arrow to p4p Values
-- **Time resampling**: `aggregate()` in `convert/timeaverage.py` — computes time-weighted mean/std over periods, producing NTAggregate-compatible DataFrames
+- **Time resampling**: `aggregate()` in `convert/timeaverage.py` — computes time-weighted mean/std over periods, producing NTAggregate-compatible DataFrames. Optional `begin`/`end` give half-open `(begin, end]` semantics (fill-forward to `end`, drop the leading partial bucket) and set `index.freq`
 - **Archiver → pandas**: `get_archived_data()` in `archive/_decoder.py` — fetches raw protobuf data from EPICS Archiver Appliance → decodes into `ArchiveChunk` objects → maps EPICS metadata to normative type columns → returns pandas DataFrame
+- **Cached Archiver → pandas**: `get_cached_data()` in `archive/_cache.py` — wraps `get_archived_data()` with a time-windowed Feather cache under `CSML_CACHE_PATH` (layout `<root>/<interval>/<operator>/<pv>.feather` via `cache_layout`). Exact-match and covering-interval lookups; `raw` / `aggregate_<seconds>` / Archiver-side operator dispatch
 
 ### Key Conventions
 
@@ -112,6 +115,7 @@ The core design is a three-layer type system that enables automatic conversion b
 **Environment configuration:**
 - `_environment.py` (root): timezone settings from `TIMEZONE` env var (defaults to UTC)
 - `archive/_environment.py`: archiver host discovery from `ARCHIVER_HOSTS` env var (JSON list)
+- `archive/_cache.py`: cache root from `CSML_CACHE_PATH` env var (overridable per call via `root=`)
 
 ### Test Coverage
 
@@ -121,9 +125,11 @@ Unit tests (`tests/`) cover:
 - `test_p4p2arrow.py` — bidirectional p4p ↔ Arrow conversion
 - `test_utils.py` — type introspection utilities
 - `test_p4p2pandas.py` — `p4p2dataframe()` / `dataframe2p4p()` round-trips, flattening helpers, enum/timestamp handling
-- `test_timeaverage.py` — `aggregate()` time-weighted mean/std, output columns, multi-period behaviour
+- `test_timeaverage.py` — `aggregate()` time-weighted mean/std, output columns, multi-period behaviour, `begin`/`end` window semantics and `index.freq`
+- `test_cache_layout.py` — `cache_layout` encoders round-trip; ISO interval format; legacy/foreign name rejection
+- `test_cache.py` — `get_cached_data()` exact-match / covering-slice / operator dispatch with mocked fetch and a temp cache root
 - `test_archive.py` — `_unescape_protobuf`, `_decode_raw_response`, `ArchiveChunk` properties/metadata, `get_archived_data()` with mocked HTTP
-- `test_environment.py` — root timezone configuration
+- `test_environment.py` — root timezone configuration and `timestamp()` ns-resolution pinning
 - `test_archive_environment.py` — archiver host discovery and connection management
 - `test_conversion_internals.py` — internal conversion helpers (`_p4p_types`, `_arrow_types`)
 

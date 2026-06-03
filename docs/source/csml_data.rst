@@ -18,7 +18,9 @@ API Reference
 * **Archive** (``csml_data.archive``) -- HTTP client and protobuf decoder
   for the EPICS Archiver Appliance. Returns the same DataFrame shape as
   live p4p data so archived and live data can flow through the same
-  pipeline.
+  pipeline. :func:`~csml_data.archive.get_cached_data` adds a
+  time-windowed on-disk Feather cache on top, laid out by
+  :mod:`csml_data.cache_layout`.
 
 Most users only need the public functions exported from ``csml_data``;
 the remaining sections expose the building blocks for users who want to
@@ -124,6 +126,17 @@ Time-Weighted Aggregation
    :members:
    :show-inheritance:
 
+csml\_data.cache\_layout — Cache Layout Encoders
+-------------------------------------------------
+
+Pure string encoders that define the canonical on-disk cache layout
+``<root>/<interval>/<operator>/<pv>.feather`` shared by any consumer of
+the Archiver cache. Used by :func:`~csml_data.archive.get_cached_data`.
+
+.. automodule:: csml_data.cache_layout
+   :members:
+   :show-inheritance:
+
 csml\_data.archive — Archived Data Retrieval
 ---------------------------------------------
 
@@ -131,6 +144,8 @@ Public surface
 ~~~~~~~~~~~~~~
 
 .. autofunction:: csml_data.archive.get_archived_data
+
+.. autofunction:: csml_data.archive.get_cached_data
 
 .. autofunction:: csml_data.archive.get_archiver
 

@@ -54,6 +54,23 @@ class TestTimestamp(ut.TestCase):
         with self.assertRaises(TypeError):
             timestamp(3.14)  # type: ignore[arg-type]
 
+    def test_nanosecond_resolution(self):
+        """Every input type returns a nanosecond-resolution Timestamp.
+
+        pandas 2.x preserves the input's unit, so a tz-aware Timestamp or a
+        parsed string could otherwise come back at microsecond resolution and
+        silently change scale in ``.to_numpy().astype(int)``.
+        """
+        cases = [
+            1_000_000_000,  # Python int (nanoseconds past epoch)
+            pd.Timestamp("2024-01-15 12:00:00"),  # naive Timestamp
+            pd.Timestamp("2024-01-15 12:00:00", tz="US/Eastern"),  # tz-aware
+            "2024-01-15T12:00:00",  # ISO string
+        ]
+        for arg in cases:
+            with self.subTest(arg=arg):
+                self.assertEqual(timestamp(arg).unit, "ns")
+
 
 class TestSecondsToTimestamp(ut.TestCase):
     """Test the seconds_to_timestamp() function."""

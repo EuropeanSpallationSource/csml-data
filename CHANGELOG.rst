@@ -9,6 +9,50 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.5.0 — 2026-05-29
+------------------
+
+Added
+~~~~~
+
+- ``csml_data.timestamp`` is now part of the public API (re-exported from
+  the package root, previously only available as
+  ``csml_data._environment.timestamp``).
+- New ``csml_data.cache_layout`` module of pure encoders for the canonical
+  on-disk cache layout: ``timestamp2str`` / ``str2timestamp``,
+  ``interval2str`` / ``str2interval``, ``period2str`` / ``str2period``, and
+  ``pv2file`` / ``file2pv``. All eight are re-exported from the package root.
+- ``csml_data.archive.get_cached_data`` -- fetch a PV from the Archiver
+  through a time-windowed Feather cache, with exact-match and
+  covering-interval lookups and ``raw`` / ``aggregate_<seconds>`` /
+  Archiver-side operator dispatch. The cache root is read from the
+  ``CSML_CACHE_PATH`` environment variable or passed via ``root=``.
+
+Changed
+~~~~~~~
+
+- ``aggregate()`` gained optional ``begin`` / ``end`` arguments. When given,
+  the input is filled forward to ``end`` (EPICS zero-order-hold semantics)
+  and the leading partial bucket before ``begin`` is dropped, so the result
+  is half-open ``(begin, end]``. The result's index now always carries
+  ``freq = period``. Calls without ``begin`` / ``end`` are unchanged except
+  for the new ``freq``.
+- ``timestamp()`` now pins every return value to nanosecond resolution
+  (``.as_unit("ns")``), so a parsed string or tz-aware ``Timestamp`` no
+  longer comes back at microsecond resolution and silently changes the scale
+  of ``.to_numpy().astype(int)``.
+
+Removed
+~~~~~~~
+
+- **Breaking (on-disk cache only).** The cache interval-directory name
+  changed from a raw nanosecond pair (``<ns>-<ns>``) to ISO 8601 basic UTC
+  with a double-dash separator (e.g. ``20240924T000000Z--20250325T000000Z``).
+  Existing ``<ns>-<ns>`` directories are no longer recognised by the
+  covering-cache search; **delete ``data_cache/`` (or your configured
+  ``CSML_CACHE_PATH``) and re-fetch** to rebuild it in the new format. No
+  migration script is provided.
+
 0.4.1 — 2026-05-07
 ------------------
 
