@@ -9,6 +9,18 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.5.1 — 2026-07-02
+------------------
+
+Fixed
+~~~~~
+
+- ``dataframe2p4p()`` raised ``ValueError: arrow_type=DataType(large_string)
+  could not be parsed`` under pandas >= 3.0, whose default Arrow-backed
+  string dtype reaches ``pa.Table.from_pandas`` as ``large_string``.
+  ``large_string`` is now accepted as an alias for ``String`` when reading
+  Arrow types; the emitted Arrow type is unchanged (``string``).
+
 0.5.0 — 2026-05-29
 ------------------
 
