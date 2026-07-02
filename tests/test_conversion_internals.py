@@ -24,6 +24,7 @@ from csml_data.schema.normative_types import (
     Double,
     Int,
     NTScalar,
+    String,
 )
 
 # ── _arrow_types ──────────────────────────────────────────────────────
@@ -54,6 +55,11 @@ class TestArrowScalarMapping(ut.TestCase):
         arrow_type = pa.list_(pa.int32())
         dt = _arrow_types.from_arrow_type(arrow_type)
         self.assertEqual(dt, DataType(Array[Int]))
+
+    def test_from_arrow_type_large_string(self):
+        """pa.large_string() (pandas >= 3.0 default string dtype) → String."""
+        dt = _arrow_types.from_arrow_type(pa.large_string())
+        self.assertEqual(dt, DataType(String))
 
     def test_from_arrow_type_unknown_raises(self):
         """Unsupported arrow type raises ValueError."""

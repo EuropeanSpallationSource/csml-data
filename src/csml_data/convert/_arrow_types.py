@@ -81,6 +81,10 @@ scalar_to_arrow_type: dict[type[Scalar], pa.Scalar] = {
 }
 
 arrow_type_to_scalar = {v: k for k, v in scalar_to_arrow_type.items()}
+# pandas >= 3.0 emits its default (Arrow-backed) string dtype as
+# ``large_string`` in ``pa.Table.from_pandas``. Accept it as an alias on the
+# way in; ``to_arrow_type`` keeps emitting plain ``string``.
+arrow_type_to_scalar[pa.large_string()] = String
 
 
 def to_arrow_type(data_type: DataType) -> pa.DataType:

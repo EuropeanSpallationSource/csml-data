@@ -167,6 +167,33 @@ class TestDataframe2P4p(ut.TestCase):
                 orig["value.index"], res["value.index"],
             )
 
+    def test_round_trip_pandas3_string_dtype(self):
+        """String columns round-trip under the pandas >= 3.0 string dtype.
+
+        pandas >= 3.0 stores string columns in an Arrow-backed ``str`` dtype
+        that ``pa.Table.from_pandas`` emits as ``large_string``. Regression
+        test for ``from_arrow_type`` rejecting it with a ValueError.
+        """
+        try:
+            # pandas 2.x: opt in to the pandas-3 string behaviour. On
+            # pandas >= 3.0 the option is gone because it is the default.
+            pd.set_option("future.infer_string", True)
+            self.addCleanup(pd.set_option, "future.infer_string", False)
+        except pd.errors.OptionError:
+            pass
+        nt = p4p.nt.NTScalar("s")
+        original = [
+            nt.wrap("hello", timestamp=1_000_000_000.0),
+            nt.wrap("world", timestamp=2_000_000_000.0),
+        ]
+        df = p4p2dataframe(original)
+        result = dataframe2p4p(df)
+
+        self.assertEqual(len(result), len(original))
+        for orig, res in zip(original, result, strict=True):
+            self.assertEqual(orig["value"], res["value"])
+            self.assertEqual(orig["alarm.message"], res["alarm.message"])
+
     def test_round_trip_preserves_timestamps(self):
         """Timestamps survive the round-trip."""
         nt = p4p.nt.NTScalar("d")
