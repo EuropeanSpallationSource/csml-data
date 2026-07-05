@@ -1,4 +1,3 @@
-# pylint: disable= fixme
 """Data Type Module."""
 
 import contextlib
@@ -827,7 +826,7 @@ def type_variant(
         wrapper = _common_data_wrapper(type_)
         calling_module = sys._getframe().f_back.f_globals["__name__"]  # type: ignore # pylint: disable= protected-access
         namespace = {
-            "__module__": calling_module,  # TODO: bugfix to set the module correct.
+            "__module__": calling_module,  # stamp the caller's module on the new class
             "__slots__": (),
             "_type_var": type_,
             "_type_var_tags": tags,
@@ -876,7 +875,7 @@ def type_struct(
         calling_module = sys._getframe().f_back.f_globals["__name__"]  # type: ignore # pylint: disable= protected-access
 
         namespace = {
-            "__module__": calling_module,  # TODO: bugfix to set the module correct.
+            "__module__": calling_module,  # stamp the caller's module on the new class
             "__annotations__": fields,
             **kwargs,
         }

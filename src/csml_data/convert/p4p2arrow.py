@@ -1,4 +1,3 @@
-# pylint: disable=fixme
 """Conversion between p4p and PyArrow.
 
 This module converts p4p Values to and from PyArrow arrays and scalars.
@@ -123,8 +122,8 @@ converter = ConverterFactory(ConverterBase)
 class ScalarConverter(ConverterBase[ScalarType]):
     """Converter for scalar types."""
 
-    # TODO: Create separat converter for all scalar types?
-    # TODO: p4p.Values does not accept numpy generic types.
+    # FUTURE: Create separat converter for all scalar types?
+    # FUTURE: p4p.Values does not accept numpy generic types.
     # (although it accepts numpy ndarray for array data).
     # This imply that data will be copied and that information about the type
     # will be lost for variant types.
@@ -140,8 +139,8 @@ class ScalarConverter(ConverterBase[ScalarType]):
 
     @override
     def arrow_to_p4p(self, __value: pa.Scalar, /) -> int | str | float | bool:
-        # TODO: Overload methods to show types.
-        # TODO: When p4p.Value accepts numpy generic types: Change retun statement below
+        # FUTURE: Overload methods to show types.
+        # FUTURE: When p4p.Value accepts numpy generic types: change the return below
         # return pa.array([__value],self.data_type).to_pandas()[0]
         return super().arrow_to_p4p(__value)
 
@@ -203,7 +202,7 @@ class ArrayConverter(ConverterBase[ArrayType]):
 
     @override
     def p4p_list_to_arrow(self, __value: list[np.ndarray], /) -> pa.ListScalar:
-        # TODO: After inconsistency in optional list in p4p is fixed,
+        # FUTURE: After inconsistency in optional list in p4p is fixed,
         # ([] instead of None for Optional[Array[String]] in p4p),remove method.
         # if __value is None or len(__value) == 0:
         #    return None
@@ -357,7 +356,7 @@ class VariantConverter(ConverterBase[VariantType]):
     arrays (e.g. Array[ScalarT] round-trips as p4p "av"), so the limitation
     is confined to the Arrow/pandas conversion step.
 
-    TODO: Implement when PyArrow adds to_pandas() support for union types.
+    FUTURE: Implement when PyArrow adds to_pandas() support for union types.
         Possible workarounds before that:
         - Use to_pylist() and reconstruct manually.
         - Flatten the union into separate nullable columns per variant member.

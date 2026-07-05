@@ -75,7 +75,7 @@ expose it as ``object``-dtype pandas; (c) defer until the v4 ``NTEnum``
 waveform path exists (see above TODO) and route v3 enum waveforms through
 the same machinery.
 
-TODO: make optional metadata fields actually optional in the normative
+FUTURE: make optional metadata fields actually optional in the normative
 type schema and p4p mapping, so absent values can be omitted from decoder
 output rather than padded with nulls. For example
 :class:`~csml_data.schema.normative_types.Time` declares ``userTag`` as a

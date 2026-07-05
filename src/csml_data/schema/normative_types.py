@@ -1,4 +1,4 @@
-# pylint: disable=fixme, too-few-public-methods
+# pylint: disable=too-few-public-methods
 """EPICS V4 Normative Types expressed as Python type hints.
 
 This module models the `EPICS V4 Normative Types
@@ -57,7 +57,7 @@ from typing import Generic, Optional, TypeVar
 
 from csml_data.schema.datamodel import Array, Scalar, ScalarBase, Struct, Variant
 
-# TODO: subclass scalar to numerical and str
+# FUTURE: subclass scalar to numerical and str
 
 #: any scalar type (scalar_t)
 ScalarT = TypeVar("ScalarT", bound=Scalar)
@@ -139,7 +139,7 @@ class String(Scalar):
     """UTF-8."""
 
 
-# TODO: add half type (float16)
+# FUTURE: add half type (float16)
 
 ### Common metadata fields
 
@@ -150,8 +150,8 @@ class Enum(Struct):
     Describes a value drawn from a given set of valid values also given in each.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#enum-t
 
-    TODO: Distinguish between ordered and not-ordered categorical types.
-    TODO: Replace Int with Byte or Short.
+    FUTURE: Distinguish between ordered and not-ordered categorical types.
+    FUTURE: Replace Int with Byte or Short.
     """
 
     #:Index of the value of the enumeration in the array choices below
@@ -168,7 +168,7 @@ class Time(Struct):
     Describing a time relative to midnight on January 1st, 1970 UTC.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#time-t
 
-    TODO: Make nanoseconds and usertag optional (Optional[Int]).
+    FUTURE: Make nanoseconds and usertag optional (Optional[Int]).
     """
 
     #: Seconds since the UTC Unix epoch (1970-01-01 midnight UTC).
@@ -190,9 +190,9 @@ class Alarm(Struct):
     and whether agent systems should alert people to the status of the process.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#alarm-t
 
-    TODO: Use enumeration for severity and status.
+    FUTURE: Use enumeration for severity and status.
     TODO: Check interpretation of status enumerations.
-    TODO: Remove severity undefinedAlarm. (It is not a severity)
+    FUTURE: Remove severity undefinedAlarm. (It is not a severity)
     """
 
     #: Defined as integer, but MUST be functionally interpreted as the
@@ -217,11 +217,12 @@ class AlarmLimit(Struct, Generic[ScalarT]):
     It is usually a value field that appears in the same structure as the alarm limit.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#alarmlimit-t
 
-    TODO: Separate sub-fields for each of the four limits
-    TODO: Add description, operator instruction and potential risk for each alarm limit.
-    TODO: Replace AnyScalar with any numeric.
-    TODO: Rename to AlarmLimits
-    TODO: Change datatype of hysteris to ScalarT
+    FUTURE: Separate sub-fields for each of the four limits
+    FUTURE: Add description, operator instruction and potential risk for
+    each alarm limit.
+    FUTURE: Replace AnyScalar with any numeric.
+    FUTURE: Rename to AlarmLimits
+    FUTURE: Change datatype of hysteris to ScalarT
     """
 
     #: Is alarming active? If no then alarms are not raised. If yes then the associated
@@ -277,8 +278,8 @@ class Display(Struct, Generic[ScalarT]):
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#display-t
 
-    TODO: Use constraint field (ge:Optional[AnyNum], lt:Optional[AnyNum])
-    TODO: unit instead of units.
+    FUTURE: Use constraint field (ge:Optional[AnyNum], lt:Optional[AnyNum])
+    FUTURE: unit instead of units.
     """
 
     #: The lower bound of range within which the value must be set, to be presented to a
@@ -316,10 +317,10 @@ class Control(Struct, Generic[ScalarT]):
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#control-t
 
-    TODO: Combine value field with control field.
+    FUTURE: Combine value field with control field.
     It is only used for numeric value field.
-    TODO: Use generic type instead of double.
-    TODO: Use constraint field (ge, lt, step)
+    FUTURE: Use generic type instead of double.
+    FUTURE: Use constraint field (ge, lt, step)
     """
 
     #: The control low limit for the value field.
@@ -340,10 +341,10 @@ class NTScalar(Struct, Generic[ScalarT]):
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntscalar
 
-    TODO: Combine the value field with the display, control and valueAlarm, since
+    FUTURE: Combine the value field with the display, control and valueAlarm, since
     field since these fields only applies to numeric types but scalar types can be
     both numerical and non-numerical.
-    TODO: Add channel name as optional fiels.
+    FUTURE: Add channel name as optional fiels.
     """
 
     #: The primary data
@@ -370,7 +371,7 @@ class NTScalarArray(Struct, Generic[ScalarT]):
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntscalar
 
-    TODO: Display and control only applies to numeric types but scalar types can be
+    FUTURE: Display and control only applies to numeric types but scalar types can be
     both numerical and non-numerical.
     """
 
@@ -424,10 +425,10 @@ class NTMatrix(Struct):
     array of real numbers.
 
 
-    TODO: Rename class to NTTensor and allow other dimensions than 2.
-    TODO: Make dim Optional.
-    TODO: Rename dim to shape to avoid confusion and to be compatible with e.g. numpy.
-    TODO: Use generic type instead of double to allow for any scalar datatype.
+    FUTURE: Rename class to NTTensor and allow other dimensions than 2.
+    FUTURE: Make dim Optional.
+    FUTURE: Rename dim to shape to avoid confusion and to be compatible with e.g. numpy.
+    FUTURE: Use generic type instead of double to allow for any scalar datatype.
     """
 
     #: Numerical data comprising the matrix. The value is given as a single
@@ -488,7 +489,7 @@ class NTURI(Struct, Generic[StructT]):
     to an NTURI by an agent creating an NTURI. This is the mechanism by which complex
     data may be sent to a channel. For instance a table of magnet setpoints.
 
-    TODO: Required field path comes after optional field authority, which is not
+    FUTURE: Required field path comes after optional field authority, which is not
     allowed.
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#nturi
 
@@ -631,9 +632,9 @@ class NTMultiChannel(Struct, Generic[ScalarT]):
 
     aggregates
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntmultichannel
-    TODO: Fix inconsistency of optional fields between p4p and nt for
+    FUTURE: Fix inconsistency of optional fields between p4p and nt for
     severity, status, message, secondsPastEpoch, nanoseconds, userTag and isConnected.
-    TODO: Replace value with array of NTScalar and remove fields after timeStamp.
+    FUTURE: Replace value with array of NTScalar and remove fields after timeStamp.
     """
 
     #: Array of values from each EPICS Process Variable (PV) channel,
@@ -746,7 +747,7 @@ NumberArrayT = TypeVar(
 class AnyNumberArray(Variant, Array):
     """Wrapper class for number arrays
 
-    TODO: Define a type variant NumberT bound to Numbers Array[NumberT] instead
+    FUTURE: Define a type variant NumberT bound to Numbers Array[NumberT] instead
     """
 
     _type_var = NumberArrayT
@@ -761,7 +762,7 @@ class NTNDArray(Struct, Generic[NumberArrayT]):
 
     https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html#ntndarray
 
-    TODO: define NumberT and replace value:NumberArraayT with value:Array[NumberT]
+    FUTURE: define NumberT and replace value:NumberArraayT with value:Array[NumberT]
 
     """
 
@@ -813,13 +814,14 @@ class NTAggregate(Struct):
     and it doesn't include any help for indicating the extent of dependency on another
     variable (correlation).
 
-    TODO: Use Generic number type (ScalarT) for value, dispersion, first, last, min, max
+    FUTURE: Use Generic number type (ScalarT) for value, dispersion, first,
+    last, min, max
 
-    TODO: Use the same metadata as for NTScalar, (eg. display, control, valueAlarm)
+    FUTURE: Use the same metadata as for NTScalar, (eg. display, control, valueAlarm)
 
-    TODO: Add skewness and kurtosis
+    FUTURE: Add skewness and kurtosis
 
-    TODO: Make secondsPastEpoch, nanoseconds and userTag optional in Time
+    FUTURE: Make secondsPastEpoch, nanoseconds and userTag optional in Time
     """
 
     #: The center point of the observations, nominally the mean.

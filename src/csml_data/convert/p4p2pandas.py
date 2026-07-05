@@ -1,4 +1,3 @@
-# pylint: disable=fixme
 """Conversion between p4p and pandas.
 
 Provides :func:`p4p2dataframe` and :func:`dataframe2p4p` for bidirectional

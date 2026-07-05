@@ -224,7 +224,7 @@ def aggregate(
         _pd.DataFrame: One row per period, indexed by ``timeStamp.value``
         at the end of each period, with ``index.freq`` set to ``period``.
 
-    TODO: Add datatype for value, first, last, max and min as parameter
+    FUTURE: Add datatype for value, first, last, max and min as parameter
         instead of float64. Requires modification of NTAggregate.
     """
 
