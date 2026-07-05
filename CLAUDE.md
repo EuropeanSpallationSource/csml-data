@@ -143,4 +143,4 @@ Google style docstrings. All modules include `doctest.testmod()` at the bottom â
 
 ## Notes
 
-- `src/future/` (untracked) contains experimental code (`new_schema.py`) exploring an alternative ABC-based schema design. Not part of the active codebase.
+- `src/future/` contains experimental code (`future_schema.py`) exploring an alternative ABC-based schema design. Not part of the active codebase.

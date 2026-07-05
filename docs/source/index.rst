@@ -16,8 +16,7 @@ retrieval of historical data from EPICS Archiver Appliances.
    csml_data.rst
    epics_comparison.rst
    archiver_comparison.rst
-   schema_roadmap.rst
-   future_work.rst
+   roadmap.rst
    notebooks.rst
 
 

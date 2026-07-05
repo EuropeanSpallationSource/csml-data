@@ -1,11 +1,30 @@
-Schema Roadmap
-==============
+Roadmap for the Future
+======================
 
-The current normative type schema in ``csml_data.schema.normative_types``
-provides a working foundation for bidirectional conversion between p4p,
-PyArrow, and pandas.  However, several design limitations motivate further
-development.  An experimental prototype in ``future.new_schema`` explores
-an alternative approach.
+This page collects the development directions of ``csml_data`` that are
+**not actionable in day-to-day maintenance** — because they depend on a
+change to the `EPICS Normative Types specification
+<https://docs.epics-controls.org/en/latest/pv-access/Normative-Types-Specification.html>`_,
+on an upstream project (p4p, PyArrow, the EPICS Archiver Appliance), or on
+a schema redesign that is still being explored.
+
+Several of these directions are well-scoped, self-contained pieces of work
+with a clear evaluation criterion, which makes them good candidates for
+master's projects in computer science; see `Candidate student projects`_
+at the end of this page.
+
+Source-code convention
+----------------------
+
+Development notes in the source code carry one of two tags:
+
+* ``TODO`` — actionable now: an investigation, verification, or enhancement
+  that can be implemented in this codebase as it stands.  The open items
+  are concentrated in the archive layer; see the module docstring of
+  :mod:`csml_data.archive._decoder` for the current backlog.
+* ``FUTURE`` — not actionable now: gated on a specification change, an
+  upstream fix, or a redesign.  These notes preserve intent and context at
+  the point in the code they concern, but they are not a backlog.
 
 Why Python Type Hints
 ---------------------
@@ -46,6 +65,10 @@ loose (e.g. numeric metadata applied to string scalars) or too rigid (e.g.
 
 Current Limitations
 -------------------
+
+Most ``FUTURE`` notes in :mod:`csml_data.schema.normative_types` describe
+ways the schema could become stricter or more expressive.  They fall into
+three groups.
 
 Type Safety Gaps
 ~~~~~~~~~~~~~~~~
@@ -91,10 +114,10 @@ Composability Issues
 * **AlarmLimit granularity.**
   ``AlarmLimit`` needs separate sub-fields for each limit boundary.
 
-Proposed Design (``future.new_schema``)
------------------------------------------
+Proposed Design (``future.future_schema``)
+------------------------------------------
 
-The experimental prototype in ``src/future/new_schema.py`` addresses the
+The experimental prototype in ``src/future/future_schema.py`` addresses the
 above issues with three key changes.
 
 Closed Numeric Type Hierarchy
@@ -160,10 +183,63 @@ Additional improvements:
 * ``NTMultiChannel`` uses a single ``MultiChannelMetadata`` with parallel
   arrays instead of duplicated fields.
 
-Status
-------
+The prototype is experimental.  It has no converter implementation, no p4p
+or PyArrow mapping, and no production integration.  It is intentionally
+uncoupled from the active codebase to allow free exploration of the design
+space.
 
-The prototype in ``future.new_schema`` is experimental.  It has no
-converter implementation, no p4p or PyArrow mapping, and no production
-integration.  It is intentionally uncoupled from the active codebase to
-allow free exploration of the design space.
+Upstream-gated items
+--------------------
+
+Conversion layer
+~~~~~~~~~~~~~~~~
+
+* **Variant (union) columns in pandas.**  The schema and p4p type-code
+  layers fully support variants, but PyArrow's ``dense_union`` cannot be
+  converted to pandas (`arrow#31211
+  <https://github.com/apache/arrow/issues/31211>`_) and ``pa.array()``
+  does not accept union type hints (`arrow#19157
+  <https://github.com/apache/arrow/issues/19157>`_); Parquet has no union
+  logical type either (PARQUET-756).  Variant conversion stays confined to
+  the Arrow/pandas step until PyArrow adds support.
+* **Zero-copy scalar hand-off to p4p.**  ``p4p.Value`` does not accept
+  numpy generic types (only ``ndarray`` for array data), so scalar data is
+  copied and variant element types are erased on the way in.
+* **Optional-list inconsistency in p4p.**  p4p yields ``[]`` rather than
+  ``None`` for unset optional arrays (e.g. ``Optional[Array[String]]``);
+  a workaround in :mod:`csml_data.convert.p4p2arrow` can be dropped once
+  this is fixed upstream.
+
+Archive layer
+~~~~~~~~~~~~~
+
+* **ISO 8601 timestamps in management-API responses.**  The Archiver
+  Appliance emits timezone-abbreviation datetime strings in its JSON
+  endpoints; :mod:`csml_data.archive._client` carries a client-side
+  conversion that could be removed if the appliance adopted ISO 8601 with
+  numeric offsets (an upstream issue is the concrete next step).
+* **Truly optional metadata columns.**  Decoded DataFrames carry
+  null-or-zero-filled columns (e.g. ``timeStamp.userTag``) because the
+  normative type schema marks those fields required; making them optional
+  is part of the schema evolution above.
+
+Candidate student projects
+--------------------------
+
+Bundled by theme, each of these is a plausible master's project in
+computer science, combining design work, implementation against a real
+control system, and a measurable outcome:
+
+* **Schema redesign and migration.**  Take the ``future.future_schema``
+  prototype from design sketch to working schema: implement the converter
+  and p4p / PyArrow mappings, and evaluate type safety and performance
+  against the current implementation.
+* **Variant (union) data in the analysis pipeline.**  Design and benchmark
+  a pandas-compatible representation for union-typed EPICS data (tag
+  column + value columns, per-member nullable columns, or ``to_pylist``
+  reconstruction), working around — or contributing to — PyArrow's missing
+  union support.
+* **Complete the archive decoder.**  Implement the decoder backlog (the
+  ``TODO`` items in :mod:`csml_data.archive._decoder`): V4 pvData payload
+  decoding, ``VectorEnum`` support, and operator-induced type-change
+  handling, validated against a live EPICS Archiver Appliance.
