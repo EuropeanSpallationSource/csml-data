@@ -241,7 +241,10 @@ class DataType:
         for type_var, schema in type_vars.items():
             s = set(self.fields.substitution(other_fields, type_var))
             if len(s) > 1:
-                s.remove(type_var)
+                # discard rather than remove: ambiguous substitutions without
+                # the type variable itself (e.g. a double PV with float
+                # control limits) must raise ValueError below, not KeyError.
+                s.discard(type_var)
             if len(s) == 0:
                 s.add(type_var)
             if len(s) > 1:

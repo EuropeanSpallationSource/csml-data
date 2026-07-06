@@ -231,3 +231,139 @@ class TestDataframe2P4p(ut.TestCase):
         df = pd.DataFrame({"value": [1, 2]}, index=pd.Index([0, 1], name="wrong"))
         with self.assertRaises(ValueError):
             dataframe2p4p(df)
+
+
+class TestNonCompliantMetadata(ut.TestCase):
+    """Non-compliant metadata substructures are dropped with a warning.
+
+    Real IOCs disagree on the type of valueAlarm.hysteresis: p4p builds it
+    as double, while pvData-based IOCs send byte. Schema matching stays
+    strict; p4p2dataframe removes the offending metadata from the
+    conversion and logs a warning naming it, so the IOC can be reported.
+    """
+
+    LOGGER = "csml_data.convert.p4p2pandas"
+
+    @staticmethod
+    def _time_spec():
+        return ("S", "time_t", [
+            ("secondsPastEpoch", "l"),
+            ("nanoseconds", "i"),
+            ("userTag", "i"),
+        ])
+
+    @staticmethod
+    def _time_value():
+        return {"secondsPastEpoch": 1_000_000_000, "nanoseconds": 0, "userTag": 0}
+
+    @classmethod
+    def _value_alarm(cls, hysteresis_code, hysteresis_value):
+        spec = ("S", "valueAlarm_t", [
+            ("active", "?"),
+            ("lowAlarmLimit", "d"),
+            ("lowWarningLimit", "d"),
+            ("highWarningLimit", "d"),
+            ("highAlarmLimit", "d"),
+            ("lowAlarmSeverity", "i"),
+            ("lowWarningSeverity", "i"),
+            ("highWarningSeverity", "i"),
+            ("highAlarmSeverity", "i"),
+            ("hysteresis", hysteresis_code),
+        ])
+        value = {
+            "active": True,
+            "lowAlarmLimit": -10.0, "lowWarningLimit": -5.0,
+            "highWarningLimit": 5.0, "highAlarmLimit": 10.0,
+            "lowAlarmSeverity": 2, "lowWarningSeverity": 1,
+            "highWarningSeverity": 1, "highAlarmSeverity": 2,
+            "hysteresis": hysteresis_value,
+        }
+        return spec, value
+
+    @classmethod
+    def _build(cls, hysteresis_code):
+        alarm_spec, alarm_value = cls._value_alarm(hysteresis_code, 1)
+        nt_type = p4p.Type([
+            ("value", "d"),
+            ("timeStamp", cls._time_spec()),
+            ("valueAlarm", alarm_spec),
+        ], id="epics:nt/NTScalar:1.0")
+        return p4p.Value(nt_type, {
+            "value": 1.5,
+            "timeStamp": cls._time_value(),
+            "valueAlarm": alarm_value,
+        })
+
+    def test_byte_hysteresis_drops_value_alarm(self):
+        """A byte hysteresis on a double PV drops valueAlarm and warns."""
+        with self.assertLogs(self.LOGGER, level="WARNING") as logs:
+            df = p4p2dataframe([self._build("b")])
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("valueAlarm", logs.output[0])
+        # the offending metadata is gone, the primary data is intact
+        self.assertFalse([c for c in df.columns if c.startswith("valueAlarm")])
+        self.assertEqual(df["value"].iloc[0], 1.5)
+        self.assertEqual(df.index.name, INDEX)
+
+    def test_compliant_value_alarm_is_kept(self):
+        """A compliant double hysteresis converts without warnings."""
+        with self.assertNoLogs(self.LOGGER, level="WARNING"):
+            df = p4p2dataframe([self._build("d")])
+        self.assertIn("valueAlarm.hysteresis", df.columns)
+        self.assertEqual(df["valueAlarm.hysteresis"].iloc[0], 1.0)
+
+    def test_mixed_numeric_control_drops_control(self):
+        """Float control limits on a double PV drop control and warn."""
+        nt_type = p4p.Type([
+            ("value", "d"),
+            ("timeStamp", self._time_spec()),
+            ("control", ("S", "control_t", [
+                ("limitLow", "f"),
+                ("limitHigh", "f"),
+                ("minStep", "d"),
+            ])),
+        ], id="epics:nt/NTScalar:1.0")
+        value = p4p.Value(nt_type, {
+            "value": 1.5,
+            "timeStamp": self._time_value(),
+            "control": {"limitLow": 0.0, "limitHigh": 10.0, "minStep": 0.0},
+        })
+        with self.assertLogs(self.LOGGER, level="WARNING") as logs:
+            df = p4p2dataframe([value])
+        self.assertIn("control", logs.output[0])
+        self.assertFalse([c for c in df.columns if c.startswith("control")])
+        self.assertEqual(df["value"].iloc[0], 1.5)
+
+    def test_two_noncompliant_fields_drop_both(self):
+        """Two broken metadata substructures are both dropped."""
+        alarm_spec, alarm_value = self._value_alarm("b", 1)
+        nt_type = p4p.Type([
+            ("value", "d"),
+            ("timeStamp", self._time_spec()),
+            ("control", ("S", "control_t", [
+                ("limitLow", "f"),
+                ("limitHigh", "f"),
+                ("minStep", "d"),
+            ])),
+            ("valueAlarm", alarm_spec),
+        ], id="epics:nt/NTScalar:1.0")
+        value = p4p.Value(nt_type, {
+            "value": 1.5,
+            "timeStamp": self._time_value(),
+            "control": {"limitLow": 0.0, "limitHigh": 10.0, "minStep": 0.0},
+            "valueAlarm": alarm_value,
+        })
+        with self.assertLogs(self.LOGGER, level="WARNING") as logs:
+            df = p4p2dataframe([value])
+        self.assertIn("control", logs.output[0])
+        self.assertIn("valueAlarm", logs.output[0])
+        self.assertEqual(
+            [c for c in df.columns if SEPARATOR not in c], ["value"]
+        )
+
+    def test_unsalvageable_structure_raises(self):
+        """A structure that matches nothing even after drops raises ValueError."""
+        nt_type = p4p.Type([("foo", "i"), ("bar", "s")], id="epics:nt/NTScalar:1.0")
+        value = p4p.Value(nt_type, {"foo": 1, "bar": "x"})
+        with self.assertRaisesRegex(ValueError, "no removal of metadata fields"):
+            p4p2dataframe([value])

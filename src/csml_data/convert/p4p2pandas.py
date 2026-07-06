@@ -18,7 +18,9 @@ Copy-reduction notes:
   rather than per-row dicts.
 """
 
+import logging
 from functools import lru_cache
+from itertools import combinations
 
 import numpy as _np
 import p4p  # type: ignore
@@ -34,6 +36,8 @@ SEPARATOR = "."
 TIMESTAMP = "timeStamp"
 INDEX = TIMESTAMP + SEPARATOR + "value"
 
+_logger = logging.getLogger(__name__)
+
 
 @lru_cache(maxsize=None)
 def _time_dtypes():
@@ -48,9 +52,20 @@ def _enum_dtypes():
 def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     """Convert a list of p4p values to dataframe.
 
+    Values whose metadata substructures violate the Normative Types
+    specification (e.g. a byte ``valueAlarm.hysteresis`` on a double PV) do
+    not match any schema. Rather than failing, the offending metadata fields
+    are removed from the conversion and a warning is logged naming them, so
+    that the non-compliant IOC can be reported and fixed. The primary
+    ``value`` field is never removed.
+
     Args:
         __value: List of pv values of the same type. If there are multiple
             types, the first type will be chosen.
+
+    Raises:
+        ValueError: If the values match no schema even after removing
+            metadata fields.
 
     Returns:
         _pd.DataFrame: A flat dataframe, indexed by the timestamp.
@@ -58,7 +73,16 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     if not __value:
         raise ValueError("expected a non-empty list of p4p.Value")
     p4p_type = __value[0].type()
-    data_type = _p4p_types.from_p4p_type(p4p_type)
+    try:
+        data_type = _p4p_types.from_p4p_type(p4p_type)
+    except ValueError:
+        p4p_type, _ = _drop_noncompliant_fields(p4p_type)
+        data_type = _p4p_types.from_p4p_type(p4p_type)
+        kept = set(dict(p4p_type.items()))
+        __value = [
+            p4p.Value(p4p_type, {k: v for k, v in val.items() if k in kept})
+            for val in __value
+        ]
     struct_convertor = p4p2arrow.converter[data_type]
     if not isinstance(struct_convertor, p4p2arrow.StructConverter):
         raise TypeError(
@@ -103,6 +127,52 @@ def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
             f"dataframe columns must describe a struct-typed value; got {data_type!r}"
         )
     return convertor.arrow_list_to_p4p(unflat_array)
+
+
+def _drop_noncompliant_fields(
+    __type: p4p.Type, /
+) -> tuple[p4p.Type, tuple[str, ...]]:
+    """Find the smallest set of metadata fields whose removal makes the type match.
+
+    Candidates are struct-typed fields other than ``value`` (the metadata
+    substructures: ``valueAlarm``, ``display``, ``control``, ...). Subsets are
+    tried in increasing size, so no more metadata is removed than necessary.
+    A warning is logged naming the removed fields.
+
+    Args:
+        __type: A p4p struct type that does not match any schema.
+
+    Raises:
+        ValueError: If no removal of metadata fields makes the type match.
+
+    Returns:
+        tuple[p4p.Type, tuple[str, ...]]: The reduced p4p type and the names
+        of the removed fields.
+    """
+    (_kind, id_, fields) = __type.aspy()
+    candidates = [
+        name
+        for name, spec in fields
+        if name != "value" and isinstance(spec, tuple) and spec[0] == "S"
+    ]
+    for r in range(1, len(candidates) + 1):
+        for combo in combinations(candidates, r):
+            reduced = p4p.Type([(n, s) for n, s in fields if n not in combo], id_)
+            try:
+                _p4p_types.from_p4p_type(reduced)
+            except ValueError:
+                continue
+            _logger.warning(
+                "dropping non-compliant metadata field(s) %s from %s: "
+                "the structure does not match any Normative Type schema; "
+                "the IOC serving it should be reported and fixed",
+                ", ".join(combo),
+                id_ or "structure",
+            )
+            return reduced, combo
+    raise ValueError(
+        f"no removal of metadata fields makes {id_ or 'structure'} match a schema"
+    )
 
 
 def _reset_index(__df: _pd.DataFrame, /):
