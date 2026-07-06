@@ -1,7 +1,7 @@
 # pylint: disable=missing-class-docstring, too-few-public-methods, missing-function-docstring, missing-module-docstring
-import contextlib
 import unittest as ut
 
+import p4p  # type: ignore
 from p4p import nt  # type: ignore
 
 from csml_data.convert import _p4p_types
@@ -93,30 +93,59 @@ class TestSchema(ut.TestCase):
         for scalar in get_subclasses(Scalar):
             if issubclass(scalar, Variant):
                 continue
-            with contextlib.suppress(KeyError):
+            # suppress only the code lookup: a KeyError raised inside
+            # help_test is a real failure and must not be swallowed
+            try:
                 key = _p4p_types.scalar_to_p4p_code[scalar]
-                self.help_test(
-                    NTScalar[scalar],
-                    key,
-                    valueAlarm=True,
-                    display=False,
-                    control=False,
-                    form=True,
-                )
+            except KeyError:
+                continue
+            self.help_test(
+                NTScalar[scalar],
+                key,
+                valueAlarm=True,
+                display=False,
+                control=False,
+                form=True,
+            )
 
     def test_scalararray(self):
         for scalar in get_subclasses(Scalar):
             if issubclass(scalar, Variant):
                 continue
-            with contextlib.suppress(KeyError):
+            try:
                 key = _p4p_types.scalar_to_p4p_code[scalar]
-                akey = f"a{key}"
+            except KeyError:
+                continue
+            akey = f"a{key}"
 
-                p4p_type = nt.NTScalar.buildType(
-                    akey, valueAlarm=True, display=False, control=False, form=True
-                )
-                schema = _p4p_types.from_p4p_type(p4p_type).schema
-                self.assertEqual(schema, NTScalarArray[scalar])
+            p4p_type = nt.NTScalar.buildType(
+                akey, valueAlarm=True, display=False, control=False, form=True
+            )
+            schema = _p4p_types.from_p4p_type(p4p_type).schema
+            self.assertEqual(schema, NTScalarArray[scalar])
+
+    def test_mixed_numeric_types_raise_value_error(self):
+        """Non-compliant mixed numeric types fail with a clear error.
+
+        A double PV with float control limits gives two candidate ScalarT
+        substitutions; the matcher must report "schema not found" rather
+        than leak a KeyError from the substitution machinery.
+        """
+        p4p_type = p4p.Type([
+            ("value", "d"),
+            ("timeStamp", ("S", "time_t", [
+                ("secondsPastEpoch", "l"),
+                ("nanoseconds", "i"),
+                ("userTag", "i"),
+            ])),
+            ("control", ("S", "control_t", [
+                ("limitLow", "f"),
+                ("limitHigh", "f"),
+                ("minStep", "d"),
+            ])),
+        ], id="epics:nt/NTScalar:1.0")
+        with self.assertRaisesRegex(ValueError, "schema not found"):
+            _p4p_types.from_p4p_type(p4p_type)
 
     def test_table(self):
         fields = {"columnA": Array[Int], "columnB": Array[String]}
