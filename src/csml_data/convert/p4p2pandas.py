@@ -139,6 +139,14 @@ def _drop_noncompliant_fields(
     tried in increasing size, so no more metadata is removed than necessary.
     A warning is logged naming the removed fields.
 
+    TODO: Rather than dropping a non-compliant metadata field, cast its
+    values to the schema-declared types where the cast is lossless (numeric
+    widening, e.g. a byte ``hysteresis`` to ``Double``), so that otherwise
+    valid metadata such as alarm limits is preserved. Drop only when no
+    lossless cast exists (e.g. a double arriving where the schema declares
+    ``Byte``), and keep the warning in both cases — the IOC is still
+    non-compliant.
+
     Args:
         __type: A p4p struct type that does not match any schema.
 
