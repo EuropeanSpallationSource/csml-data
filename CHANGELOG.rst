@@ -9,6 +9,25 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.5.2 — 2026-07-06
+------------------
+
+Fixed
+~~~~~
+
+- ``p4p2dataframe()`` failed with ``ValueError: schema not found`` for PVs
+  whose metadata substructures violate the Normative Types specification,
+  as served by some real-world IOCs — e.g. a byte ``valueAlarm.hysteresis``
+  on a double PV (pvData-based IOCs), or float ``control`` limits on a
+  double PV. Schema matching remains strict; ``p4p2dataframe()`` now
+  removes the smallest set of non-compliant metadata substructures (never
+  the primary ``value``) from the conversion and logs a warning naming
+  them, so the offending IOC can be reported and fixed. Structures that
+  match no schema even after removal still raise ``ValueError``.
+- Ambiguous type-variable substitutions during schema matching (e.g. mixed
+  numeric types across ``ScalarT``-parameterised fields) leaked
+  ``KeyError: ~ScalarT`` instead of raising the documented ``ValueError``.
+
 0.5.1 — 2026-07-02
 ------------------
 
