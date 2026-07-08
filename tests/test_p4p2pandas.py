@@ -8,7 +8,7 @@ import p4p.nt  # type: ignore
 import pandas as pd
 
 from csml_data import dataframe2p4p, p4p2dataframe
-from csml_data.convert.p4p2pandas import INDEX, SEPARATOR
+from csml_data.convert.p4p2pandas import INDEX, SEPARATOR, _resolved_types
 
 
 class TestP4p2Dataframe(ut.TestCase):
@@ -243,6 +243,23 @@ class TestNonCompliantMetadata(ut.TestCase):
     """
 
     LOGGER = "csml_data.convert.p4p2pandas"
+
+    def setUp(self):
+        # The resolved-type cache logs the non-compliance warning only on the
+        # first resolution of a structure; clear it so every test observes it.
+        _resolved_types.clear()
+
+    def test_resolution_is_cached_across_equal_types(self):
+        """A repeated structure resolves once: value.type() returns a new
+        object every call, so the cache must key on structure, not identity."""
+        with self.assertLogs(self.LOGGER, level="WARNING") as logs:
+            p4p2dataframe([self._build("b")])
+        self.assertEqual(len(_resolved_types), 1)
+        with self.assertNoLogs(self.LOGGER, level="WARNING"):
+            df = p4p2dataframe([self._build("b")])
+        self.assertEqual(len(_resolved_types), 1)
+        self.assertEqual(len(logs.output), 1)
+        self.assertEqual(df["value"].iloc[0], 1.5)
 
     @staticmethod
     def _time_spec():

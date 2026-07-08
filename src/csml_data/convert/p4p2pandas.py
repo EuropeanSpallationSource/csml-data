@@ -38,6 +38,45 @@ INDEX = TIMESTAMP + SEPARATOR + "value"
 
 _logger = logging.getLogger(__name__)
 
+# Figuring out which schema a p4p type matches is slow (tens to hundreds of
+# ms), so do it once per PV structure and remember the answer here. We can't
+# use the p4p.Type object itself as the dict key: it is unhashable, and
+# value.type() returns a brand-new object every call. Instead the key is the
+# type's .aspy() description with its lists turned into tuples, which is
+# hashable and identical for identical structures. There are only a handful
+# of distinct PV structures, so the dict stays tiny, and the non-compliance
+# warning is logged once per structure instead of on every call.
+_resolved_types: dict = {}
+
+
+def _hashable_type_key(spec):
+    if isinstance(spec, (tuple, list)):
+        return tuple(_hashable_type_key(s) for s in spec)
+    return spec
+
+
+def _resolve_p4p_type(
+    p4p_type: p4p.Type,
+) -> tuple[DataType, p4p.Type | None, frozenset | None]:
+    """Resolve a p4p type to (data_type, reduced_type, kept_field_names).
+
+    For a compliant type, ``reduced_type`` and ``kept_field_names`` are None.
+    For a non-compliant type they are the type with the offending metadata
+    fields dropped, and the names of the fields that survived — the caller
+    must filter the values down to those fields before converting.
+    """
+    key = _hashable_type_key(p4p_type.aspy())
+    cached = _resolved_types.get(key)
+    if cached is None:
+        try:
+            cached = (_p4p_types.from_p4p_type(p4p_type), None, None)
+        except ValueError:
+            reduced_type, _ = _drop_noncompliant_fields(p4p_type)
+            data_type = _p4p_types.from_p4p_type(reduced_type)
+            cached = (data_type, reduced_type, frozenset(dict(reduced_type.items())))
+        _resolved_types[key] = cached
+    return cached
+
 
 @lru_cache(maxsize=None)
 def _time_dtypes():
@@ -73,12 +112,9 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     if not __value:
         raise ValueError("expected a non-empty list of p4p.Value")
     p4p_type = __value[0].type()
-    try:
-        data_type = _p4p_types.from_p4p_type(p4p_type)
-    except ValueError:
-        p4p_type, _ = _drop_noncompliant_fields(p4p_type)
-        data_type = _p4p_types.from_p4p_type(p4p_type)
-        kept = set(dict(p4p_type.items()))
+    data_type, reduced_type, kept = _resolve_p4p_type(p4p_type)
+    if reduced_type is not None:
+        p4p_type = reduced_type
         __value = [
             p4p.Value(p4p_type, {k: v for k, v in val.items() if k in kept})
             for val in __value
