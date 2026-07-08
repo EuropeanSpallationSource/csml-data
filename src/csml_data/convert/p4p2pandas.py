@@ -78,6 +78,12 @@ def _resolve_p4p_type(
     return cached
 
 
+def _materialize(value):
+    if isinstance(value, p4p.Value):
+        return {k: _materialize(v) for k, v in value.items()}
+    return value
+
+
 @lru_cache(maxsize=None)
 def _time_dtypes():
     return _pandas_dtype(DataType(Time))
@@ -115,8 +121,14 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     data_type, reduced_type, kept = _resolve_p4p_type(p4p_type)
     if reduced_type is not None:
         p4p_type = reduced_type
+        # Copy via plain dicts, not sub-Value objects: assigning a sub-Value
+        # into a new p4p.Value copies only its *changed-marked* fields, so a
+        # monitor delta update (where e.g. display.form.choices is unmarked)
+        # would silently lose that data and leave defaults (empty arrays).
+        # Reading fields materializes the full merged state regardless of
+        # the change mask.
         __value = [
-            p4p.Value(p4p_type, {k: v for k, v in val.items() if k in kept})
+            p4p.Value(p4p_type, {k: _materialize(v) for k, v in val.items() if k in kept})
             for val in __value
         ]
     struct_convertor = p4p2arrow.converter[data_type]

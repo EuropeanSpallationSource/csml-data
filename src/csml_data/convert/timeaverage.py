@@ -243,8 +243,34 @@ def aggregate(
         df = df.copy()
         df.loc[end] = df.iloc[-1]
 
+    # The resample below anchors its buckets to midnight of the first
+    # sample's day (pandas' default origin). Remember that anchor before
+    # trimming so the bucket grid — and therefore the output — is unchanged
+    # by the trim.
+    origin = df.index[0].normalize()
+
+    # Trim the input to the requested window. Samples at or before `begin`
+    # can never appear in the (begin, end] result; all the trailing resample
+    # and groupby work spent on them is discarded by the final slice, so the
+    # cost of this function scales with the age of the oldest sample instead
+    # of the size of the window (a single months-old sample creates months
+    # of throwaway buckets). Only the newest of them matters: it is the value
+    # in effect when the window opens — the same zero-order hold applied at
+    # `end` above — so keep just that one. It is moved forward to just before
+    # the window (never earlier than its own timestamp, never past `begin`,
+    # and never into a kept bucket) so the resample's forward-fill seeds the
+    # window from it exactly as it would have from the untrimmed input.
+    if begin is not None and df.index[0] <= begin:
+        before = df.index <= begin
+        carrier = df[before].iloc[[-1]]
+        carrier_time = max(carrier.index[0], begin - period)
+        carrier.index = _pd.DatetimeIndex([carrier_time], name=df.index.name)
+        df = _pd.concat([carrier, df[~before]])
+
     # Add datapoints at beginning of each period
-    periodic_time_series = df.resample(period, closed="left").ffill().dropna()
+    periodic_time_series = (
+        df.resample(period, closed="left", origin=origin).ffill().dropna()
+    )
     df = _pd.concat([periodic_time_series, df], axis=0).sort_index()
 
     # Set index to beginning of periods
