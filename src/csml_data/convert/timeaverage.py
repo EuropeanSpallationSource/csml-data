@@ -141,6 +141,41 @@ def _inner_aggregate_with_time(
     return _pd.Series(data)
 
 
+def _trim_before_begin(
+    df: _pd.DataFrame, begin: _pd.Timestamp, period: _pd.Timedelta
+) -> _pd.DataFrame:
+    """Trim samples at or before ``begin`` down to one zero-order-hold carrier.
+
+    Samples at or before ``begin`` can never appear in the ``(begin, end]``
+    result; all the resample and groupby work spent on them is discarded by
+    the final slice, so the cost of :func:`aggregate` would scale with the
+    age of the oldest sample instead of the size of the window (a single
+    months-old sample creates months of throwaway buckets). Only the newest
+    of them matters: it is the value in effect when the window opens — the
+    same zero-order hold applied at ``end`` — so keep just that one. It is
+    moved forward to just before the window (never earlier than its own
+    timestamp, never past ``begin``, and never into a kept bucket) so the
+    resample's forward-fill seeds the window from it exactly as it would
+    have from the untrimmed input.
+
+    Args:
+        df: The input time series, sorted by its timestamp index.
+        begin: Left edge of the requested window.
+        period: Aggregation period.
+
+    Returns:
+        _pd.DataFrame: The trimmed time series; ``df`` itself if no sample
+        lies at or before ``begin``.
+    """
+    if df.index[0] > begin:
+        return df
+    before = df.index <= begin
+    carrier = df[before].iloc[[-1]]
+    carrier_time = max(carrier.index[0], begin - period)
+    carrier.index = _pd.DatetimeIndex([carrier_time], name=df.index.name)
+    return _pd.concat([carrier, df[~before]])
+
+
 def aggregate(
     time_series: _pd.DataFrame | _pd.Series,
     period: _pd.Timedelta,
@@ -243,8 +278,19 @@ def aggregate(
         df = df.copy()
         df.loc[end] = df.iloc[-1]
 
+    # The resample below anchors its buckets to midnight of the first
+    # sample's day (pandas' default origin). Remember that anchor before
+    # trimming so the bucket grid — and therefore the output — is unchanged
+    # by the trim.
+    origin = df.index[0].normalize()
+
+    if begin is not None:
+        df = _trim_before_begin(df, begin, period)
+
     # Add datapoints at beginning of each period
-    periodic_time_series = df.resample(period, closed="left").ffill().dropna()
+    periodic_time_series = (
+        df.resample(period, closed="left", origin=origin).ffill().dropna()
+    )
     df = _pd.concat([periodic_time_series, df], axis=0).sort_index()
 
     # Set index to beginning of periods

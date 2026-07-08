@@ -39,6 +39,12 @@ INDEX = TIMESTAMP + SEPARATOR + "value"
 _logger = logging.getLogger(__name__)
 
 
+def _materialize(value):
+    if isinstance(value, p4p.Value):
+        return {k: _materialize(v) for k, v in value.items()}
+    return value
+
+
 @lru_cache(maxsize=None)
 def _time_dtypes():
     return _pandas_dtype(DataType(Time))
@@ -109,9 +115,17 @@ def p4p2dataframe(
         # The matched schema still declares the dropped fields as optional
         # metadata, so the converter would pick them up from the values;
         # strip them by rebuilding the values against the pruned type.
+        # Copy via plain dicts, not sub-Value objects: assigning a sub-Value
+        # into a new p4p.Value copies only its *changed-marked* fields, so a
+        # monitor delta update (where e.g. alarm.severity is unmarked) would
+        # silently lose that data and leave defaults.  Reading fields
+        # materializes the full merged state regardless of the change mask.
         kept = set(dict(p4p_type.items()))
         __value = [
-            p4p.Value(p4p_type, {k: v for k, v in val.items() if k in kept})
+            p4p.Value(
+                p4p_type,
+                {k: _materialize(v) for k, v in val.items() if k in kept},
+            )
             for val in __value
         ]
     struct_convertor = p4p2arrow.converter[data_type]
