@@ -440,6 +440,8 @@ class TestMetadataDefault(_NTScalarFixtureMixin, ut.TestCase):
     def test_delta_update_keeps_unmarked_fields(self):
         """A monitor delta update must not lose unmarked per-measurement data.
 
+        Regression test for FR1.8.
+
         The metadata-pruning rebuild copies the surviving fields into a new
         p4p.Value; copied as sub-Value objects, only *changed-marked* fields
         survive, so a delta update marking just ``value`` silently zeroed
@@ -459,7 +461,7 @@ class TestMetadataDefault(_NTScalarFixtureMixin, ut.TestCase):
         self.assertEqual(df.index[0].value, 1_234_567_890 * 10**9)
 
     def test_delta_update_keeps_unmarked_fields_with_metadata(self):
-        """The non-compliant drop rebuild preserves unmarked fields too."""
+        """The non-compliant drop rebuild preserves unmarked fields too (FR1.8)."""
         value = self._build("b")
         value.unmark()
         value.mark("value")

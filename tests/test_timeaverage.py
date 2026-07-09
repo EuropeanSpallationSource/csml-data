@@ -256,8 +256,8 @@ class TestAggregate(ut.TestCase):
 class TestWindowTrim(ut.TestCase):
     """Samples at or before ``begin`` collapse to one zero-order-hold carrier.
 
-    Regression tests for aggregate(begin=) whose cost scaled with the age of
-    the oldest input sample instead of the window size: a single stale sample
+    Regression tests for FR3.9 / FR9.6: aggregate(begin=) cost scaled with the
+    age of the oldest input sample instead of the window size: a single stale sample
     from a rarely-updating PV created throwaway buckets from its timestamp to
     ``end`` (12 s per 30 s-window call in ESS's epicsml pipeline). The trim
     must not change the output: the newest stale sample is the value in
