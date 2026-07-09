@@ -251,3 +251,74 @@ class TestAggregate(ut.TestCase):
         aggregated = aggregate(series, pd.Timedelta("1h"))
         p4p_values = dataframe2p4p(aggregated)
         self.assertGreaterEqual(len(p4p_values), 1)
+
+
+class TestWindowTrim(ut.TestCase):
+    """Samples at or before ``begin`` collapse to one zero-order-hold carrier.
+
+    Regression tests for aggregate(begin=) whose cost scaled with the age of
+    the oldest input sample instead of the window size: a single stale sample
+    from a rarely-updating PV created throwaway buckets from its timestamp to
+    ``end`` (12 s per 30 s-window call in ESS's epicsml pipeline). The trim
+    must not change the output: the newest stale sample is the value in
+    effect when the window opens.
+    """
+
+    @staticmethod
+    def _frame(timestamps, values):
+        index = pd.DatetimeIndex(timestamps, tz="UTC", name="timeStamp.value")
+        return pd.DataFrame(
+            {"value": values, "timeStamp.userTag": 0}, index=index
+        )
+
+    def test_stale_sample_carries_into_window(self):
+        """A days-old sample seeds the window via zero-order hold."""
+        begin = pd.Timestamp("2024-01-10 12:00:00", tz="UTC")
+        period = pd.Timedelta("30s")
+        end = begin + 2 * period
+        df = self._frame(["2024-01-03 07:11:22"], [5.0])
+        result = aggregate(df, period, begin=begin, end=end)
+        self.assertEqual(len(result), 2)
+        np.testing.assert_allclose(result["value"], [5.0, 5.0])
+        self.assertEqual(result.index[0], begin + period)
+        self.assertEqual(result.index.freq, period)
+
+    def test_stale_age_does_not_change_output(self):
+        """The output is identical however old the pre-window sample is."""
+        begin = pd.Timestamp("2024-01-10 12:00:00", tz="UTC")
+        period = pd.Timedelta("30s")
+        end = begin + 3 * period
+        inside = ["2024-01-10 12:00:10", "2024-01-10 12:01:05"]
+        results = [
+            aggregate(
+                self._frame([stale] + inside, [1.0, 3.0, 7.0]),
+                period,
+                begin=begin,
+                end=end,
+            )
+            for stale in ("2024-01-10 11:59:59", "2023-11-01 00:00:00")
+        ]
+        pd.testing.assert_frame_equal(results[0], results[1])
+        # First bucket: 1.0 for 10 s, then 3.0 for 20 s -> 7/3.
+        np.testing.assert_allclose(results[0]["value"].iloc[0], 7.0 / 3.0)
+
+    def test_stale_sample_cost_is_window_bound(self):
+        """A months-old sample must not create months of throwaway buckets.
+
+        Before the trim this case built ~2.6 million one-second buckets and
+        took tens of seconds; trimmed, it is a two-row problem. The generous
+        wall-clock bound only fails on that pathological behaviour.
+        """
+        import time as _time
+
+        begin = pd.Timestamp("2024-01-10 12:00:00", tz="UTC")
+        period = pd.Timedelta("1s")
+        end = begin + 30 * period
+        df = self._frame(
+            ["2023-10-01 00:00:00", "2024-01-10 12:00:15"], [1.0, 2.0]
+        )
+        t0 = _time.perf_counter()
+        result = aggregate(df, period, begin=begin, end=end)
+        elapsed = _time.perf_counter() - t0
+        self.assertEqual(len(result), 30)
+        self.assertLess(elapsed, 5.0)

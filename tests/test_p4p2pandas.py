@@ -437,6 +437,39 @@ class TestMetadataDefault(_NTScalarFixtureMixin, ut.TestCase):
         for metadata in ("descriptor", "display", "control", "valueAlarm"):
             self.assertFalse([c for c in df.columns if c.startswith(metadata)])
 
+    def test_delta_update_keeps_unmarked_fields(self):
+        """A monitor delta update must not lose unmarked per-measurement data.
+
+        The metadata-pruning rebuild copies the surviving fields into a new
+        p4p.Value; copied as sub-Value objects, only *changed-marked* fields
+        survive, so a delta update marking just ``value`` silently zeroed
+        alarm and timeStamp (the index collapsed to the epoch). Fields are
+        materialized as plain dicts instead, which carries the full merged
+        state regardless of the change mask.
+        """
+        nt = p4p.nt.NTScalar("d", valueAlarm=True)
+        value = nt.wrap(1.5, timestamp=1_234_567_890.0)
+        value["alarm.severity"] = 2
+        value["alarm.message"] = "HIGH"
+        value.unmark()
+        value.mark("value")
+        df = p4p2dataframe([value])
+        self.assertEqual(df["alarm.severity"].iloc[0], 2)
+        self.assertEqual(df["alarm.message"].iloc[0], "HIGH")
+        self.assertEqual(df.index[0].value, 1_234_567_890 * 10**9)
+
+    def test_delta_update_keeps_unmarked_fields_with_metadata(self):
+        """The non-compliant drop rebuild preserves unmarked fields too."""
+        value = self._build("b")
+        value.unmark()
+        value.mark("value")
+        with self.assertLogs(self.LOGGER, level="WARNING"):
+            df = p4p2dataframe([value], include_metadata=True)
+        self.assertEqual(df["value"].iloc[0], 1.5)
+        self.assertEqual(
+            df.index[0].value, self._time_value()["secondsPastEpoch"] * 10**9
+        )
+
     def test_include_metadata_keeps_display_and_control(self):
         """include_metadata=True extracts the metadata substructures.
 
