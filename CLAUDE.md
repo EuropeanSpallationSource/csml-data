@@ -160,6 +160,21 @@ contract for this library. Keep it, the tests, and the code in lockstep:
 - Prose (CHANGELOG, docs, FR text) uses British English and ISO 8601 dates
   (YYYY-MM-DD).
 
+### Docs & notebooks
+
+- **Behaviour change** ⇒ update the affected documentation pages
+  (`docs/source/*.rst`) in the same commit series. Autodoc API pages and
+  doctests track the code automatically; prose pages do not.
+- **Changing the re-exports in `csml_data/__init__.py`** ⇒ update the
+  Public API list in its module docstring too — it is rendered verbatim on
+  the API documentation page.
+- **The example notebooks must be manually re-run and checked** whenever the
+  APIs they demonstrate change. The docs build executes
+  `p4p2dataframe.ipynb` and `time_average.ipynb` (execution errors fail the
+  build), but `archived_data.ipynb` is excluded — it needs a live Archiver
+  Appliance and `ARCHIVER_HOSTS`, so its stored outputs are what gets
+  rendered and only a manual run can validate it.
+
 ### Test conventions
 
 - stdlib `unittest`, imported as `ut`; one class per subject:

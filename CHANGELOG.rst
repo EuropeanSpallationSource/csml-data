@@ -23,6 +23,22 @@ Documentation
   the FR, its named test classes and the changelog together; documented
   defaults only change as breaking changes; every bug fix carries a
   regression test that fails on the pre-fix code.
+- Docs and notebooks are now guarded: the Sphinx build re-executes
+  ``p4p2dataframe.ipynb`` and ``time_average.ipynb`` (stored outputs
+  cleared) and a notebook execution error fails the build instead of
+  rendering a traceback into the published pages. ``archived_data.ipynb``
+  remains excluded (needs a live Archiver Appliance) and must be validated
+  by a manual run — documented in ``CLAUDE.md`` ("Docs & notebooks")
+  together with the rule to keep documentation pages and the
+  ``csml_data/__init__.py`` Public API docstring in step with behaviour.
+
+Fixed
+~~~~~
+
+- ``p4p2dataframe.ipynb`` had been broken since the 0.6.0 metadata-exclusion
+  default (it read ``display.form`` from the converted frame); it now passes
+  ``include_metadata=True`` and explains the default. Caught by the new
+  execution guardrail.
 
 0.6.1 — 2026-07-09
 ------------------

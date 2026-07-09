@@ -49,11 +49,17 @@ autodoc_member_order = "bysource"
 suppress_warnings = ["config.cache"]
 
 # -- Options for myst-nb (notebook execution) --------------------------------
+# "auto" executes only notebooks without stored outputs: keep the executable
+# notebooks output-free in git so every docs build genuinely re-runs them.
 nb_execution_mode = "auto"
-nb_execution_raise_on_error = False
-nb_execution_allow_errors = True
+# A notebook that errors must fail the build, not render its traceback into
+# the published docs.
+nb_execution_raise_on_error = True
+nb_execution_allow_errors = False
 # archived_data.ipynb hits a live EPICS Archiver Appliance and times out under
-# sphinx-build. Ship its committed outputs instead of re-executing it.
+# sphinx-build. Ship its committed outputs instead of re-executing it; it must
+# be validated by a manual run when the APIs it demonstrates change (see
+# CLAUDE.md "Docs & notebooks").
 nb_execution_excludepatterns = ["archived_data.ipynb"]
 
 
