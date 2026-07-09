@@ -9,6 +9,40 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.6.0 — 2026-07-09
+------------------
+
+Changed
+~~~~~~~
+
+- **Breaking:** ``p4p2dataframe()`` no longer extracts the static channel
+  metadata substructures (``descriptor``, ``display``, ``control``,
+  ``valueAlarm``) into columns by default — this metadata describes the
+  channel configuration, not the measurement, so there is no point
+  converting the same metadata for every measurement. Pass
+  ``include_metadata=True`` for the previous behaviour. The
+  per-measurement fields (``value``, ``alarm``, ``timeStamp``) are always
+  converted, matching ``get_archived_data()``, whose ``include_metadata``
+  already defaulted to False.
+- The non-compliant-metadata tolerance introduced in 0.5.2 is now only
+  reachable with ``include_metadata=True`` (by default the offending
+  substructures are excluded before matching, so no warning is logged),
+  and its warning is logged once per distinct structure per process
+  rather than once per call.
+
+Fixed
+~~~~~
+
+- The 0.5.2 tolerance for non-compliant metadata made ``p4p2dataframe()``
+  far too slow for online use: schema matching walks the whole schema
+  tree, and for a non-compliant PV every call repeated one failing
+  exhaustive search plus a combinatorial search over metadata field
+  subsets (163 ms per call, capping a monitor loop at ~6 Hz; 32.5 ms even
+  for compliant structures). Schema resolution is now cached per distinct
+  p4p type, so the search runs once per structure per process; conversion
+  takes ~0.7 ms per call by default (~1.4 ms with
+  ``include_metadata=True``).
+
 0.5.2 — 2026-07-06
 ------------------
 
