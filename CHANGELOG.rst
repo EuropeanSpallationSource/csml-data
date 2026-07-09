@@ -23,14 +23,16 @@ Documentation
   the FR, its named test classes and the changelog together; documented
   defaults only change as breaking changes; every bug fix carries a
   regression test that fails on the pre-fix code.
-- Docs and notebooks are now guarded: the Sphinx build re-executes
-  ``p4p2dataframe.ipynb`` and ``time_average.ipynb`` (stored outputs
-  cleared) and a notebook execution error fails the build instead of
-  rendering a traceback into the published pages. ``archived_data.ipynb``
-  remains excluded (needs a live Archiver Appliance) and must be validated
-  by a manual run — documented in ``CLAUDE.md`` ("Docs & notebooks")
-  together with the rule to keep documentation pages and the
-  ``csml_data/__init__.py`` Public API docstring in step with behaviour.
+- Docs and notebooks are now guarded: the Sphinx build re-executes all
+  three example notebooks (stored outputs cleared) and a notebook
+  execution error fails the build instead of rendering a traceback into
+  the published pages. ``archived_data.ipynb`` runs offline from real
+  archiver snapshots recorded on 2026-07-09 and bundled under
+  ``docs/source/notebooks/snapshots/``; deleting a snapshot file
+  re-records it against a live Archiver Appliance. Documented in
+  ``CLAUDE.md`` ("Docs & notebooks") together with the rule to keep
+  documentation pages and the ``csml_data/__init__.py`` Public API
+  docstring in step with behaviour.
 
 Fixed
 ~~~~~

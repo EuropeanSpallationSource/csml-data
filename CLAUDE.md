@@ -168,12 +168,14 @@ contract for this library. Keep it, the tests, and the code in lockstep:
 - **Changing the re-exports in `csml_data/__init__.py`** ⇒ update the
   Public API list in its module docstring too — it is rendered verbatim on
   the API documentation page.
-- **The example notebooks must be manually re-run and checked** whenever the
-  APIs they demonstrate change. The docs build executes
-  `p4p2dataframe.ipynb` and `time_average.ipynb` (execution errors fail the
-  build), but `archived_data.ipynb` is excluded — it needs a live Archiver
-  Appliance and `ARCHIVER_HOSTS`, so its stored outputs are what gets
-  rendered and only a manual run can validate it.
+- **All example notebooks are executed by the docs build** (execution errors
+  fail the build), so keep their code cells free of stored outputs.
+  `archived_data.ipynb` runs offline from real archiver snapshots bundled
+  under `docs/source/notebooks/snapshots/`; when the archive APIs or the
+  demonstrated PVs change, re-record a snapshot by deleting its `.feather`
+  file and re-running the notebook with `ARCHIVER_HOSTS` set and network
+  access to the archivers (keep snapshots small — the waveform window is a
+  few seconds for that reason).
 
 ### Test conventions
 

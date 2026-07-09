@@ -154,12 +154,12 @@ affected requirement, the test classes named on its *Covered by:* line, and
 ``CHANGELOG.rst``; every bug fix needs a regression test that fails on the
 pre-fix code and references the requirement it protects. Documentation pages
 and the example notebooks must be updated alongside the behaviour they
-describe: the docs build re-executes ``p4p2dataframe.ipynb`` and
-``time_average.ipynb`` (an erroring notebook fails the build), but
-``archived_data.ipynb`` needs a live Archiver Appliance and can only be
-validated by a manual run. The full rules, including the test-class
-conventions, are in the "Requirements Contract & Test Governance" section
-of ``CLAUDE.md``.
+describe: the docs build re-executes all three notebooks (an erroring
+notebook fails the build); ``archived_data.ipynb`` runs offline from real
+archiver snapshots bundled with the docs, which are re-recorded against a
+live Archiver Appliance when the archive APIs change. The full rules,
+including the test-class conventions, are in the "Requirements Contract &
+Test Governance" section of ``CLAUDE.md``.
 
 Installation for developers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~

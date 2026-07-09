@@ -56,11 +56,10 @@ nb_execution_mode = "auto"
 # the published docs.
 nb_execution_raise_on_error = True
 nb_execution_allow_errors = False
-# archived_data.ipynb hits a live EPICS Archiver Appliance and times out under
-# sphinx-build. Ship its committed outputs instead of re-executing it; it must
-# be validated by a manual run when the APIs it demonstrates change (see
-# CLAUDE.md "Docs & notebooks").
-nb_execution_excludepatterns = ["archived_data.ipynb"]
+# All notebooks execute during the build. archived_data.ipynb serves its
+# retrievals from snapshots bundled under notebooks/snapshots/, so it runs
+# offline; delete a snapshot file to re-record it against a live Archiver
+# Appliance (see CLAUDE.md "Docs & notebooks").
 
 
 # -- Options for HTML output -------------------------------------------------
