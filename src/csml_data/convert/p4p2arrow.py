@@ -98,7 +98,10 @@ class ConverterFactory:
         raise NotImplementedError(f"{data_type} is not accepted by {self.root}")
 
     def __getitem__(self, obj: DataType) -> ConverterBase:
-        return self._mapping.setdefault(obj, self.default(obj))
+        try:
+            return self._mapping[obj]
+        except KeyError:
+            return self._mapping.setdefault(obj, self.default(obj))
 
     def validate(self, data_type: DataType) -> bool:
         """Test if class accepts the data_type

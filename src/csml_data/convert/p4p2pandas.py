@@ -59,6 +59,12 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     that the non-compliant IOC can be reported and fixed. The primary
     ``value`` field is never removed.
 
+    The schema resolution (including the search for removable metadata
+    fields) is cached per distinct p4p type, so repeated conversions of the
+    same structure — e.g. one call per monitor update in an online
+    application — pay the search only once. Consequently the warning is
+    logged once per distinct structure per process, not per call.
+
     Args:
         __value: List of pv values of the same type. If there are multiple
             types, the first type will be chosen.
@@ -73,11 +79,9 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     if not __value:
         raise ValueError("expected a non-empty list of p4p.Value")
     p4p_type = __value[0].type()
-    try:
-        data_type = _p4p_types.from_p4p_type(p4p_type)
-    except ValueError:
-        p4p_type, _ = _drop_noncompliant_fields(p4p_type)
-        data_type = _p4p_types.from_p4p_type(p4p_type)
+    data_type, reduced_type = _resolve_type(p4p_type)
+    if reduced_type is not None:
+        p4p_type = reduced_type
         kept = set(dict(p4p_type.items()))
         __value = [
             p4p.Value(p4p_type, {k: v for k, v in val.items() if k in kept})
@@ -127,6 +131,55 @@ def dataframe2p4p(__df: _pd.DataFrame, /) -> list[p4p.Value]:
             f"dataframe columns must describe a struct-typed value; got {data_type!r}"
         )
     return convertor.arrow_list_to_p4p(unflat_array)
+
+
+def _freeze(__spec, /):
+    """Recursively convert a p4p ``aspy()`` type spec to a hashable form."""
+    if isinstance(__spec, (list, tuple)):
+        return tuple(_freeze(s) for s in __spec)
+    return __spec
+
+
+# Schema resolution cache, keyed by the frozen aspy() structure. Schema
+# matching walks the whole Struct subclass tree (and the non-compliant
+# fallback repeats that walk per candidate field subset), which is far too
+# slow to repeat per call at monitor-update rates. A process sees only a
+# handful of distinct p4p types, so the cache stays small. Failures are
+# cached too: an unsalvageable structure raises quickly instead of
+# re-running the search on every update.
+_resolved_types: dict[tuple, "tuple[DataType, p4p.Type | None] | ValueError"] = {}
+
+
+def _resolve_type(__type: p4p.Type, /) -> tuple[DataType, "p4p.Type | None"]:
+    """Resolve a p4p type to its DataType, dropping non-compliant metadata.
+
+    Args:
+        __type: The p4p struct type to resolve.
+
+    Raises:
+        ValueError: If the type matches no schema even after removing
+            metadata fields.
+
+    Returns:
+        tuple[DataType, p4p.Type | None]: The resolved data type, and the
+        reduced p4p type if metadata fields were dropped (None if the type
+        matched as-is).
+    """
+    key = _freeze(__type.aspy())
+    cached = _resolved_types.get(key)
+    if cached is None:
+        try:
+            try:
+                cached = (_p4p_types.from_p4p_type(__type), None)
+            except ValueError:
+                reduced, _ = _drop_noncompliant_fields(__type)
+                cached = (_p4p_types.from_p4p_type(reduced), reduced)
+        except ValueError as err:
+            cached = err
+        _resolved_types[key] = cached
+    if isinstance(cached, ValueError):
+        raise cached
+    return cached
 
 
 def _drop_noncompliant_fields(

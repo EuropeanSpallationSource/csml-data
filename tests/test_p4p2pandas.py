@@ -8,7 +8,7 @@ import p4p.nt  # type: ignore
 import pandas as pd
 
 from csml_data import dataframe2p4p, p4p2dataframe
-from csml_data.convert.p4p2pandas import INDEX, SEPARATOR
+from csml_data.convert.p4p2pandas import INDEX, SEPARATOR, _resolved_types
 
 
 class TestP4p2Dataframe(ut.TestCase):
@@ -244,6 +244,11 @@ class TestNonCompliantMetadata(ut.TestCase):
 
     LOGGER = "csml_data.convert.p4p2pandas"
 
+    def setUp(self):
+        # Resolution (and its warning) is cached per distinct p4p type; the
+        # warning assertions below rely on seeing the first resolution.
+        _resolved_types.clear()
+
     @staticmethod
     def _time_spec():
         return ("S", "time_t", [
@@ -367,3 +372,21 @@ class TestNonCompliantMetadata(ut.TestCase):
         value = p4p.Value(nt_type, {"foo": 1, "bar": "x"})
         with self.assertRaisesRegex(ValueError, "no removal of metadata fields"):
             p4p2dataframe([value])
+        # the failure is cached and raised again on repeated calls
+        with self.assertRaisesRegex(ValueError, "no removal of metadata fields"):
+            p4p2dataframe([value])
+
+    def test_repeated_conversion_warns_once(self):
+        """Resolution is cached per type: repeated calls drop without re-warning.
+
+        Online applications convert the same structure once per monitor
+        update; the drop-search must not re-run (nor the warning repeat)
+        on every call.
+        """
+        with self.assertLogs(self.LOGGER, level="WARNING") as logs:
+            p4p2dataframe([self._build("b")])
+        self.assertEqual(len(logs.output), 1)
+        with self.assertNoLogs(self.LOGGER, level="WARNING"):
+            df = p4p2dataframe([self._build("b")])
+        self.assertFalse([c for c in df.columns if c.startswith("valueAlarm")])
+        self.assertEqual(df["value"].iloc[0], 1.5)
