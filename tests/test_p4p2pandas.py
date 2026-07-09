@@ -233,14 +233,8 @@ class TestDataframe2P4p(ut.TestCase):
             dataframe2p4p(df)
 
 
-class TestNonCompliantMetadata(ut.TestCase):
-    """Non-compliant metadata substructures are dropped with a warning.
-
-    Real IOCs disagree on the type of valueAlarm.hysteresis: p4p builds it
-    as double, while pvData-based IOCs send byte. Schema matching stays
-    strict; p4p2dataframe removes the offending metadata from the
-    conversion and logs a warning naming it, so the IOC can be reported.
-    """
+class _NTScalarFixtureMixin:
+    """Shared NTScalar fixtures with a valueAlarm substructure."""
 
     LOGGER = "csml_data.convert.p4p2pandas"
 
@@ -299,10 +293,24 @@ class TestNonCompliantMetadata(ut.TestCase):
             "valueAlarm": alarm_value,
         })
 
+
+class TestNonCompliantMetadata(_NTScalarFixtureMixin, ut.TestCase):
+    """Non-compliant metadata substructures are dropped with a warning.
+
+    Real IOCs disagree on the type of valueAlarm.hysteresis: p4p builds it
+    as double, while pvData-based IOCs send byte. Schema matching stays
+    strict; p4p2dataframe removes the offending metadata from the
+    conversion and logs a warning naming it, so the IOC can be reported.
+
+    Metadata is only converted on request, so these tests pass
+    ``include_metadata=True``; by default the offending substructures are
+    never inspected at all (see TestMetadataDefault).
+    """
+
     def test_byte_hysteresis_drops_value_alarm(self):
         """A byte hysteresis on a double PV drops valueAlarm and warns."""
         with self.assertLogs(self.LOGGER, level="WARNING") as logs:
-            df = p4p2dataframe([self._build("b")])
+            df = p4p2dataframe([self._build("b")], include_metadata=True)
         self.assertEqual(len(logs.output), 1)
         self.assertIn("valueAlarm", logs.output[0])
         # the offending metadata is gone, the primary data is intact
@@ -313,7 +321,7 @@ class TestNonCompliantMetadata(ut.TestCase):
     def test_compliant_value_alarm_is_kept(self):
         """A compliant double hysteresis converts without warnings."""
         with self.assertNoLogs(self.LOGGER, level="WARNING"):
-            df = p4p2dataframe([self._build("d")])
+            df = p4p2dataframe([self._build("d")], include_metadata=True)
         self.assertIn("valueAlarm.hysteresis", df.columns)
         self.assertEqual(df["valueAlarm.hysteresis"].iloc[0], 1.0)
 
@@ -334,7 +342,7 @@ class TestNonCompliantMetadata(ut.TestCase):
             "control": {"limitLow": 0.0, "limitHigh": 10.0, "minStep": 0.0},
         })
         with self.assertLogs(self.LOGGER, level="WARNING") as logs:
-            df = p4p2dataframe([value])
+            df = p4p2dataframe([value], include_metadata=True)
         self.assertIn("control", logs.output[0])
         self.assertFalse([c for c in df.columns if c.startswith("control")])
         self.assertEqual(df["value"].iloc[0], 1.5)
@@ -359,7 +367,7 @@ class TestNonCompliantMetadata(ut.TestCase):
             "valueAlarm": alarm_value,
         })
         with self.assertLogs(self.LOGGER, level="WARNING") as logs:
-            df = p4p2dataframe([value])
+            df = p4p2dataframe([value], include_metadata=True)
         self.assertIn("control", logs.output[0])
         self.assertIn("valueAlarm", logs.output[0])
         self.assertEqual(
@@ -384,9 +392,65 @@ class TestNonCompliantMetadata(ut.TestCase):
         on every call.
         """
         with self.assertLogs(self.LOGGER, level="WARNING") as logs:
-            p4p2dataframe([self._build("b")])
+            p4p2dataframe([self._build("b")], include_metadata=True)
         self.assertEqual(len(logs.output), 1)
+        with self.assertNoLogs(self.LOGGER, level="WARNING"):
+            df = p4p2dataframe([self._build("b")], include_metadata=True)
+        self.assertFalse([c for c in df.columns if c.startswith("valueAlarm")])
+        self.assertEqual(df["value"].iloc[0], 1.5)
+
+
+class TestMetadataDefault(_NTScalarFixtureMixin, ut.TestCase):
+    """Static metadata is excluded from the conversion by default.
+
+    Channel metadata (descriptor, display, control, valueAlarm) does not
+    change per measurement, so there is no point extracting the same
+    metadata for each one; it is only converted with include_metadata=True.
+    """
+
+    def test_default_excludes_metadata_columns(self):
+        """Compliant valueAlarm is not extracted without include_metadata."""
+        df = p4p2dataframe([self._build("d")])
+        self.assertFalse([c for c in df.columns if c.startswith("valueAlarm")])
+        self.assertEqual(df["value"].iloc[0], 1.5)
+        self.assertEqual(df.index.name, INDEX)
+
+    def test_default_skips_noncompliant_metadata_silently(self):
+        """Non-compliant valueAlarm is never inspected without include_metadata.
+
+        The offending substructure is excluded up front, so the conversion
+        succeeds without the drop-search and without a warning.
+        """
         with self.assertNoLogs(self.LOGGER, level="WARNING"):
             df = p4p2dataframe([self._build("b")])
         self.assertFalse([c for c in df.columns if c.startswith("valueAlarm")])
         self.assertEqual(df["value"].iloc[0], 1.5)
+
+    def test_alarm_and_timestamp_are_kept(self):
+        """Per-measurement fields (value, alarm, timeStamp) always convert."""
+        nt = p4p.nt.NTScalar("d", valueAlarm=True, display=True, control=True)
+        value = nt.wrap(1.5, timestamp=1_000_000_000.0)
+        df = p4p2dataframe([value])
+        self.assertIn("value", df.columns)
+        self.assertTrue([c for c in df.columns if c.startswith("alarm.")])
+        self.assertEqual(df.index.name, INDEX)
+        for metadata in ("descriptor", "display", "control", "valueAlarm"):
+            self.assertFalse([c for c in df.columns if c.startswith(metadata)])
+
+    def test_include_metadata_keeps_display_and_control(self):
+        """include_metadata=True extracts the metadata substructures.
+
+        form=True is needed for p4p to build the full display_t (with
+        precision and form); without it the display substructure does not
+        match the schema and is dropped as non-compliant.
+        """
+        nt = p4p.nt.NTScalar(
+            "d", valueAlarm=True, display=True, control=True, form=True
+        )
+        value = nt.wrap(1.5, timestamp=1_000_000_000.0)
+        # nt.wrap leaves the form choices empty; a real IOC populates them
+        value["display.form.choices"] = ["Default", "String"]
+        df = p4p2dataframe([value], include_metadata=True)
+        self.assertIn("display.units", df.columns)
+        self.assertIn("control.limitHigh", df.columns)
+        self.assertIn("valueAlarm.hysteresis", df.columns)

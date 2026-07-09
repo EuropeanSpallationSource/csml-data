@@ -94,7 +94,7 @@ The core design is a three-layer type system that enables automatic conversion b
 
 ### Data Flow
 
-- **p4p → pandas**: `p4p2dataframe()` in `convert/p4p2pandas.py` — identifies p4p type → converts to arrow struct array → flattens nested structs to dot-separated column names → converts Time fields to DatetimeTZ and Enum fields to pandas Categorical → sets timestamp index
+- **p4p → pandas**: `p4p2dataframe()` in `convert/p4p2pandas.py` — identifies p4p type (resolution cached per distinct type; static metadata substructures `descriptor`/`display`/`control`/`valueAlarm` excluded unless `include_metadata=True`) → converts to arrow struct array → flattens nested structs to dot-separated column names → converts Time fields to DatetimeTZ and Enum fields to pandas Categorical → sets timestamp index
 - **pandas → p4p**: `dataframe2p4p()` reverses the process — restores categoricals/timestamps → unflattens column names → converts back through arrow to p4p Values
 - **Time resampling**: `aggregate()` in `convert/timeaverage.py` — computes time-weighted mean/std over periods, producing NTAggregate-compatible DataFrames. Optional `begin`/`end` give half-open `(begin, end]` semantics (fill-forward to `end`, drop the leading partial bucket) and set `index.freq`
 - **Archiver → pandas**: `get_archived_data()` in `archive/_decoder.py` — fetches raw protobuf data from EPICS Archiver Appliance → decodes into `ArchiveChunk` objects → maps EPICS metadata to normative type columns → returns pandas DataFrame

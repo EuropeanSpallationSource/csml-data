@@ -49,15 +49,33 @@ def _enum_dtypes():
     return _pandas_dtype(DataType(Enum))
 
 
-def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
+METADATA_FIELDS = ("descriptor", "display", "control", "valueAlarm")
+"""Static Normative Type metadata fields, excluded unless ``include_metadata``.
+
+These describe the configuration of a channel (limits, units, precision,
+description) rather than a measurement: they do not change from one value to
+the next. ``value``, ``alarm`` and ``timeStamp`` are per-measurement and are
+always converted.
+"""
+
+
+def p4p2dataframe(
+    __value: list[p4p.Value], /, include_metadata: bool = False
+) -> _pd.DataFrame:
     """Convert a list of p4p values to dataframe.
 
-    Values whose metadata substructures violate the Normative Types
-    specification (e.g. a byte ``valueAlarm.hysteresis`` on a double PV) do
-    not match any schema. Rather than failing, the offending metadata fields
-    are removed from the conversion and a warning is logged naming them, so
-    that the non-compliant IOC can be reported and fixed. The primary
-    ``value`` field is never removed.
+    Static metadata substructures (:data:`METADATA_FIELDS`: ``descriptor``,
+    ``display``, ``control``, ``valueAlarm``) describe the channel rather
+    than the measurement, so by default they are not extracted into columns —
+    there is no point converting the same metadata for every measurement.
+    Pass ``include_metadata=True`` to keep them.
+
+    With ``include_metadata=True``, metadata substructures that violate the
+    Normative Types specification (e.g. a byte ``valueAlarm.hysteresis`` on a
+    double PV) do not match any schema. Rather than failing, the offending
+    metadata fields are removed from the conversion and a warning is logged
+    naming them, so that the non-compliant IOC can be reported and fixed. The
+    primary ``value`` field is never removed.
 
     The schema resolution (including the search for removable metadata
     fields) is cached per distinct p4p type, so repeated conversions of the
@@ -68,6 +86,8 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     Args:
         __value: List of pv values of the same type. If there are multiple
             types, the first type will be chosen.
+        include_metadata: If True, extract the static metadata substructures
+            into columns as well. Defaults to False.
 
     Raises:
         ValueError: If the values match no schema even after removing
@@ -78,10 +98,17 @@ def p4p2dataframe(__value: list[p4p.Value]) -> _pd.DataFrame:
     """
     if not __value:
         raise ValueError("expected a non-empty list of p4p.Value")
-    p4p_type = __value[0].type()
+    original_type = __value[0].type()
+    p4p_type = original_type
+    if not include_metadata:
+        p4p_type = _without_metadata_fields(p4p_type)
     data_type, reduced_type = _resolve_type(p4p_type)
     if reduced_type is not None:
         p4p_type = reduced_type
+    if p4p_type is not original_type:
+        # The matched schema still declares the dropped fields as optional
+        # metadata, so the converter would pick them up from the values;
+        # strip them by rebuilding the values against the pruned type.
         kept = set(dict(p4p_type.items()))
         __value = [
             p4p.Value(p4p_type, {k: v for k, v in val.items() if k in kept})
@@ -140,6 +167,23 @@ def _freeze(__spec, /):
     return __spec
 
 
+def _without_metadata_fields(__type: p4p.Type, /) -> p4p.Type:
+    """Remove the static metadata fields (:data:`METADATA_FIELDS`) from a type.
+
+    Args:
+        __type: A p4p struct type.
+
+    Returns:
+        p4p.Type: The type without static metadata fields; ``__type`` itself
+        if none are present.
+    """
+    (_kind, id_, fields) = __type.aspy()
+    kept = [(n, s) for n, s in fields if n not in METADATA_FIELDS]
+    if len(kept) == len(fields):
+        return __type
+    return p4p.Type(kept, id_)
+
+
 # Schema resolution cache, keyed by the frozen aspy() structure. Schema
 # matching walks the whole Struct subclass tree (and the non-compliant
 # fallback repeats that walk per candidate field subset), which is far too
@@ -162,8 +206,8 @@ def _resolve_type(__type: p4p.Type, /) -> tuple[DataType, "p4p.Type | None"]:
 
     Returns:
         tuple[DataType, p4p.Type | None]: The resolved data type, and the
-        reduced p4p type if metadata fields were dropped (None if the type
-        matched as-is).
+        reduced p4p type if non-compliant metadata fields were dropped
+        (None if the type matched as-is).
     """
     key = _freeze(__type.aspy())
     cached = _resolved_types.get(key)

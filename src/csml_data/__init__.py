@@ -2,7 +2,8 @@
 
 Public API:
     - :func:`csml_data.convert.p4p2pandas.p4p2dataframe`
-      -- Convert p4p values to a pandas DataFrame.
+      -- Convert p4p values to a pandas DataFrame (static metadata
+      substructures excluded unless ``include_metadata=True``).
     - :func:`csml_data.convert.p4p2pandas.dataframe2p4p`
       -- Convert a pandas DataFrame back to p4p values.
     - :func:`csml_data.convert.timeaverage.aggregate`
