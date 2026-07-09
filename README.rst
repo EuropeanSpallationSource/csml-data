@@ -145,6 +145,17 @@ The remaining sections cover the workflow for working on ``csml_data``
 itself — cloning the repository, running the test suite and linters,
 writing docstrings, and rebuilding the documentation.
 
+Functional requirements and guardrails
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+``requirements.md`` at the repository root is the functional contract for
+the library, and ``CLAUDE.md`` is the briefing read by Claude Code sessions
+(worth reading for humans too). Any behaviour change must update the
+affected requirement, the test classes named on its *Covered by:* line, and
+``CHANGELOG.rst``; every bug fix needs a regression test that fails on the
+pre-fix code and references the requirement it protects. The full rules,
+including the test-class conventions, are in the "Requirements Contract &
+Test Governance" section of ``CLAUDE.md``.
+
 Installation for developers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 1. Clone the repository and navigate to the folder where ``pyproject.toml`` is located:

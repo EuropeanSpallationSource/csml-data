@@ -124,14 +124,16 @@ Unit tests (`tests/`) cover:
 - `test_data_type.py` — singleton caching, schema discovery, dynamic type creation
 - `test_p4p2arrow.py` — bidirectional p4p ↔ Arrow conversion
 - `test_utils.py` — type introspection utilities
-- `test_p4p2pandas.py` — `p4p2dataframe()` / `dataframe2p4p()` round-trips, flattening helpers, enum/timestamp handling
-- `test_timeaverage.py` — `aggregate()` time-weighted mean/std, output columns, multi-period behaviour, `begin`/`end` window semantics and `index.freq`
+- `test_p4p2pandas.py` — `p4p2dataframe()` / `dataframe2p4p()` round-trips, flattening helpers, enum/timestamp handling, metadata default/opt-in (`TestMetadataDefault`, incl. delta-update change-mask preservation), non-compliant metadata dropping (`TestNonCompliantMetadata`)
+- `test_timeaverage.py` — `aggregate()` time-weighted mean/std, output columns, multi-period behaviour, `begin`/`end` window semantics and `index.freq`, window-trim / O(window) regression (`TestWindowTrim`)
 - `test_cache_layout.py` — `cache_layout` encoders round-trip; ISO interval format; legacy/foreign name rejection
 - `test_cache.py` — `get_cached_data()` exact-match / covering-slice / operator dispatch with mocked fetch and a temp cache root
 - `test_archive.py` — `_unescape_protobuf`, `_decode_raw_response`, `ArchiveChunk` properties/metadata, `get_archived_data()` with mocked HTTP
 - `test_environment.py` — root timezone configuration and `timestamp()` ns-resolution pinning
 - `test_archive_environment.py` — archiver host discovery and connection management
 - `test_conversion_internals.py` — internal conversion helpers (`_p4p_types`, `_arrow_types`)
+
+The authoritative FR ↔ test-class mapping is the *Covered by:* line ending each FR section in `requirements.md`.
 
 ### Dependency Setup
 
@@ -140,6 +142,39 @@ Runtime dependencies are pinned in `requirements.txt` (e.g., `p4p==4.2.1`, `pyar
 ### Docstring Style
 
 Google style docstrings. All modules include `doctest.testmod()` at the bottom — run any module directly (e.g., `python src/csml_data/schema/<module>.py`) to execute its doctests.
+
+## Requirements Contract & Test Governance
+
+`requirements.md` (repo root, rendered in the Sphinx docs) is the functional
+contract for this library. Keep it, the tests, and the code in lockstep:
+
+- **Behaviour change** ⇒ the same commit series must update: the affected FR
+  text in `requirements.md`, the test classes named on that FR's
+  *Covered by:* line (or a new class added to it), and `CHANGELOG.rst`.
+- **Changing a documented default** (e.g. `include_metadata=False`) is a
+  breaking change ⇒ conventional-commit `!` marker, a breaking-change note in
+  `CHANGELOG.rst`, and a **minor** version bump while the library is < 1.0.
+- **Every bug fix** adds or extends a test class that fails on the pre-fix
+  code; its docstring references the FR it protects (e.g. "Regression test
+  for FR3.9").
+- Prose (CHANGELOG, docs, FR text) uses British English and ISO 8601 dates
+  (YYYY-MM-DD).
+
+### Test conventions
+
+- stdlib `unittest`, imported as `ut`; one class per subject:
+  `class Test<Subject>(ut.TestCase)`.
+- One-line docstring on every test class and method (classes may add a longer
+  rationale paragraph below the one-liner).
+- Shared fixtures are underscore-prefixed mixins placed **before**
+  `ut.TestCase` in the MRO (see `_NTScalarFixtureMixin` in
+  `tests/test_p4p2pandas.py`).
+- When a test asserts cache-gated behaviour (e.g. the once-per-structure
+  non-compliance warning), `setUp` must clear the module-level cache
+  (`_resolved_types.clear()`).
+- The FR ↔ test-class mapping lives in `requirements.md` as the
+  *Covered by:* line ending each FR section; keep those lines current when
+  adding, renaming, or removing test classes.
 
 ## Notes
 
