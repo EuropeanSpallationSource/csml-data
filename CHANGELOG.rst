@@ -9,6 +9,33 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+0.6.1 — 2026-07-09
+------------------
+
+Fixed
+~~~~~
+
+Both fixes were diagnosed by Eskil Olofsson on ESS's real-time *epicsml*
+pipeline (27 PVs on a 30 s period) and ported from his
+``fix/cache-p4p-type-resolution`` branch.
+
+- ``p4p2dataframe()`` silently lost unmarked fields from monitor delta
+  updates whenever it rebuilt values: assigning a sub-``Value`` into a new
+  ``p4p.Value`` copies only its *changed-marked* fields. Since 0.6.0 the
+  rebuild runs for every metadata-bearing PV (metadata pruning), so a delta
+  update marking only ``value`` zeroed ``alarm`` and ``timeStamp`` — the
+  index collapsed to the epoch. Fields are now materialised as plain dicts,
+  carrying the full merged state regardless of the change mask.
+- ``aggregate(begin=)`` cost scaled with the age of the oldest input sample
+  instead of the window size: every bucket from the oldest sample to ``end``
+  was resampled and group-aggregated, then discarded by the final slice. A
+  single months-old sample from a rarely-updating PV cost seconds per call
+  (up to 12 s per 30 s window in the epicsml pipeline). Samples at or before
+  ``begin`` now collapse to a single zero-order-hold carrier just before the
+  window, with the resample's bucket-grid anchor pinned so the output is
+  unchanged (verified property-testing old vs new on randomised inputs,
+  including grid-anchor-sensitive periods).
+
 0.6.0 — 2026-07-09
 ------------------
 

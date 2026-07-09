@@ -103,7 +103,7 @@ can shadow this one. See the GitLab docs on
 
 .. code-block:: console
 
-   pip install "csml_data==0.6.0" \
+   pip install "csml_data==0.6.1" \
        --index-url https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
 
 (GitLab's docs also suggest pairing ``--index-url`` with ``--no-index``, but in pip
@@ -137,7 +137,7 @@ If you cannot reach the GitLab Package Registry, build an sdist locally and inst
 
    .. code-block:: console
 
-      python -m pip install <path>/dist/csml_data-0.6.0.tar.gz
+      python -m pip install <path>/dist/csml_data-0.6.1.tar.gz
 
 For contributors
 ----------------
