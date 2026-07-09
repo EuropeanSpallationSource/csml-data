@@ -16,6 +16,14 @@
 
 **FR1.5** The resulting DataFrame shall be indexed by `timeStamp.value` when a timestamp field is present.
 
+**FR1.6** By default, the conversion shall exclude the static metadata substructures (`descriptor`, `display`, `control`, `valueAlarm`) from the output; passing `include_metadata=True` shall include them. The per-measurement fields (`value`, `alarm`, `timeStamp`) shall always be converted.
+
+**FR1.7** When a p4p structure carries metadata fields that do not match the normative schema, the library shall drop the smallest set of struct metadata fields needed to obtain a match — never `value` — convert the remainder, and log a warning naming the dropped fields, once per distinct structure per process.
+
+**FR1.8** The conversion shall preserve the full merged state of each `p4p.Value` irrespective of the p4p change mask: a monitor delta update that marks only `value` as changed shall not lose the unmarked `alarm`, `timeStamp` or metadata contents.
+
+*Covered by:* `tests.test_p4p2pandas.TestP4p2Dataframe`, `tests.test_p4p2pandas.TestMetadataDefault` (FR1.6, FR1.8), `tests.test_p4p2pandas.TestNonCompliantMetadata` (FR1.7).
+
 ## FR2 — Data Conversion: pandas to p4p
 
 **FR2.1** The library shall convert a flat `pandas.DataFrame` back to a list of `p4p.Value` objects, reversing the operation in FR1.
@@ -25,6 +33,8 @@
 **FR2.3** `Categorical` columns shall be restored to `index` + `choices` encoding.
 
 **FR2.4** Dot-separated column names shall be unflattened into nested struct hierarchies.
+
+*Covered by:* `tests.test_p4p2pandas.TestDataframe2P4p`.
 
 ## FR3 — Time-Weighted Aggregation
 
@@ -41,6 +51,12 @@
 **FR3.6** The aggregation function shall accept either (a) a `pandas.DataFrame` shaped like a flattened `NTScalar` time series (columns `value` and `timeStamp.userTag`, optionally `alarm.*` and `display.description`), or (b) a `pandas.Series` of floats (in which case `timeStamp.userTag` defaults to 0 and no metadata is aggregated).
 
 **FR3.7** The input's index shall be named `"timeStamp.value"`. The function shall not rename the caller's index.
+
+**FR3.8** The aggregation function shall accept optional `begin` and `end` timestamps selecting a half-open `(begin, end]` window: the last sample shall be carried forward (zero-order hold) to `end`, any leading partial period (left edge before `begin`) shall be dropped, and the output's `index.freq` shall be set to the aggregation period.
+
+**FR3.9** When `begin` is given, the cost of aggregation shall scale with the size of the window, not with the age of the oldest input sample: samples at or before `begin` shall collapse to a single zero-order-hold carrier seeding the window, the resampling bucket-grid anchor shall be preserved, and the output shall be identical to aggregating the untrimmed input.
+
+*Covered by:* `tests.test_timeaverage.TestAggregate` (FR3.1–3.8), `tests.test_timeaverage.TestWindowTrim` (FR3.9).
 
 ## FR4 — EPICS Normative Type Support
 
@@ -60,6 +76,8 @@ The type system shall model the following EPICS Normative Types:
 | `NTURI[StructT]` | PV Access URI with query parameters |
 | `NTAggregate` | Statistical aggregation result |
 
+*Covered by:* `tests.test_schema.TestSchema`; base datamodel classes: `tests.test_conversion_internals.TestDataWrapper`, `TestArray`, `TestStructField`, `TestVariantModel`.
+
 ## FR5 — Scalar Type Support
 
 The library shall support bidirectional conversion for the following scalar types:
@@ -75,6 +93,8 @@ The library shall support bidirectional conversion for the following scalar type
 | `Double` | 64-bit IEEE 754 |
 | `String` | UTF-8 |
 
+*Covered by:* `tests.test_conversion_internals.TestArrowScalarMapping`, `TestP4pConversion`, `TestScalarConverter`.
+
 ## FR6 — Intermediate Arrow Representation
 
 **FR6.1** The library shall convert between p4p types and PyArrow types as an intermediate step.
@@ -84,6 +104,8 @@ The library shall support bidirectional conversion for the following scalar type
 **FR6.3** Optional struct fields shall be represented as nullable Arrow fields.
 
 **FR6.4** Union arrays (`Array[ScalarT]`) shall map to p4p's `"av"` type code and PyArrow `pa.list_(pa.dense_union(...))`. Arrow-to-pandas conversion for union types is deferred until PyArrow adds `dense_union` to pandas support (arrow#31211).
+
+*Covered by:* `tests.test_p4p2arrow.Testp4p2arrow`, `tests.test_conversion_internals.TestArrayConverter`, `TestStructConverter`, `TestVariantConverter`, `TestConverterFactory`.
 
 ## FR7 — Type Introspection and Schema Discovery
 
@@ -97,6 +119,8 @@ The library shall support bidirectional conversion for the following scalar type
 
 **FR7.5** Variant types (`AnyScalar`, `AnyStruct`, `AnyValue`) shall represent union types. `AnyScalar` maps to p4p's `"v"` (any scalar), `AnyValue` covers both scalars and structs.
 
+*Covered by:* `tests.test_data_type.TestFunc`, `tests.test_data_type.TestDataType`, `tests.test_schema.TestSchema` (FR7.4), `tests.test_conversion_internals.TestP4pTypeGuards`, `tests.test_utils.TestUtils` (FR7.3).
+
 ## FR8 — Metadata Structs
 
 The library shall support the following EPICS metadata structs as optional fields on Normative Types:
@@ -106,6 +130,8 @@ The library shall support the following EPICS metadata structs as optional field
 - **Display[ScalarT]**: limits, description, units, precision, form
 - **Control[ScalarT]**: limits, minStep
 - **AlarmLimit[ScalarT]**: thresholds, hysteresis, severity levels
+
+*Covered by:* `tests.test_schema.TestSchema`, `tests.test_p4p2pandas.TestMetadataDefault`, `tests.test_p4p2pandas.TestNonCompliantMetadata`.
 
 ## FR9 — Performance: Copy Avoidance
 
@@ -117,6 +143,12 @@ The library shall support the following EPICS metadata structs as optional field
 
 **FR9.4** Timestamp conversion shall combine `secondsPastEpoch` and `nanoseconds` into a single `int64` nanoseconds-since-epoch value before converting to `DatetimeTZDtype`, avoiding intermediate datetime and timedelta Series.
 
+**FR9.5** p4p type resolution in `p4p2dataframe()` — schema matching, metadata pruning and the non-compliance warning — shall be computed once per distinct p4p structure and cached, keyed on the structure definition rather than object identity.
+
+**FR9.6** `aggregate()` with a `begin` window shall do work proportional to the window size (see FR3.9).
+
+*Covered by:* `tests.test_p4p2pandas.TestNonCompliantMetadata` (FR9.5, via the cache-gated once-per-structure warning), `tests.test_timeaverage.TestWindowTrim` (FR9.6). FR9.1–9.4 are exercised indirectly by the `tests.test_p4p2arrow.Testp4p2arrow` round-trips; dedicated zero-copy assertions are a known gap.
+
 ## FR10 — Optional Field Handling
 
 **FR10.1** Struct fields annotated as `Optional[T]` shall be omittable in p4p output.
@@ -124,6 +156,8 @@ The library shall support the following EPICS metadata structs as optional field
 **FR10.2** Missing optional fields in p4p input shall be handled gracefully with defaults.
 
 **FR10.3** `None` and empty-list values shall be stripped from p4p output via `drop_none()`.
+
+*Covered by:* `tests.test_conversion_internals.TestStructConverter`, `tests.test_p4p2arrow.Testp4p2arrow`, `tests.test_schema.TestSchema`.
 
 ## FR11 — Archived Data Retrieval
 
@@ -143,6 +177,12 @@ The library shall support the following EPICS metadata structs as optional field
 
 **FR11.8** The library shall automatically discover which archiver host serves a given PV by querying the hosts listed in the `ARCHIVER_HOSTS` environment variable.
 
+**FR11.9** `get_cached_data()` shall wrap archived-data retrieval with a time-windowed Feather cache rooted at the `CSML_CACHE_PATH` directory (overridable per call), serving exact-match and covering-interval lookups from disk, and dispatching on operator: `raw` (pass-through), `aggregate_<seconds>` (local time-weighted aggregation of the cached raw series), or any other string as an Archiver-side operator.
+
+**FR11.10** Cache file and directory names shall be produced by the reversible `cache_layout` encoders (`timestamp2str`/`str2timestamp`, `interval2str`/`str2interval`, `period2str`/`str2period`, `pv2file`/`file2pv`).
+
+*Covered by:* `tests.test_archive.TestUnescapeProtobuf` (FR11.3), `TestDecodeRawResponse` (FR11.3–11.4), `TestArchiveChunk`, `TestGetArchivedData` (FR11.1–11.2, FR11.5–11.7), `TestArchiverDatetimeConversion`, `tests.test_archive_environment.TestGetArchiver` (FR11.8), `tests.test_cache.TestGetCachedData` (FR11.9), `tests.test_cache_layout.TestTimestampString`, `TestIntervalString`, `TestPeriodString`, `TestPVFile` (FR11.10).
+
 ## FR12 — Archiver Appliance Management API
 
 **FR12.1** The library shall provide an `ArchiveReader` client for the EPICS Archiver Appliance Management and Retrieval APIs.
@@ -153,6 +193,8 @@ The library shall support the following EPICS metadata structs as optional field
 
 **FR12.4** The client shall support retrieving data in both JSON and raw (protobuf) formats with configurable time ranges and metadata options.
 
+*Covered by:* `tests.test_archive_environment.TestGetArchiver` (client construction), `tests.test_archive.TestGetArchivedData` (retrieval endpoint, mocked HTTP). The management and reporting endpoints (FR12.2–12.3) currently have no dedicated tests — a known gap.
+
 ## FR13 — Environment
 
 **FR13.1** The library shall require Python >= 3.10.
@@ -162,3 +204,7 @@ The library shall support the following EPICS metadata structs as optional field
 **FR13.3** The `TIMEZONE` environment variable shall configure the timezone for all timestamp conversions (defaults to UTC).
 
 **FR13.4** The `ARCHIVER_HOSTS` environment variable (JSON list of hostnames) shall configure archiver appliance connectivity. The library shall function without it when archiver features are not used.
+
+**FR13.5** The `CSML_CACHE_PATH` environment variable shall configure the cache root for `get_cached_data()` (overridable per call via `root=`). The library shall function without it when cached retrieval is not used.
+
+*Covered by:* `tests.test_environment.TestTimestamp`, `TestSecondsToTimestamp` (FR13.3), `tests.test_archive_environment.TestGetArchiver` (FR13.4), `tests.test_cache.TestGetCachedData` (FR13.5).

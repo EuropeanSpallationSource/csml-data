@@ -13,6 +13,7 @@ retrieval of historical data from EPICS Archiver Appliances.
    :caption: Contents:
 
    readme.rst
+   requirements.md
    csml_data.rst
    epics_comparison.rst
    archiver_comparison.rst

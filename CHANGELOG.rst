@@ -9,6 +9,21 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+Documentation
+~~~~~~~~~~~~~
+
+- ``requirements.md`` synchronised with released behaviour (metadata default
+  and tolerance, delta-update preservation, ``aggregate`` window semantics
+  and O(window) cost, resolution caching, cached retrieval) and given
+  FR ↔ test-class traceability: every FR section now ends with a
+  *Covered by:* line naming its covering test classes. The page is rendered
+  in the Sphinx documentation.
+- Contributor guardrails codified in ``CLAUDE.md`` ("Requirements Contract &
+  Test Governance") and summarised in the README: behaviour changes update
+  the FR, its named test classes and the changelog together; documented
+  defaults only change as breaking changes; every bug fix carries a
+  regression test that fails on the pre-fix code.
+
 0.6.1 — 2026-07-09
 ------------------
 
