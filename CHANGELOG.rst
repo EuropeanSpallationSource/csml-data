@@ -9,6 +9,16 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+Added
+~~~~~
+
+- ``rebin()`` in ``csml_data.convert.timeaverage`` (exported at package
+  level): vectorised time-weighted zero-order-hold means over arbitrary,
+  caller-supplied bin edges — the value-only, numpy-in/numpy-out sibling of
+  ``aggregate()`` for real-time and sliding-window use. Time arithmetic is
+  int64 nanoseconds; uncovered bins yield ``NaN``. Agrees with
+  ``aggregate()`` on any epoch-aligned grid (FR14).
+
 Documentation
 ~~~~~~~~~~~~~
 

@@ -208,3 +208,15 @@ The library shall support the following EPICS metadata structs as optional field
 **FR13.5** The `CSML_CACHE_PATH` environment variable shall configure the cache root for `get_cached_data()` (overridable per call via `root=`). The library shall function without it when cached retrieval is not used.
 
 *Covered by:* `tests.test_environment.TestTimestamp`, `TestSecondsToTimestamp` (FR13.3), `tests.test_archive_environment.TestGetArchiver` (FR13.4), `tests.test_cache.TestGetCachedData` (FR13.5).
+
+## FR14 — Vectorised Time-Weighted Re-binning
+
+**FR14.1** The library shall compute time-weighted zero-order-hold means of a scalar time series over caller-supplied bin edges, producing one mean per bin `(edges[k], edges[k+1]]`. Edges may lie anywhere; they are not restricted to an epoch-aligned period grid.
+
+**FR14.2** All bins shall be computed in vectorised array operations (no per-bin interpreted loop), with time arithmetic performed on int64 nanoseconds since the epoch. Floating-point time input shall be rejected, since float64 seconds at epoch magnitude quantise time to approximately 0.24 microseconds and measurably degrade the means.
+
+**FR14.3** A bin with no coverage (no sample at or before any part of it) shall yield `NaN`. A bin whose coverage begins inside it (the first-ever sample falls mid-bin) shall be normalised over the covered part only. A sample lying exactly on an edge shall take effect from that instant, contributing to the following bin.
+
+**FR14.4** On any epoch-aligned grid, the re-binned means shall agree with the FR3 aggregation's `value` column to within floating-point noise.
+
+*Covered by:* `tests.test_timeaverage.TestRebin` (FR14.1–14.4).

@@ -176,6 +176,133 @@ def _trim_before_begin(
     return _pd.concat([carrier, df[~before]])
 
 
+def _as_epoch_ns(times) -> _np.ndarray:
+    """Coerce ``times`` to an int64 nanoseconds-since-the-epoch array.
+
+    Accepts integer arrays (taken as nanoseconds as-is), ``datetime64``
+    arrays, and pandas ``DatetimeIndex`` (including timezone-aware).
+    Pandas indexes are normalised to nanosecond resolution first — since
+    pandas 2.0 ``asi8`` returns integers in the index's *native* unit, so a
+    second-resolution index would otherwise be misread as nanoseconds.
+    Floating-point input is rejected: float64 seconds at epoch magnitude
+    quantise time to roughly 0.24 microseconds, which measurably degrades
+    time-weighted means.
+    """
+    if hasattr(times, "asi8"):
+        if hasattr(times, "as_unit"):
+            times = times.as_unit("ns")
+        return _np.asarray(times.asi8)
+    arr = _np.asarray(times)
+    if arr.dtype.kind == "M":
+        return arr.astype("datetime64[ns]").astype(_np.int64)
+    if arr.dtype.kind in "iu":
+        return arr.astype(_np.int64, copy=False)
+    raise TypeError(
+        "times must be int64 nanoseconds since the epoch, datetime64, or a "
+        f"DatetimeIndex; got dtype {arr.dtype}"
+    )
+
+
+def rebin(times, values, edges) -> _np.ndarray:
+    """Time-weighted zero-order-hold means of a series over arbitrary bins.
+
+    Each input sample is treated as the value held from its timestamp until
+    the next sample supersedes it (zero-order hold — the EPICS sample
+    validity convention, the same model :func:`aggregate` uses). The result
+    for each bin ``(edges[k], edges[k+1]]`` is the time-weighted mean of
+    that step function over the bin.
+
+    This is the vectorised, value-only sibling of :func:`aggregate`: bin
+    edges may lie anywhere (they are not tied to an epoch-aligned period
+    grid), all bins are computed in one pass of array operations, and no
+    ``NTAggregate`` statistics or alarm/metadata reduction is performed.
+    Use :func:`aggregate` for those; use this for real-time or sliding
+    windows, where the two agree on any epoch-aligned grid.
+
+    Semantics:
+
+    * A bin no sample precedes or overlaps comes back ``NaN`` (unknown).
+    * A bin whose coverage starts inside it (the first-ever sample lands
+      mid-bin) is normalised over the covered part only, matching
+      :func:`aggregate`'s handling of a leading partial period.
+    * A sample exactly on an edge takes effect from that instant, so it
+      contributes to the following bin.
+    * Of duplicate timestamps, the last sample wins (it superseded).
+
+    Args:
+        times: Sample timestamps, ascending — int64 nanoseconds since the
+            epoch, ``datetime64``, or a ``DatetimeIndex``. Floats are
+            rejected (see :func:`_as_epoch_ns`).
+        values: Sample values, same length as ``times``.
+        edges: The ``n + 1`` bin boundaries, strictly increasing, in the
+            same accepted forms as ``times``.
+
+    Returns:
+        Float64 array of ``n`` time-weighted means, ``NaN`` where a bin has
+        no coverage.
+
+    Raises:
+        TypeError: If ``times`` or ``edges`` are floating point.
+        ValueError: If shapes are inconsistent, ``edges`` is not strictly
+            increasing, or ``times`` is not sorted.
+
+    Example:
+        A PV reports 10 at t = 2 s and 20 at t = 13 s. Over the bins
+        (0 s, 10 s] and (10 s, 20 s] the held value is 10 for the covered
+        8 s of the first bin, and 10 for 3 s then 20 for 7 s of the second:
+
+        >>> import numpy as np
+        >>> second = 10**9
+        >>> rebin(
+        ...     np.array([2, 13]) * second,
+        ...     np.array([10.0, 20.0]),
+        ...     np.array([0, 10, 20]) * second,
+        ... )
+        array([10., 17.])
+    """
+    sample_times = _as_epoch_ns(times)
+    bin_edges = _as_epoch_ns(edges)
+    sample_values = _np.asarray(values, dtype=_np.float64)
+
+    if sample_times.ndim != 1 or sample_times.shape != sample_values.shape:
+        raise ValueError(
+            "times and values must be 1-D arrays of equal length; got "
+            f"{sample_times.shape} and {sample_values.shape}"
+        )
+    if bin_edges.ndim != 1 or len(bin_edges) < 2:
+        raise ValueError("edges must be a 1-D array of at least two boundaries")
+    if _np.any(_np.diff(bin_edges) <= 0):
+        raise ValueError("edges must be strictly increasing")
+    if _np.any(_np.diff(sample_times) < 0):
+        raise ValueError("times must be sorted ascending")
+
+    n_bins = len(bin_edges) - 1
+    if len(sample_times) == 0:
+        return _np.full(n_bins, _np.nan)
+
+    # Cut the timeline at every bin edge and every sample inside the window:
+    # between consecutive cuts the held value is constant and the segment
+    # lies in exactly one bin, so each segment contributes value x duration.
+    inside = (sample_times > bin_edges[0]) & (sample_times < bin_edges[-1])
+    cuts = _np.concatenate([bin_edges, sample_times[inside]])
+    cuts.sort(kind="stable")
+    starts = cuts[:-1]
+    durations = _np.diff(cuts)
+
+    sample_idx = _np.searchsorted(sample_times, starts, side="right") - 1
+    covered = sample_idx >= 0
+    segment_values = sample_values[_np.clip(sample_idx, 0, None)]
+    segment_bins = _np.searchsorted(bin_edges, starts, side="right") - 1
+
+    weights = durations.astype(_np.float64) * covered
+    weight_per_bin = _np.bincount(segment_bins, weights=weights, minlength=n_bins)
+    weighted_sum = _np.bincount(
+        segment_bins, weights=weights * segment_values, minlength=n_bins
+    )
+    with _np.errstate(invalid="ignore"):
+        return weighted_sum / weight_per_bin
+
+
 def aggregate(
     time_series: _pd.DataFrame | _pd.Series,
     period: _pd.Timedelta,
@@ -325,3 +452,9 @@ def aggregate(
     # above can drop freq metadata.
     result.index.freq = period  # type: ignore[attr-defined]
     return result
+
+
+if __name__ == "__main__":
+    import doctest
+
+    doctest.testmod()

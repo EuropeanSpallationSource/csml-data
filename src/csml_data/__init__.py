@@ -8,6 +8,9 @@ Public API:
       -- Convert a pandas DataFrame back to p4p values.
     - :func:`csml_data.convert.timeaverage.aggregate`
       -- Compute time-weighted statistics over periods.
+    - :func:`csml_data.convert.timeaverage.rebin`
+      -- Vectorised time-weighted means over arbitrary bin edges
+      (value-only, numpy in/out).
     - :func:`csml_data.archive.get_archived_data`
       -- Retrieve historical data from an Archiver Appliance.
     - :func:`csml_data.archive.get_cached_data`
@@ -42,7 +45,7 @@ from csml_data.cache_layout import (  # noqa: F401
     timestamp2str,
 )
 from csml_data.convert.p4p2pandas import dataframe2p4p, p4p2dataframe  # noqa: F401
-from csml_data.convert.timeaverage import aggregate  # noqa: F401
+from csml_data.convert.timeaverage import aggregate, rebin  # noqa: F401
 
 __all__ = [
     "ArchiveReader",
@@ -56,6 +59,7 @@ __all__ = [
     "p4p2dataframe",
     "period2str",
     "pv2file",
+    "rebin",
     "str2interval",
     "str2period",
     "str2timestamp",
