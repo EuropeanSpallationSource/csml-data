@@ -203,7 +203,7 @@ def _as_epoch_ns(times) -> _np.ndarray:
     )
 
 
-def rebin(times, values, edges) -> _np.ndarray:
+def rebin(times, values, edges) -> _np.ndarray:  # pylint: disable=too-many-locals
     """Time-weighted zero-order-hold means of a series over arbitrary bins.
 
     Each input sample is treated as the value held from its timestamp until

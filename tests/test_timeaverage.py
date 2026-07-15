@@ -429,9 +429,11 @@ class TestRebin(ut.TestCase):
         yields epoch seconds — 1e9 off — unless normalised first.
         """
         edges_ns = self.T0 + 10 * self.SECOND * np.arange(0, 3)
+        # as_unit("s") pins the resolution on pandas 2.x too, where sequence
+        # inference upcasts a second-unit Timestamp to nanoseconds.
         times_s = pd.DatetimeIndex(
             [pd.Timestamp(self.T0 // self.SECOND - 100, unit="s", tz="UTC")]
-        )
+        ).as_unit("s")
         self.assertEqual(str(times_s.dtype), "datetime64[s, UTC]")
         result = rebin(times_s, np.array([4.2]), edges_ns)
         np.testing.assert_allclose(result, [4.2, 4.2])
