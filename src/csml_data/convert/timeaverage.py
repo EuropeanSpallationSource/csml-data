@@ -247,18 +247,19 @@ def rebin(times, values, edges) -> _np.ndarray:
             increasing, or ``times`` is not sorted.
 
     Example:
-        A PV reports 10 at t = 2 s and 20 at t = 13 s. Over the bins
-        (0 s, 10 s] and (10 s, 20 s] the held value is 10 for the covered
-        8 s of the first bin, and 10 for 3 s then 20 for 7 s of the second:
+        A PV reports 3.0 at t = 2 s and 8.0 at t = 13 s. Over the bin
+        (0 s, 10 s] the held value is 3.0 for the covered 8 s, so the mean
+        is 3.0. Over (10 s, 20 s] it is 3.0 for 3 s then 8.0 for 7 s, so
+        the mean is (3.0 x 3 s + 8.0 x 7 s) / 10 s = 6.5:
 
         >>> import numpy as np
         >>> second = 10**9
         >>> rebin(
         ...     np.array([2, 13]) * second,
-        ...     np.array([10.0, 20.0]),
+        ...     np.array([3.0, 8.0]),
         ...     np.array([0, 10, 20]) * second,
         ... )
-        array([10., 17.])
+        array([3. , 6.5])
     """
     sample_times = _as_epoch_ns(times)
     bin_edges = _as_epoch_ns(edges)
