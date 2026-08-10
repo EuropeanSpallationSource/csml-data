@@ -5,7 +5,7 @@ import unittest as ut
 import numpy as np
 import pandas as pd
 
-from csml_data import aggregate, dataframe2p4p
+from csml_data import aggregate, dataframe2p4p, rebin
 
 
 class TestAggregate(ut.TestCase):
@@ -322,3 +322,139 @@ class TestWindowTrim(ut.TestCase):
         elapsed = _time.perf_counter() - t0
         self.assertEqual(len(result), 30)
         self.assertLess(elapsed, 5.0)
+
+
+class TestRebin(ut.TestCase):
+    """Test the rebin() function (FR14)."""
+
+    SECOND = 10**9
+    # Exactly on a 30 s epoch grid, so aggregate() and rebin() bins coincide.
+    T0 = 56_666_666 * 30 * 10**9
+
+    def _random_series(self, rate_hz, duration_s, seed):
+        """Random-walk samples starting 120 s before T0, as (ns, values)."""
+        rng = np.random.default_rng(seed)
+        n = max(int(duration_s * rate_hz), 3)
+        offsets = np.sort(rng.uniform(-120.0, duration_s, n))
+        times_ns = self.T0 + (offsets * 1e9).astype(np.int64)
+        values = 20.0 + np.cumsum(rng.normal(0.0, 0.05, n))
+        return times_ns, values
+
+    def _reference(self, times_ns, values, edges_ns, period_ns):
+        """aggregate()'s value column over the same bins.
+
+        aggregate() only bins on the epoch-aligned grid, so off-grid edges
+        are handled by shifting the input by the phase and shifting back.
+        """
+        phase_ns = int(edges_ns[0]) % period_ns
+        index = pd.DatetimeIndex(times_ns - phase_ns, tz="UTC",
+                                 name="timeStamp.value")
+        series = pd.Series(values, index=index, name="value", dtype=float)
+        result = aggregate(
+            series,
+            pd.Timedelta(period_ns, "ns"),
+            begin=pd.Timestamp(int(edges_ns[0]) - phase_ns, unit="ns", tz="UTC"),
+            end=pd.Timestamp(int(edges_ns[-1]) - phase_ns, unit="ns", tz="UTC"),
+        )
+        return result["value"].to_numpy()
+
+    def test_agrees_with_aggregate_across_rates_and_phases(self):
+        """FR14.4: matches aggregate() on- and off-grid, sparse and dense.
+
+        0.05 Hz leaves most bins without a fresh sample (pure carry-forward),
+        14 Hz is a busy PV; phases include non-integer seconds.
+        """
+        period_ns = 30 * self.SECOND
+        for rate in (0.05, 0.8, 14.0):
+            times_ns, values = self._random_series(rate, 1000.0, seed=int(rate * 20))
+            for phase_s in (0.0, 7.3, 13.0, 29.9):
+                with self.subTest(rate=rate, phase=phase_s):
+                    end_ns = self.T0 + 900 * self.SECOND + round(phase_s * 1e9)
+                    edges = end_ns - period_ns * np.arange(30, -1, -1)
+                    result = rebin(times_ns, values, edges)
+                    expected = self._reference(times_ns, values, edges, period_ns)
+                    self.assertEqual(len(expected), 30)
+                    np.testing.assert_allclose(result, expected,
+                                               rtol=0.0, atol=1e-12)
+
+    def test_single_stale_sample_covers_every_bin(self):
+        """A sample far before the window holds through all bins (ZOH)."""
+        edges = self.T0 + 30 * self.SECOND * np.arange(0, 31)
+        result = rebin(np.array([self.T0 - 3600 * self.SECOND]),
+                       np.array([7.5]), edges)
+        np.testing.assert_allclose(result, np.full(30, 7.5))
+
+    def test_first_sample_mid_window_yields_leading_nans(self):
+        """FR14.3: bins before the first-ever sample are unknown, not zero."""
+        edges = self.T0 + 30 * self.SECOND * np.arange(0, 31)
+        first = self.T0 + 445 * self.SECOND  # inside bin 14 (0-based)
+        result = rebin(np.array([first]), np.array([3.0]), edges)
+        self.assertTrue(np.isnan(result[:14]).all())
+        np.testing.assert_allclose(result[14:], np.full(16, 3.0))
+
+    def test_no_samples_yields_all_nan(self):
+        edges = self.T0 + 30 * self.SECOND * np.arange(0, 31)
+        result = rebin(np.array([], dtype=np.int64), np.array([]), edges)
+        self.assertTrue(np.isnan(result).all())
+
+    def test_sample_on_edge_affects_following_bin(self):
+        """FR14.3: a sample exactly on an edge belongs to the next bin."""
+        edges = np.array([0, 10, 20]) * self.SECOND
+        result = rebin(np.array([10 * self.SECOND]), np.array([5.0]), edges)
+        self.assertTrue(np.isnan(result[0]))
+        np.testing.assert_allclose(result[1], 5.0)
+
+    def test_duplicate_timestamp_last_sample_wins(self):
+        """Of two samples at the same instant, the later one superseded."""
+        edges = np.array([0, 10]) * self.SECOND
+        result = rebin(np.array([2, 2]) * self.SECOND,
+                       np.array([1.0, 9.0]), edges)
+        np.testing.assert_allclose(result, [9.0])
+
+    def test_datetime_inputs_match_int64_ns(self):
+        """datetime64 arrays and DatetimeIndex give identical results."""
+        times_ns, values = self._random_series(2.0, 100.0, seed=1)
+        edges_ns = self.T0 + 10 * self.SECOND * np.arange(0, 11)
+        expected = rebin(times_ns, values, edges_ns)
+        as_dt64 = times_ns.astype("datetime64[ns]")
+        as_index = pd.DatetimeIndex(times_ns, tz="UTC")
+        np.testing.assert_array_equal(rebin(as_dt64, values, edges_ns), expected)
+        np.testing.assert_array_equal(rebin(as_index, values, edges_ns), expected)
+
+    def test_non_nanosecond_datetime_index_normalised(self):
+        """A second-resolution DatetimeIndex must not be misread as ns.
+
+        Since pandas 2.0 ``asi8`` returns the index's *native* unit, so a
+        ``datetime64[s]`` index (e.g. built from ``Timestamp(x, unit="s")``)
+        yields epoch seconds — 1e9 off — unless normalised first.
+        """
+        edges_ns = self.T0 + 10 * self.SECOND * np.arange(0, 3)
+        # as_unit("s") pins the resolution on pandas 2.x too, where sequence
+        # inference upcasts a second-unit Timestamp to nanoseconds.
+        times_s = pd.DatetimeIndex(
+            [pd.Timestamp(self.T0 // self.SECOND - 100, unit="s", tz="UTC")]
+        ).as_unit("s")
+        self.assertEqual(str(times_s.dtype), "datetime64[s, UTC]")
+        result = rebin(times_s, np.array([4.2]), edges_ns)
+        np.testing.assert_allclose(result, [4.2, 4.2])
+
+    def test_float_times_rejected(self):
+        """FR14.2: float64 seconds silently lose sub-microsecond precision."""
+        edges = np.array([0, 10]) * self.SECOND
+        with self.assertRaises(TypeError):
+            rebin(np.array([2.0]), np.array([1.0]), edges)
+        with self.assertRaises(TypeError):
+            rebin(np.array([2 * self.SECOND]), np.array([1.0]),
+                  np.array([0.0, 10.0]))
+
+    def test_invalid_inputs_rejected(self):
+        second = self.SECOND
+        with self.assertRaises(ValueError):  # unsorted times
+            rebin(np.array([3, 1]) * second, np.array([1.0, 2.0]),
+                  np.array([0, 10]) * second)
+        with self.assertRaises(ValueError):  # non-increasing edges
+            rebin(np.array([1]) * second, np.array([1.0]),
+                  np.array([10, 10]) * second)
+        with self.assertRaises(ValueError):  # length mismatch
+            rebin(np.array([1]) * second, np.array([1.0, 2.0]),
+                  np.array([0, 10]) * second)
