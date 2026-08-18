@@ -13,6 +13,15 @@ Documentation
 The full API documentation and user guides are published at
 https://ics-csml.pages.ess.eu/ctrl-data/csml-data/index.html.
 
+GitHub mirror
+-------------
+Development, issue tracking and merge requests happen on ESS GitLab:
+https://gitlab.esss.lu.se/ics-csml/ctrl-data/csml-data. The copy at
+https://github.com/EuropeanSpallationSource/csml-data is a read-only push
+mirror — please do not push or open pull requests there. Note that the
+installation instructions below require access to the ESS network
+(Artifactory).
+
 Intended use
 ------------
 1. Select or create data type

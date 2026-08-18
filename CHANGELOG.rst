@@ -17,6 +17,15 @@ Documentation
   the GitLab Package Registry deploy-token walkthrough is removed. The
   release job's Twine credentials moved from ``.gitlab-ci.yml`` to
   group-level CI/CD variables.
+- ESS-internal archiver hostnames and IP addresses in docstrings, doctests
+  and the ``archived_data`` notebook replaced with public placeholder
+  examples following the EPICS Archiver Appliance user guide
+  (``archiver.slac.stanford.edu``); the ``EPICSEvent.proto`` provenance
+  links now point at the upstream GitHub source. Done in preparation for
+  the public GitHub mirror.
+- README notes the read-only GitHub mirror at
+  ``EuropeanSpallationSource/csml-data`` and that development stays on
+  ESS GitLab.
 
 0.6.2 — 2026-08-11
 ------------------
