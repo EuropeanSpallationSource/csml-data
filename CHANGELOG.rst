@@ -9,6 +9,18 @@ and this project adheres to `Semantic Versioning <https://semver.org/spec/v2.0.0
 Unreleased
 ----------
 
+Documentation
+~~~~~~~~~~~~~
+
+- Installation instructions now point at the ESS Artifactory ``ics-pypi``
+  repository (via the ``pypi-virtual`` pip index, which needs no token);
+  the GitLab Package Registry deploy-token walkthrough is removed. The
+  release job's Twine credentials moved from ``.gitlab-ci.yml`` to
+  group-level CI/CD variables.
+
+0.6.2 — 2026-08-11
+------------------
+
 Added
 ~~~~~
 

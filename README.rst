@@ -74,57 +74,34 @@ Intended use
 
 Installation for users
 ----------------------
-The package is published to this project's GitLab Package Registry (project ID ``15333``).
+The package is published to the ESS Artifactory PyPI repository
+`ics-pypi <https://artifactory.esss.lu.se/ui/repos/tree/General/ics-pypi/csml-data>`_.
+No token is needed — Artifactory allows anonymous reads from the ESS network.
 
-Authentication is required
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-The registry sits behind GitLab's API, so pip cannot use your GitLab login password —
-**you must authenticate with a token**. The recommended option is a project deploy token
-that has the ``read_package_registry`` scope; this is shared across all users of the
-package and saves each person from creating their own token.
-
-A maintainer creates the read-only deploy token once:
-
-1. Go to **Settings → Repository → Deploy tokens** in the
-   `csml-data project <https://gitlab.esss.lu.se/ics-csml/ctrl-data/csml-data>`_.
-2. Click "Add deploy token" and give it a name (e.g. ``pypi-read``).
-3. Tick the scope ``read_package_registry``.
-4. Click "Create" — GitLab shows the **username** and **token value** once. Copy both
-   and share them with users who need to install the package (they can be distributed
-   via the same channel you'd use for any read-only credential).
-
-Users then install the package by passing those credentials to pip via HTTP basic auth in
-the URL. Use ``--index-url`` (which replaces public PyPI as pip's index) rather than
-``--extra-index-url`` (which keeps PyPI alongside it); the latter is more exposed to
-dependency-confusion attacks where a malicious package with the same name on public PyPI
-can shadow this one. See the GitLab docs on
-`security implications
-<https://docs.gitlab.com/user/packages/pypi_repository/#security-implications>`_.
+Install with pip through the ``pypi-virtual`` index, which aggregates
+``ics-pypi`` with a cache of public PyPI so that the package and its
+dependencies resolve from a single index:
 
 .. code-block:: console
 
-   pip install "csml_data==0.6.1" \
-       --index-url https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
+   pip install "csml_data==0.6.2" \
+       --index-url https://artifactory.esss.lu.se/artifactory/api/pypi/pypi-virtual/simple
 
-(GitLab's docs also suggest pairing ``--index-url`` with ``--no-index``, but in pip
-``--no-index`` overrides ``--index-url`` and disables the registry too, so the
-combination doesn't actually install anything. Use ``--index-url`` alone.)
+Use ``--index-url`` (which replaces public PyPI as pip's index) rather than
+``--extra-index-url`` (which keeps public PyPI alongside it); the latter is
+more exposed to dependency-confusion attacks where a malicious package with
+the same name on public PyPI can shadow this one.
 
-Avoid leaving the token in shell history. Either prefix the command with a space (if your
-shell is configured to skip space-prefixed entries), or store the index URL in
-``~/.config/pip/pip.conf``:
+To make Artifactory the default index, store it in ``~/.config/pip/pip.conf``:
 
 .. code-block:: ini
 
    [global]
-   index-url = https://<deploy_token_username>:<deploy_token>@gitlab.esss.lu.se/api/v4/projects/15333/packages/pypi/simple
-
-A user-specific personal access token (User Settings → Access Tokens, scope ``read_api``)
-also works in place of the deploy token if you'd rather not share credentials.
+   index-url = https://artifactory.esss.lu.se/artifactory/api/pypi/pypi-virtual/simple
 
 Installing from a local build
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-If you cannot reach the GitLab Package Registry, build an sdist locally and install that:
+If you cannot reach Artifactory, build an sdist locally and install that:
 
 1. Follow steps 1-5 under "Installation for developers" below.
 2. Build the package:
@@ -137,7 +114,7 @@ If you cannot reach the GitLab Package Registry, build an sdist locally and inst
 
    .. code-block:: console
 
-      python -m pip install <path>/dist/csml_data-0.6.1.tar.gz
+      python -m pip install <path>/dist/csml_data-0.6.2.tar.gz
 
 For contributors
 ----------------

@@ -90,7 +90,7 @@ Key Differences
      - No
      - Can read ``.pb`` files directly
    * - Distribution
-     - Bundled with csml_data (ESS GitLab Package Registry)
+     - Bundled with csml_data (ESS internal Artifactory, not public PyPI)
      - ESS internal Artifactory (not public PyPI)
    * - Timestamp precision
      - Nanosecond (via Arrow int64 to DatetimeTZ)
