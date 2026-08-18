@@ -83,17 +83,9 @@ pages:
 release-pypi-package:
   stage: release
   needs: []
-  variables:
-    # Publish to this project's GitLab Package Registry (PyPI).
-    # https://docs.gitlab.com/user/packages/pypi_repository/
-    # CI_JOB_TOKEN was rejected with 401 on this instance, so a project deploy
-    # token is used instead. Configure in GitLab as:
-    #   Settings → Repository → Deploy tokens (scope: write_package_registry)
-    # then expose its credentials via masked, protected CI/CD variables:
-    #   PYPI_DEPLOY_USER, PYPI_DEPLOY_TOKEN
-    TWINE_REPOSITORY_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi"
-    TWINE_USERNAME: "${PYPI_DEPLOY_USER}"
-    TWINE_PASSWORD: "${PYPI_DEPLOY_TOKEN}"
+  # TWINE_REPOSITORY_URL, TWINE_USERNAME and TWINE_PASSWORD are defined as
+  # group-level CI/CD variables (ics-csml → Settings → CI/CD → Variables)
+  # and publish to the ESS Artifactory ics-pypi repository.
   before_script:
     - pip install build twine
   script:
