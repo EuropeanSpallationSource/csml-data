@@ -21,7 +21,7 @@ def get_archiver(pv_or_host: str) -> ArchiveReader:
 
         ARCHIVER_HOSTS='[
             "archiver-01.slac.stanford.edu",
-            "archiver.slac.stanford.edu"
+            "archiver-02.slac.stanford.edu"
         ]'
 
     If ``pv_or_host`` is itself one of the listed hosts (or ``ARCHIVER_HOSTS``

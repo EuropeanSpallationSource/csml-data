@@ -1,4 +1,6 @@
-// This proto file is based on http://archiver.slac.stanford.edu:17665/mgmt/ui/help/EPICSEvent.proto, but has been updated to proto3.
+// This proto file is based on the upstream Archiver Appliance schema at
+// https://github.com/archiver-appliance/epicsarchiverap/blob/master/src/proto/EPICSEvent.proto
+// (also served by any appliance at <mgmt>/ui/help/EPICSEvent.proto), but has been updated to proto3.
 syntax = "proto3";
 
 package EPICS;

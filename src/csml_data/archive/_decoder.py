@@ -9,7 +9,9 @@ Proto schema notes
 Wire format decoding uses ``csml_data.archive._EPICSEvent_pb2``, which is
 generated from the local :file:`_EPICSEvent.proto`. That local schema is a
 proto3 port of the archiver's upstream proto2 definition at
-http://archiver.slac.stanford.edu:17665/mgmt/ui/help/EPICSEvent.proto and
+https://github.com/archiver-appliance/epicsarchiverap/blob/master/src/proto/EPICSEvent.proto
+(the PB storage format is described at
+https://epicsarchiver.readthedocs.io/en/stable/developer/pb_pbraw.html) and
 differs in the following ways:
 
 * **Syntax.** Local file declares ``syntax = "proto3"``; upstream is proto2.
@@ -669,7 +671,7 @@ def get_archived_data(
 
           ARCHIVER_HOSTS='[
               "archiver-01.slac.stanford.edu",
-              "archiver.slac.stanford.edu"
+              "archiver-02.slac.stanford.edu"
           ]'
 
     * ``TIMEZONE`` -- IANA timezone name used when localising returned
